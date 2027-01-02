@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.InlinedPropNumber.Validator()
 var name = ""
@@ -5,12 +7,21 @@ var whole_reads = 0
 var mentions = 0
 var read_at: AbstractSyntaxTree.Shapes.Markup.Attribute? = null
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [BeforeAsking.ReplacedDefault.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    var looked = List<Diagnostics.Problem>()
+    fix_the_candidates(being_fixed.tree, being_fixed.class_name, looked)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -21,6 +32,15 @@ func rewrite(being_fixed: Fixes.FileBeingFixed) {
 # ../../../../../documentation/values_and_types.md#named-numbers
 func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
     var found = List<Diagnostics.Problem>()
+    fix_the_candidates(file, class_name, found)
+    return found
+}
+
+func fix_the_candidates(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    found: List<Diagnostics.Problem>,
+) {
     var candidates = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
     var index = 0
     while index < file.declarations.count {
@@ -38,7 +58,6 @@ func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List
         fix_when_fixable(candidate, file, walk, found, class_name)
         index = index + 1
     }
-    return found
 }
 
 func fix_when_fixable(
@@ -57,6 +76,10 @@ func fix_when_fixable(
     walk.statements.each(count_in_a_statement)
     var answer = rule.check(attribute, whole_reads, mentions - whole_reads)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     var prop = read_at
     crash prop
     crash attribute.value

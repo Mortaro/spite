@@ -22,7 +22,6 @@ func may_lie_in_an_item(attribute: Model.AttributeModel): Boolean {
 func is_a_row(list: Model.ClassModel): Boolean {
     var element = list.bound_types["$element_type"]
     fallback element
-    fallback element.kind == 'scalar' or element.kind == 'enumeration'
     return class_leads_to_an_end(list.key) and not list.declared_attributes.any(layout.holds_items_inside)
 }
 
@@ -55,7 +54,7 @@ func class_leads_to_an_end(class_key: String): Boolean {
     var model = high.model.class_named(class_key)
     fallback model
     fallback not model.is_singleton and not high.static_classes.contains(class_key) and not layout.is_back_held(class_key)
-    fallback model.function_named(language_names.drop_name) == null and not layout.is_in_a_family(class_key)
+    fallback model.function_named(language_names.disposal_name) == null and not layout.is_in_a_family(class_key)
     var bound = model.bound_types.values()
     var ends = bound.all(type_leads_to_an_end) and model.declared_attributes.all(leads_to_an_end)
     known[class_key] = ends

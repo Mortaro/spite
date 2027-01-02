@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.BitOperator.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
@@ -8,12 +10,21 @@ func runs_while_reading(): Boolean {
     return true
 }
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['parsed']
+}
+
+func runs_after(): List<Class> {
     return List<Class>()
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'parsed'
+    is_looking = true
+    has_a_place = false
+    walk = being_fixed.walk()
+    walk.expressions.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -36,10 +47,14 @@ func fix_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         var name = called_name(expression)
         tell(found, expression, expression.written_operator, name)
-        expression.written_operator = ""
+        if not is_looking {
+            expression.written_operator = ""
+        }
     } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         tell(found, expression, expression.written_operator, expression.name)
-        expression.written_operator = ""
+        if not is_looking {
+            expression.written_operator = ""
+        }
     }
 }
 
@@ -57,6 +72,10 @@ func tell(
 ) {
     var answer = rule.check(operator)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walk.mark_changed_at(found)
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var written = printer.text()

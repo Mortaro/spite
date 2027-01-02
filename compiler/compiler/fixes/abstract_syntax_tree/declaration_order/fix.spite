@@ -1,16 +1,21 @@
+var kept = List<Diagnostics.Problem>()
 var order = "the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions"
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked', 'regrouped']
+}
+
+func runs_after(): List<Class> {
     return [RepeatedEntry.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked' or being_fixed.moment == 'regrouped'
+    kept = fixed(being_fixed.tree, being_fixed.class_name)
+    return not kept.is_empty
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
-    var added = fixed(being_fixed.tree, being_fixed.class_name)
-    being_fixed.found.add_all(added)
+    being_fixed.found.add_all(kept)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.CompoundAssignment.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
@@ -8,12 +10,21 @@ func runs_while_reading(): Boolean {
     return true
 }
 
-func must_run_after(): List<Class> {
-    return [BitOperator.Fix]
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['parsed']
+}
+
+func runs_after(): List<Class> {
+    return [ByteOrderMark.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'parsed'
+    is_looking = true
+    has_a_place = false
+    walk = being_fixed.walk()
+    walk.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -43,6 +54,10 @@ func fix_an_assignment(
 ) {
     var answer = rule.check(statement)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walk.mark_changed(found)
     var operator = statement.written_operator
     statement.written_operator = ""

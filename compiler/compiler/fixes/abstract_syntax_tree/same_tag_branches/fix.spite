@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.SameTagBranches.Validator()
 var no_folders = Mapping.FolderMap()
@@ -10,12 +12,24 @@ var joined = List<String>()
 var found = List<Diagnostics.Problem>()
 var getter_texts = List<String>()
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['tagged']
+}
+
+func runs_after(): List<Class> {
     return [WalkedIndex.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'tagged'
+    fallback being_fixed.symbols
+    is_looking = true
+    has_a_place = false
+    file = being_fixed.tree
+    class_name = being_fixed.class_name
+    symbols = being_fixed.symbols
+    fix_the_functions()
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -34,6 +48,11 @@ func fixed(
     file = starting_file
     class_name = starting_class_name
     symbols = starting_symbols
+    fix_the_functions()
+    return found
+}
+
+func fix_the_functions() {
     taken = List<String>()
     joined = List<String>()
     file.declarations.each(take_a_name)
@@ -47,7 +66,6 @@ func fixed(
         index = index + 1
     }
     functions.each(fix_in_a_function)
-    return found
 }
 
 func take_a_name(declaration: Compiler.Declaration) {
@@ -113,6 +131,10 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
         if statement.cases.first {
             first_branch = statement.cases.first.body
         }
+    }
+    if is_looking {
+        has_a_place = has_a_place or answer.is_fixable or answer.is_a_mistake
+        return null
     }
     if answer.is_a_mistake {
         answer.tell()

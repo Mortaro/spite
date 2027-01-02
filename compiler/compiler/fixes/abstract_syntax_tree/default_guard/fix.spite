@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
@@ -5,12 +7,24 @@ var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
 var rule = Validators.TreeRules.DefaultGuard.Validator()
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [ElseAfterLeaving.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walk = being_fixed.walk()
+    class_name = being_fixed.class_name
+    rule.read_the_else_ifs(walk, class_name)
+    walk.statements.each(fix_found)
+    walk.statements.each(hoist_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -44,6 +58,10 @@ func fix_if(found: AbstractSyntaxTree.Walk.Found.Statement, guard: AbstractSynta
     crash guard.then_branch
     var only = guard.then_branch.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    if is_looking {
+        has_a_place = true
+        return
+    }
     fix_return(found, guard, only)
 }
 
@@ -118,6 +136,10 @@ func hoist_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash statement.else_branch
     var inner = statement.else_branch.statements[0]
     fallback inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    if is_looking {
+        has_a_place = true
+        return
+    }
     hoist_the_guard(found, statement, inner)
 }
 

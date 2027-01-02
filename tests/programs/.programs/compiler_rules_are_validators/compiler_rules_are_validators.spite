@@ -66,9 +66,11 @@ var system_calls = [
 ]
 var stops = ["Diagnostics.Failure(", ".stop(", ".stop_at(", ".stop_inside(", ".stop_every(", ".tell("]
 var rewrites = ["is_fix = true", ".found_later(", ".replaced_later(", ".cut_later(", ".removed_later(", ".moved_later("]
+var tree_fix_by_name = ["func respelled(name: String): String \{", "    var spelling = Fixes.AbstractSyntaxTree.LocalNames.Fix()", "    return spelling.spelled_out(name)", "}"]
+var tree_folders = ["AbstractSyntaxTree.", "WhileReading.", "BeforeAsking."]
 var misfit_fix = ["func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{", "    return true", "}"]
 var misfit_rule = [
-    "func must_run_after(): List<Class> \{"
+    "func runs_after(): List<Class> \{"
     "    return List<Class>()"
     "}"
     ""
@@ -77,12 +79,12 @@ var misfit_rule = [
     "}"
 ]
 var fix_functions = [
-    "func must_run_after(): List<Class> \{"
+    "func runs_after(): List<Class> \{"
     "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.FileBeingFixed) \{"
 ]
 var program_fix_functions = [
-    "func must_run_after(): List<Class> \{"
+    "func runs_after(): List<Class> \{"
     "func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.ProgramBeingFixed) \{"
 ]
@@ -91,7 +93,7 @@ var moment_only_fix = [
     "    return ['named']"
     "}"
     ""
-    "func must_run_after(): List<Class> \{"
+    "func runs_after(): List<Class> \{"
     "    return List<Class>()"
     "}"
     ""
@@ -102,12 +104,34 @@ var moment_only_fix = [
     "func rewrite(being_fixed: Fixes.ProgramBeingFixed) \{"
     "}"
 ]
+var tree_moment_only_fix = [
+    "func at_a_moment(): List<Fixes.FileBeingFixed.Moment> \{"
+    "    return ['checked']"
+    "}"
+    ""
+    "func runs_after(): List<Class> \{"
+    "    return List<Class>()"
+    "}"
+    ""
+    "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
+    "    return being_fixed.moment == 'checked'"
+    "}"
+    ""
+    "func rewrite(being_fixed: Fixes.FileBeingFixed) \{"
+    "}"
+]
+var tree_moment_function = "func at_a_moment(): List<Fixes.FileBeingFixed.Moment> \{"
+var tree_folders_searched = ["fixes/abstract_syntax_tree/", "fixes/while_reading/", "fixes/before_asking/"]
+var should_run_headers = [
+    "func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean \{"
+    "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
+]
 var moment_functions = [
     "func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> \{"
     "func after_a_late_read(): List<Fixes.ProgramBeingFixed.Kind> \{"
 ]
 var place_fix_functions = [
-    "func must_run_after(): List<Class> \{"
+    "func runs_after(): List<Class> \{"
     "func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.PlaceBeingFixed) \{"
 ]
@@ -119,7 +143,7 @@ var place_functions = [
     "func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> \{"
 ]
 var rule_functions = [
-    "func must_run_after(): List<Class> \{"
+    "func runs_after(): List<Class> \{"
     "func should_run(moment: Validators.FileBeingChecked.Moment): Boolean \{"
     "func check(being_checked: Validators.FileBeingChecked): Validators.Answer \{"
 ]
@@ -141,6 +165,24 @@ func CompilerRulesAreValidators() {
     refuse_the_stopping_sample()
     refuse_the_misfit_samples()
     refuse_the_misfit_rules()
+    refuse_the_tree_fix_by_name()
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func refuse_the_tree_fix_by_name() {
+    var text = tree_fix_by_name.join("\n")
+    var problems = problems_of("validators/tree_rules/sample/validator.spite", "validator.spite", text)
+    var made = problems.filter(names_a_tree_fix)
+    if made.count == 1 {
+        console.print("a fix on the tree made by name is refused: whoever needs one calls the folder's class")
+        return
+    }
+    console.print("the fix on the tree made by name was not refused as it should be:")
+    problems.each(print_a_sample_problem)
+}
+
+func names_a_tree_fix(problem: String): Boolean {
+    return problem.starts_with("makes the fix on the tree")
 }
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
@@ -155,13 +197,17 @@ func refuse_the_misfit_samples() {
     var moment_only = List<String>()
     var moment_only_text = moment_only_fix.join("\n")
     note_the_misfits("fixes/after_late_reading/sample/fix.spite", moment_only_text, moment_only)
+    var tree_moment_only = List<String>()
+    var tree_moment_only_text = tree_moment_only_fix.join("\n")
+    note_the_misfits("fixes/while_reading/sample/fix.spite", tree_moment_only_text, tree_moment_only)
     var with_types = List<String>()
     note_the_misfits("fixes/after_building/sample/fix.spite", text, with_types)
     var second_helper = List<String>()
     note_the_misfits("fixes/after_building/sample/helper.spite", text, second_helper)
-    var tells_every_misfit = on_the_tree.count == 2 and with_names.count == 4 and with_types.count == 4
+    var tells_every_misfit = on_the_tree.count == 3 and with_names.count == 4 and with_types.count == 4
     var tells_every_helper = helper.count == 1 and second_helper.count == 1
-    if tells_every_misfit and tells_every_helper and moment_only.count == 1 {
+    var tells_every_moment = moment_only.count == 1 and tree_moment_only.count == 1
+    if tells_every_misfit and tells_every_helper and tells_every_moment {
         console.print(
             "a fix that does not fit its type is refused, and so is a helper that stands where a fix is looked for",
         )
@@ -171,6 +217,7 @@ func refuse_the_misfit_samples() {
     on_the_tree.each(print_a_sample_problem)
     with_names.each(print_a_sample_problem)
     moment_only.each(print_a_sample_problem)
+    tree_moment_only.each(print_a_sample_problem)
     with_types.each(print_a_sample_problem)
     helper.each(print_a_sample_problem)
     second_helper.each(print_a_sample_problem)
@@ -196,8 +243,10 @@ func refuse_the_misfit_rules() {
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func note_the_misfits(path: String, text: String, problems: List<String>) {
-    if path.starts_with("fixes/abstract_syntax_tree/") {
+    if tree_folders_searched.any(path.starts_with) {
         note_a_misfit(path, "fix.spite", fix_functions, text, problems)
+        note_a_tree_fix_without_a_moment(path, text, problems)
+        note_a_fix_that_only_answers_its_moment(path, text, problems)
     }
     if path.starts_with("fixes/after_reading/") or path.starts_with("fixes/after_late_reading/") {
         fallback path != "fixes/after_reading/after_reading.spite"
@@ -222,10 +271,18 @@ func note_a_fix_without_a_moment(path: String, text: String, problems: List<Stri
 }
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func note_a_tree_fix_without_a_moment(path: String, text: String, problems: List<String>) {
+    fallback path.ends_with("/fix.spite")
+    var lines = text.split("\n")
+    fallback not lines.contains(tree_moment_function)
+    problems.append("does not say at which moments it runs: it has no 'at_a_moment'")
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func note_a_fix_that_only_answers_its_moment(path: String, text: String, problems: List<String>) {
     fallback path.ends_with("/fix.spite")
     var lines = text.split("\n")
-    var start = lines.index_of("func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean \{")
+    var start = first_should_run(lines)
     fallback start != null
     var first = lines[start + 1]
     var after = lines[start + 2]
@@ -235,6 +292,19 @@ func note_a_fix_that_only_answers_its_moment(path: String, text: String, problem
     problems.append(
         "answers only its moment in 'should_run': it names its moments in 'at_a_moment' and asks its validator in 'should_run'",
     )
+}
+
+func first_should_run(lines: List<String>): Integer? {
+    var index = 0
+    while index < should_run_headers.count {
+        var header = should_run_headers[index]
+        var start = lines.index_of(header)
+        if start != null {
+            return start
+        }
+        index = index + 1
+    }
+    return null
 }
 
 # ../../../../compiler/documentation/architecture.md#a-fix-after-building
@@ -399,7 +469,36 @@ func problems_of(path: String, name: String, text: String): List<String> {
     if not is_a_rule and not path.starts_with("diagnostics/") {
         note_the_errors_that_exit(lines, problems)
     }
+    note_the_tree_fixes_made_by_name(lines, problems)
     return problems
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func note_the_tree_fixes_made_by_name(lines: List<String>, problems: List<String>) {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var at = line.index_of(".Fix()")
+        if at != null and names_a_tree_folder(line, at) {
+            var made = line.trimmed
+            problems.append("makes the fix on the tree '{made}' by name: call the folder's class, or move what it shares out of the folder")
+        }
+        index = index + 1
+    }
+}
+
+func names_a_tree_folder(line: String, at: Integer): Boolean {
+    var before = line.slice(0, at)
+    crash before != null
+    var start = before.last_index_of(" ")
+    var word = before
+    if start != null {
+        var length = before.length
+        var cut = before.slice(start + 1, length)
+        crash cut != null
+        word = cut
+    }
+    return tree_folders.any(word.contains)
 }
 
 func defines_a_check(lines: List<String>): Boolean {

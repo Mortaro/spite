@@ -1,5 +1,7 @@
 var program = Program()
 
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var reader = Mapping.LoadReader()
 var no_folders = Mapping.FolderMap()
@@ -12,18 +14,29 @@ var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
 var class_name = ""
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [InlinedPropNumber.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    fallback being_fixed.questions
+    is_looking = true
+    has_a_place = false
+    questions = being_fixed.questions
+    walked = being_fixed.fresh_walk()
+    walked.blocks.each(fix_a_block)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
     fallback being_fixed.questions
     questions = being_fixed.questions
-    var walked_file = being_fixed.fresh_walk()
+    var walked_file = being_fixed.walk()
     var added = fixed(walked_file, being_fixed.class_name)
     being_fixed.found.add_all(added)
 }
@@ -43,6 +56,10 @@ func fix_a_block(block_found: AbstractSyntaxTree.Walk.Found.Block) {
     statements.each(make_relative)
     var written = written_loads(statements)
     var answer = overlapping_rule.check_an_inner_load(written, walked.file.path)
+    if is_looking {
+        has_a_place = has_a_place or answer.is_fixable
+        return
+    }
     while answer.is_fixable {
         var inner = overlapping_rule.inner_load_index(written)
         remove_the_load(block_found, statements, inner, written)
@@ -60,6 +77,10 @@ func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadState
     var written = reader.text_of(loaded)
     fallback written != null
     fallback questions.rewrites_a_load(loaded.keyword, written)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     var working = program.working_directory()
     crash working
     relative_rule.keyword = loaded.keyword

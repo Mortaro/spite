@@ -1,5 +1,7 @@
 uses replacements = Printers.Spite.Replacements()
 
+var is_looking = false
+var has_a_place = false
 var rule = Validators.TreeRules.JoinedText.Validator()
 var found = List<Diagnostics.Problem>()
 var path = ""
@@ -7,12 +9,22 @@ var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [ComparisonChain.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walked = being_fixed.walk()
+    path = walked.file.path
+    walked.expressions.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -44,6 +56,10 @@ func fix_a_join(
     var answer = rule.check_a_join(binary)
     fallback answer.is_fixable
     fallback not walked.waits_at(expression_found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walked.mark_changed_at(expression_found)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     add_the_pieces(pieces, binary.left)

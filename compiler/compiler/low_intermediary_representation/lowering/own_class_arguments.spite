@@ -1,0 +1,188 @@
+var state = FunctionLoweringState()
+
+func OwnClassArguments(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func checked(
+    call: HighIntermediaryRepresentation.Values.ShapeCall,
+    filler: Model.Type,
+    arguments: List<Integer>,
+): List<Integer> {
+    var given = arguments.copy()
+    var model = state.layout.program.class_named(filler.name)
+    if model == null {
+        return given
+    }
+    var filling = model.function_named(call.member.name)
+    if filling == null {
+        return given
+    }
+    var index = 0
+    while index < filling.parameters.count and index < arguments.count {
+        var parameter = filling.parameters[index]
+        var wanted = call.member.parameters[index]
+        var argument = arguments[index]
+        var takes_a_number = parameter.parameter_type.kind == 'scalar'
+        var takes_an_object = parameter.parameter_type.kind == 'object'
+        var takes_its_own = parameter.parameter_type.name == filler.name and (takes_an_object or takes_a_number)
+        if wanted and takes_its_own and wanted.parameter_type.kind == 'shape' {
+            if takes_a_number {
+                given[index] = number_of_its_class(call, model, argument, parameter.parameter_type)
+            } else {
+                check_an_own_class(call, model, argument)
+            }
+        }
+        index = index + 1
+    }
+    return given
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func number_of_its_class(
+    call: HighIntermediaryRepresentation.Values.ShapeCall,
+    model: Model.ClassModel,
+    argument: Integer,
+    own: Model.Type,
+): Integer {
+    var lowering = FunctionLowering(state)
+    var argument_class = class_of_the_box(argument)
+    var number = lowering.new_register()
+    var after = lowering.new_block()
+    var fillers = state.layout.program.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var other = fillers[index]
+        if other.name != model.key {
+            var next = when_of_class(other, argument_class)
+            if is_converted_into(other, own) {
+                var converted = taken_out_and_converted(argument, other, own)
+                var copied = LowIntermediaryRepresentation.Instructions.Copy(number, converted)
+                lowering.emit(copied)
+                lowering.jump_to(after)
+            } else {
+                stop_on_another_class(call, model, other)
+            }
+            lowering.switch_to(next)
+        }
+        index = index + 1
+    }
+    var loaded = lowering.new_register()
+    var unboxed = LowIntermediaryRepresentation.Instructions.Load(loaded, argument, 16, 'bits_64', true, "", false)
+    lowering.emit(unboxed)
+    var own_value = LowIntermediaryRepresentation.Instructions.Copy(number, loaded)
+    lowering.emit(own_value)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    return number
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func is_converted_into(other: Model.Type, own: Model.Type): Boolean {
+    var given = state.scalars.of(other.name)
+    var wanted = state.scalars.of(own.name)
+    fallback given and wanted and given.is_a_number and wanted.is_a_number
+    if wanted.is_decimal and not given.is_decimal {
+        return given.size <= wanted.size
+    }
+    var same_family = wanted.is_decimal == given.is_decimal
+    var keeps_the_sign = wanted.is_signed or not given.is_signed
+    return same_family and keeps_the_sign and wanted.size > given.size
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func taken_out_and_converted(argument: Integer, other: Model.Type, own: Model.Type): Integer {
+    var lowering = FunctionLowering(state)
+    var number = lowering.new_register()
+    var width = lowering.width_of(other)
+    var signed = lowering.is_signed(other)
+    var unboxed = LowIntermediaryRepresentation.Instructions.Load(number, argument, 16, width, signed, "", false)
+    lowering.emit(unboxed)
+    if not lowering.is_a_decimal(own) {
+        return number
+    }
+    var conversions = Conversions(state)
+    var converted = conversions.decimal_converted(number, other, own)
+    return converted.value
+}
+
+func class_of_the_box(argument: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var argument_class = lowering.new_register()
+    var loaded = state.program.class_word_read(argument_class, argument)
+    lowering.emit(loaded)
+    return argument_class
+}
+
+func when_of_class(other: Model.Type, argument_class: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var other_key = state.layout.box_key_of(other)
+    var other_register = lowering.class_id_constant(other_key)
+    var same = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(
+        same,
+        'equal',
+        argument_class,
+        other_register,
+        true,
+    )
+    lowering.emit(compared)
+    var matched = lowering.new_block()
+    var next = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(same, matched, next)
+    lowering.emit(test)
+    lowering.switch_to(matched)
+    return next
+}
+
+func check_an_own_class(
+    call: HighIntermediaryRepresentation.Values.ShapeCall,
+    model: Model.ClassModel,
+    argument: Integer,
+) {
+    var lowering = FunctionLowering(state)
+    var argument_class = class_of_the_box(argument)
+    var fillers = state.layout.program.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var other = fillers[index]
+        if other.name != model.key {
+            var next = when_of_class(other, argument_class)
+            stop_on_another_class(call, model, other)
+            lowering.switch_to(next)
+        }
+        index = index + 1
+    }
+}
+
+func stop_on_another_class(
+    call: HighIntermediaryRepresentation.Values.ShapeCall,
+    model: Model.ClassModel,
+    other: Model.Type,
+) {
+    var lowering = FunctionLowering(state)
+    var conversions = Conversions(state)
+    var other_shown = other.name
+    var other_model = state.layout.program.class_named(other.name)
+    if other_model {
+        other_shown = other_model.shown
+    }
+    var own_article = conversions.article_of(model.shown)
+    var other_article = conversions.article_of(other_shown)
+    var why = "which is not one"
+    var own_scalar = state.scalars.of(model.key)
+    var other_scalar = state.scalars.of(other.name)
+    if own_scalar and other_scalar and own_scalar.is_a_number and other_scalar.is_a_number {
+        why = "which would be cut to fit"
+    }
+    var written = call.shown
+    if written.is_empty {
+        written = "{call.shape.name}.{call.member.name}"
+    }
+    var label = lowering.text_label(
+        "spite: '{written}' works in {own_article} {model.shown}, the class of its left side, and its right side is {other_article} {other_shown}, {why}, at {state.path}:{state.line} in {state.reported_function}\n",
+    )
+    var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
+    lowering.emit(stopped)
+}

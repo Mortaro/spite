@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
@@ -5,12 +7,21 @@ var found_problems = List<Diagnostics.Problem>()
 var rule = Validators.TreeRules.NullValue.Validator()
 var null_tests = AbstractSyntaxTree.Parser.NullTest()
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [RangeLiteral.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walk = being_fixed.walk()
+    walk.expressions.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -41,6 +52,10 @@ func fix_a_comparison(
     var answer = rule.check_a_side(binary)
     fallback answer.is_fixable
     fallback not walk.waits_at(found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walk.mark_changed_at(found)
     crash binary.left and binary.right
     var written_printer = Printers.Spite.ExpressionPrinter(binary)

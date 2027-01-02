@@ -636,35 +636,22 @@ func passed_form(
 # ../../../../documentation/collections.md#passing-a-function-for-each-element
 func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Compiler.Expression?): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    var listed = receiver
-    var listing = owner
     var is_a_dictionary = owner.key.starts_with("Dictionary_of_")
-    if is_a_dictionary {
-        var held = owner.attribute_named(library_members.dictionary_held_values)
-        crash held
-        listed = HighIntermediaryRepresentation.Values.AttributeRead(receiver, held)
-        listing = context.class_of(held.attribute_type)
-    }
-    fallback listing.bound_types["$element_type"]
+    fallback is_a_dictionary or owner.bound_types["$element_type"]
     var measure = values.value_of(written, null)
     fallback measure.value_type.kind == 'function'
     var summed = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
-    var summed_answer = summed.check_a_summed_answer(context, written, measure.value_type)
+    var declared = owner.function_named(library_members.list_sum_by)
+    crash declared and declared.answer
+    var summed_answer = summed.check_a_summed_answer(context, written, measure.value_type, declared.answer)
     if not summed_answer.mistakes.is_empty {
         context.tell(summed_answer)
         return values.unbuilt()
     }
     var measure_signature = measure.value_type.signature_or_empty()
     crash measure_signature.answer
-    var met = Desugaring.MetForm('list_form', context, values)
-    met.owner = listing
-    met.name = library_members.list_sum_by
-    met.held = measure_signature.answer
-    desugaring.desugar(met)
-    crash met.made
-    var arguments = List<Compiler.Value>()
-    arguments.append(measure)
-    return HighIntermediaryRepresentation.Values.Call(met.made, listed, arguments, "", "")
+    var forms = PassedForms(context, values)
+    return forms.written_call(receiver, owner, library_members.list_sum_by, measure_signature.answer, measure)
 }
 
 func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value {
@@ -1219,9 +1206,9 @@ func member_call(
     if function == null {
         return values.unbuilt()
     }
-    var drop_by_name = Validators.HighIntermediaryRepresentation.DropByName.Validator()
-    var drop_by_name_answer = drop_by_name.check(context, owner, function)
-    context.tell(drop_by_name_answer)
+    var disposal_by_name = Validators.HighIntermediaryRepresentation.DisposalByName.Validator()
+    var disposal_by_name_answer = disposal_by_name.check(context, owner, function)
+    context.tell(disposal_by_name_answer)
     var dropping = DroppingWalks(context)
     dropping.check_a_walk(call, owner, function)
     var operator_call = Validators.HighIntermediaryRepresentation.OperatorCall.Validator()

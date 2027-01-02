@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.TreeRules.CallArgument.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
@@ -11,17 +13,29 @@ var class_name = ""
 var function_name = ""
 var line = 0
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [SingletonBinding.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    fallback being_fixed.questions
+    is_looking = true
+    has_a_place = false
+    questions = being_fixed.questions
+    walked = being_fixed.fresh_walk()
+    function_name = ""
+    walked.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
     fallback being_fixed.questions
-    var walked_file = being_fixed.fresh_walk()
+    var walked_file = being_fixed.walk()
     var added = fixed(walked_file, being_fixed.class_name, being_fixed.questions)
     being_fixed.found.add_all(added)
 }
@@ -149,6 +163,10 @@ func hoist_when_fixable(
 ) {
     var answer = rule.check_a_hoist(walked, function_name, argument, taken, questions)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     crash argument and argument.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     crash call.callee
     var named = rule.hoisted_name(walked, function_name, argument, taken)

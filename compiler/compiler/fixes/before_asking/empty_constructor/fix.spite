@@ -5,12 +5,28 @@ func runs_before_asking(): Boolean {
     return true
 }
 
-func must_run_after(): List<Class> {
-    return [Fixes.AbstractSyntaxTree.LoadPath.Fix, ReplacedDefault.Fix]
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['declarations', 'checked']
+}
+
+func runs_after(): List<Class> {
+    return [ReplacedDefault.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'declarations' or being_fixed.moment == 'checked'
+    var file = being_fixed.tree
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            var answer = rule.check_a_removal(declaration, being_fixed.class_name)
+            if answer.is_fixable {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {

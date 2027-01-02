@@ -1,84 +1,27 @@
-var rule = Validators.AbstractSyntaxTree.DoubledPath.Validator()
-var found_problems = List<Diagnostics.Problem>()
-var lines = List<String>()
-var no_folders = Mapping.FolderMap()
-var table = Symbols.SymbolTable(no_folders)
-var tree = AbstractSyntaxTree.Shapes.SourceFile("", "")
-var class_name = ""
+var paths = Fixes.DoubledPaths()
+var shortened = ""
 
-# ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
-func shortened_in(
-    starting_table: Symbols.SymbolTable,
-    starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
-    starting_class_name: String,
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    text: String,
-): String {
-    table = starting_table
-    tree = starting_tree
-    class_name = starting_class_name
-    found_problems = List<Diagnostics.Problem>()
-    lines = text.split("\n")
-    var index = tokens.count - 1
-    while index >= 0 {
-        fix_a_path_ending_at(tokens, index)
-        index = index - 1
-    }
-    return lines.join("\n")
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['paths']
 }
 
-func must_run_after(): List<Class> {
-    return [WhileReading.Ternary.Fix]
+func runs_after(): List<Class> {
+    return [WhileReading.WrittenDeclaration.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'paths'
-}
-
-func rewrite(being_fixed: Fixes.FileBeingFixed) {
     fallback being_fixed.symbols and being_fixed.parsing
-    var shortened = shortened_in(
+    shortened = paths.shortened_in(
         being_fixed.symbols,
         being_fixed.tree,
         being_fixed.class_name,
         being_fixed.parsing.tokens,
         being_fixed.text,
     )
-    fallback not found_problems.is_empty
-    being_fixed.found.add_all(found_problems)
+    return paths.fixable.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    being_fixed.found.add_all(paths.found_problems)
     being_fixed.write_the_text(shortened)
-}
-
-# ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
-func fix_a_path_ending_at(tokens: List<AbstractSyntaxTree.Tokens.Token>, last: Integer) {
-    var token = tokens[last]
-    crash token
-    fallback token.kind == 'class_name'
-    var written = Fixes.WrittenPath(tokens)
-    written.read_back_from(last)
-    fallback written.is_whole and written.names.count >= 2
-    var answer = rule.check(written.names, table, tree.namespace)
-    fallback answer.is_fixable
-    var first = written.token_at(rule.doubled_at)
-    var second = written.token_at(rule.doubled_at + 1)
-    fallback first.line == second.line
-    cut(first.line, first.column, second.column)
-    var whole = written.names.join(".")
-    var text = rule.shortened_text(whole, answer.fix)
-    var problem = Diagnostics.Problem(tree.path, first.line, text)
-    problem.class_name = class_name
-    problem.is_fix = true
-    problem.rewrites(whole, answer.fix)
-    found_problems.prepend(problem)
-}
-
-func cut(line: Integer, from_column: Integer, to_column: Integer) {
-    var line_text = lines[line - 1]
-    crash line_text != null
-    var length = line_text.length
-    var before = line_text.slice(0, from_column - 1)
-    crash before != null
-    var after = line_text.slice(to_column - 1, length)
-    crash after != null
-    lines[line - 1] = "{before}{after}"
 }

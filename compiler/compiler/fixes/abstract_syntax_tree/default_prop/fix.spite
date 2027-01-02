@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.DefaultProp.Validator()
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
@@ -6,12 +8,23 @@ var class_name = ""
 var function_name = ""
 var found = List<Diagnostics.Problem>()
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['tagged']
+}
+
+func runs_after(): List<Class> {
     return [SameTagBranches.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'tagged'
+    fallback being_fixed.symbols
+    is_looking = true
+    has_a_place = false
+    file = being_fixed.tree
+    symbols = being_fixed.symbols
+    file.declarations.each(fix_in_a_declaration)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -86,10 +99,11 @@ func fix_in_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     while index < element.written_attributes.count {
         var prop = element.written_attributes[index]
         var answer = rule.check(element, prop, symbols, file.namespace)
-        if answer.is_fixable {
+        if answer.is_fixable and not is_looking {
             element.written_attributes.remove_at(index)
             tell_the_removal(element, prop)
         } else {
+            has_a_place = has_a_place or answer.is_fixable
             index = index + 1
         }
     }

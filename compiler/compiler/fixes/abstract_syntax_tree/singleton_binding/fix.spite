@@ -1,5 +1,7 @@
 uses replacements = Printers.Spite.Replacements()
 
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.TreeRules.Singletons.Validator()
 var no_folders = Mapping.FolderMap()
@@ -10,17 +12,31 @@ var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
 var class_name = ""
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [OwnStorage.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    fallback being_fixed.questions
+    is_looking = true
+    has_a_place = false
+    walked = being_fixed.fresh_walk()
+    class_name = being_fixed.class_name
+    questions = being_fixed.questions
+    walked.attribute_declarations.each(fix_a_variable)
+    walked.statements.each(fix_a_local)
+    walked.expressions.each(fix_an_inline_call)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
     fallback being_fixed.questions
-    var walked_file = being_fixed.fresh_walk()
+    var walked_file = being_fixed.walk()
     var added = fixed(walked_file, being_fixed.class_name, being_fixed.questions)
     being_fixed.found.add_all(added)
 }
@@ -46,6 +62,10 @@ func fix_a_variable(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeD
     var uses = Validators.TreeRules.SingletonUse.Validator()
     var answer = uses.check_a_variable_beside_a_value(attribute, walked.file.namespace)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     var turning = Fixes.AfterBuilding.SingletonUse.Fix()
     var problem = turning.turned(attribute, walked.file.path, class_name)
     found.append(problem)
@@ -66,6 +86,10 @@ func fix_a_binding(
     var answer = rule.check_a_local_binding(walked, class_name, questions, local)
     fallback answer.is_fixable
     fallback not walked.waits(statement_found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     var nothing_written = List<Compiler.WrittenStatement>()
     walked.mark_replaced(statement_found, nothing_written)
     crash statement_found.holder
@@ -119,6 +143,10 @@ func fix_a_call(
     var answer = rule.check_an_inline_binding(walked, class_name, questions, made)
     fallback answer.is_fixable
     fallback not walked.waits_at(expression_found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walked.mark_changed_at(expression_found)
     var bound = rule.binding_name_of(made)
     var printer = Printers.Spite.ExpressionPrinter(made)

@@ -1,12 +1,18 @@
 var rule = Validators.AbstractSyntaxTree.MisplacedComment.Validator()
+var kept = List<Diagnostics.Problem>()
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked', 'regrouped']
+}
+
+func runs_after(): List<Class> {
     return [ConversionAnswer.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    fallback being_fixed.moment == 'checked' or being_fixed.moment == 'regrouped'
     fallback not being_fixed.tree.misplaced_comments.is_empty
+    kept = fixed(being_fixed.tree, being_fixed.class_name)
+    fallback not kept.is_empty
     if being_fixed.moment == 'checked' {
         return true
     }
@@ -16,8 +22,7 @@ func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
-    var added = fixed(being_fixed.tree, being_fixed.class_name)
-    being_fixed.found.add_all(added)
+    being_fixed.found.add_all(kept)
 }
 
 # ../../../../../documentation/style.md#comments-are-links

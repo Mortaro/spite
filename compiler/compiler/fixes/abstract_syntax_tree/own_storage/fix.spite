@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.OwnStorage.Validator()
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var class_name = ""
@@ -7,12 +9,21 @@ var line = 0
 var found_problems = List<Diagnostics.Problem>()
 var walked = AbstractSyntaxTree.Walk(file)
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [DefaultGuard.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    file = being_fixed.tree
+    file.declarations.each(fix_a_declaration)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -40,6 +51,10 @@ func fix_a_declaration(declaration: Compiler.Declaration) {
 func fix_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var answer = rule.check(function, file)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     name = answer.fix
     function_name = function.name
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")

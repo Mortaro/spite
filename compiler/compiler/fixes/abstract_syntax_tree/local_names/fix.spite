@@ -1,18 +1,29 @@
+var is_looking = false
+var has_a_place = false
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
-var names = Validators.TreeRules.Names.Validator()
 var rule = Validators.AbstractSyntaxTree.LocalNames.Validator()
-var abbreviations = AbstractSyntaxTree.Names.Abbreviations()
-var underscore = 95
+var spelling = AbstractSyntaxTree.Names.SpelledNames()
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [AfterReturn.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walk = being_fixed.walk()
+    class_name = being_fixed.class_name
+    walk.function_declarations.each(fix_the_parameters)
+    walk.statements.each(fix_a_local)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -68,7 +79,7 @@ func spelled(
     var right = name
     var case_answer = rule.check_the_case(right)
     if case_answer.is_fixable {
-        var snake = snake_case_of(right)
+        var snake = spelling.snake_case_of(right)
         right = step(
             function,
             right,
@@ -77,7 +88,7 @@ func spelled(
             "the {what} '{right}' was not written in snake_case, lowercase words joined by underscores; renamed it '{snake}'",
         )
     }
-    var joined = joined_once(right)
+    var joined = spelling.joined_once(right)
     if joined != right {
         right = step(
             function,
@@ -87,7 +98,7 @@ func spelled(
             "the {what} '{right}' joined its words with more than one underscore or ended with one; renamed it '{joined}'",
         )
     }
-    var full = spelled_out(right)
+    var full = spelling.spelled_out(right)
     if full != right {
         right = step(
             function,
@@ -137,6 +148,10 @@ func rename(
     line: Integer,
     text: String,
 ) {
+    if is_looking {
+        has_a_place = true
+        return
+    }
     var renaming = Fixes.Renaming(function, name, right)
     renaming.run()
     var problem = Diagnostics.Problem(walk.file.path, line, text)
@@ -146,76 +161,4 @@ func rename(
     var rewriting = renaming.rewriting(walk.file.path)
     problem.rewritings.append(rewriting)
     found_problems.append(problem)
-}
-
-func snake_case_of(name: String): String {
-    var index = 0
-    var previous = underscore
-    while index < name.length {
-        var code = name.byte_at(index)
-        var is_upper = names.is_an_upper_letter(code)
-        var fits = names.is_a_lower_letter(code) or is_upper or names.is_a_digit(code) or code == underscore
-        fallback fits and not (is_upper and names.is_an_upper_letter(previous))
-        previous = code
-        index = index + 1
-    }
-    var pieces = name.split("_")
-    var snake_pieces = List<String>()
-    var piece_index = 0
-    while piece_index < pieces.count {
-        var piece = pieces[piece_index]
-        var snake = piece.snake_case
-        snake_pieces.append(snake)
-        piece_index = piece_index + 1
-    }
-    return snake_pieces.join("_")
-}
-
-func joined_once(name: String): String {
-    var shown = ""
-    var index = 0
-    var previous = 0
-    while index < name.length {
-        var code = name.byte_at(index)
-        var letter = name[index]
-        crash letter
-        if code != underscore or previous != underscore {
-            shown = "{shown}{letter}"
-        }
-        previous = code
-        index = index + 1
-    }
-    while shown.ends_with("_") {
-        var end = shown.length - 1
-        var cut = shown.slice(0, end)
-        crash cut != null
-        shown = cut
-    }
-    return shown
-}
-
-func spelled_out(name: String): String {
-    var words = names.words_of(name)
-    var spelled_words = List<String>()
-    var has_a_full_word = false
-    var index = 0
-    while index < words.count {
-        var word = words[index]
-        var meanings = abbreviations.meanings_of(word)
-        if not meanings.is_empty {
-            return name
-        }
-        var full = abbreviations.full_word_of(word)
-        if full.is_empty {
-            spelled_words.append(word)
-        } else {
-            spelled_words.append(full)
-            has_a_full_word = true
-        }
-        index = index + 1
-    }
-    if has_a_full_word {
-        return names.spelled_like(name, spelled_words)
-    }
-    return name
 }

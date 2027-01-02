@@ -1,15 +1,26 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.SingleRound.Validator()
 var found = List<Diagnostics.Problem>()
 var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
+func runs_after(): List<Class> {
     return [SwitchCases.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walked = being_fixed.walk()
+    walked.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -42,6 +53,10 @@ func fix_a_loop(
     var answer = rule.check_a_loop(walked, statement_found, loop)
     fallback answer.is_fixable
     fallback not walked.waits(statement_found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     crash statement_found.holder and loop.condition and loop.body
     var printer = Printers.Spite.ExpressionPrinter(loop.condition)
     var condition = printer.text()

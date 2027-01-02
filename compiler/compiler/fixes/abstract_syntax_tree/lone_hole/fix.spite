@@ -1,5 +1,7 @@
 uses replacements = Printers.Spite.Replacements()
 
+var is_looking = false
+var has_a_place = false
 var rule = Validators.TreeRules.LoneHole.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
@@ -9,31 +11,34 @@ var function_name = ""
 var line = 0
 var questions: Symbols.FileQuestions? = null
 
-func must_run_after(): List<Class> {
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked', 'built']
+}
+
+func runs_after(): List<Class> {
     return [RepeatedKey.Fix]
 }
 
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    rule = Validators.TreeRules.LoneHole.Validator()
+    questions = being_fixed.questions
+    if being_fixed.built_holes and being_fixed.symbols {
+        rule.judge_what_is_built(being_fixed.built_holes, being_fixed.symbols)
+        questions = Symbols.FileQuestions(being_fixed.symbols, being_fixed.tree.path)
+    }
+    is_looking = true
+    has_a_place = false
+    walked = being_fixed.walk()
+    walked.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
-    questions = being_fixed.questions
     var walked_file = being_fixed.walk()
     var added = fixed(walked_file, being_fixed.class_name)
     being_fixed.found.add_all(added)
-}
-
-# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
-func fixed_after_building(
-    walk: AbstractSyntaxTree.Walk,
-    starting_class_name: String,
-    built_holes: AbstractSyntaxTree.BuiltHoles,
-    starting_table: Symbols.SymbolTable,
-): List<Diagnostics.Problem> {
-    rule.judge_what_is_built(built_holes, starting_table)
-    questions = Symbols.FileQuestions(starting_table, walk.file.path)
-    return fixed(walk, starting_class_name)
 }
 
 # ../../../../../documentation/values_and_types.md#values-in-text
@@ -71,6 +76,10 @@ func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
 
 func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var answer = rule.check_a_lone_hole(statement.value)
+    if is_looking and answer.is_fixable {
+        has_a_place = true
+        return
+    }
     if answer.is_fixable {
         crash statement.value
         write_the_value(statement.value)
@@ -83,6 +92,10 @@ func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignmen
 func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var answer = rule.check_a_declared_hole(statement)
     var has_no_type = statement.declared_type == null
+    if is_looking and answer.is_fixable {
+        has_a_place = true
+        return
+    }
     if answer.is_fixable {
         crash statement.value
         declare_as_text(statement)
@@ -112,6 +125,10 @@ func declare_as_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableSta
 
 func fix_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var answer = rule.check_a_lone_hole(statement.value)
+    if is_looking and answer.is_fixable {
+        has_a_place = true
+        return
+    }
     if answer.is_fixable {
         crash statement.value
         write_the_value(statement.value)
@@ -199,6 +216,10 @@ func binary_left_of(
 func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var answer = rule.check_a_joined_hole(binary)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     crash binary.right
     write_the_value(binary.right)
     told_in(binary.right, "joined the value directly", binary)
