@@ -1,0 +1,34 @@
+type Piece {
+    key: String
+    mark: String
+}
+
+var key = "top"
+var mark = "chain"
+var tree_node: TreeNode<AChainGoesOnThroughAComponentWithoutATreeNode.Piece>
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func AChainGoesOnThroughAComponentWithoutATreeNode() {
+    <First key="first">
+        <Second key="second">
+            <Third key="third" />
+        </Second>
+    </First>
+}
+
+func test_a_chain_goes_on_through_a_component_without_a_tree_node() {
+    var third = tree_node.find_first_child(Third)
+    crash third
+    crash third.tree_node.parent
+    crash third.tree_node.parent.key == "second"
+    var first = third.tree_node.find_first_parent(First)
+    crash first.key == "first"
+    var second = third.tree_node.find_first_parent(Second)
+    crash second.key == "second"
+    var first_sees = first.tree_node.find_all_children(Piece).count
+    crash first_sees == 2
+    crash first.tree_node.children().count == 1
+    var below = first.tree_node.children()[0]
+    crash below
+    crash below.key == "second"
+}
