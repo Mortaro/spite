@@ -1,10 +1,11 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 var _reader_count = 4000
 
 # ../../../../compiler/documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func HeavyPassesSubscribingToOneListRunInOrder() {
+    load "../../../.shared/written_code"
     var shared = List<Integer>()
     var readers = List<Reader>()
     var index = 0
@@ -20,23 +21,11 @@ func HeavyPassesSubscribingToOneListRunInOrder() {
     var heard = readers.sum_heard()
     var heard_alone = readers.sum_heard_alone()
     console.print("told by the shared list:", heard, "told by its own:", heard_alone)
-    var shared_in_order = runs_in_order("each_listen_to_the_shared")
-    var own_in_order = runs_in_order("each_listen_to_its_own")
+    var shared_in_order = runs_in_order("listen_to_the_shared")
+    var own_in_order = runs_in_order("listen_to_its_own")
     console.print("the subscribing loops run in order:", shared_in_order, own_in_order)
 }
 
-func runs_in_order(loop: String): Boolean {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.contains(loop) and line.contains("runs in order") {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+func runs_in_order(walk: String): Boolean {
+    return code.walk_bands_of(walk) == 0
 }

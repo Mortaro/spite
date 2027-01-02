@@ -50,7 +50,6 @@ Asked for with a flag ([compiler.md](../../documentation/compiler.md#choose-the-
 | `--inspect=high-ir` | `<name>.high_ir.txt` | [the high representation](high_representation.md) after its passes |
 | `--inspect=low-ir` | `<name>.low_ir.txt` | [the low representation](low_representation.md) after its passes |
 | `--inspect=machine-code` | `<name>.machine_code.txt` | [the bytes of every function](#how-the-machine-code-is-printed) beside the low instructions they were made from |
-| `--optimization-report` | the file you name | what could not be made faster, and why |
 | `--inspect=classes` | `classes/<name>/` | every class as compiled, all its files merged, as Spite you can build |
 
 All but the machine code are written before the generator runs, so they are there to read when the generator refuses the program.

@@ -1,0 +1,76 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses made = Made()
+
+var kept = Counter()
+var written = Counter()
+var changed_inside = Counter()
+var more = List<Counter>()
+
+var _most_rounds = 3000
+var _rounds_between = 5
+var _pause = 50
+var _saves = ["var step = 2"]
+var _more = 30
+
+func Insetting() {
+    written.take_others()
+    changed_inside.change_inside()
+    while more.count < _more {
+        var counter = Counter()
+        more.append(counter)
+    }
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    var since = 0
+    var saved = 0
+    var shown = 0
+    var told = ""
+    var ones_at_the_save = 0
+    while rounds < _most_rounds and shown <= _saves.count {
+        var now = "kept {kept.shown}, written {written.shown}, changed inside {changed_inside.shown}"
+        if now != told {
+            var fresh = Counter()
+            crash more.last
+            console.print("sizes: {now}, more {more.last.shown}, new {fresh.shown}")
+            told = now
+            shown = shown + 1
+            since = 0
+        }
+        since = since + 1
+        if since == _rounds_between and saved < _saves.count {
+            ones_at_the_save = made.ones
+            save(_saves[saved])
+            saved = saved + 1
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("old defaults made at the save: {made.ones - ones_at_the_save}")
+    console.print("whole builds: {whole_builds()}")
+}
+
+func whole_builds(): Integer {
+    var log = text_of(".spite/build/insetting.compile_server.log")
+    return log.split("compiled by the server's own compiler").count - 1
+}
+
+func save(change: String) {
+    var text = text_of("counter.spite")
+    var changed = text.replace("Insets(1)", "Insets(2)").replace("[\"ann\"]", "[\"bob\"]")
+    var lines = changed.split("\n")
+    lines[0] = change
+    changed = lines.join("\n")
+    var saved_path = build.program.joined("counter.spite")
+    var file = File(saved_path)
+    fallback not file.write_string(changed)
+    console.print("counter could not be written")
+}
+
+func text_of(name: Path): String {
+    var file_path = build.program.joined(name)
+    var text = File(file_path).read_as_string()
+    fallback text
+    return text
+}

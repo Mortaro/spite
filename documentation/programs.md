@@ -412,7 +412,7 @@ func UnknownFlagError() {
 What to know about the fields:
 
 - **Every option of the compiler is a field too** ([compiler.md](compiler.md#build-options)), so `spite/build.spite` can change its default.
-  `var optimization_report = ".spite/report.md"` writes the report on every build. Such a default has to be written out: `true`, a number or
+  `var trace_fallbacks = true` traces the fallbacks of every build. Such a default has to be written out: `true`, a number or
   a text.
 - **Your own fields** may also be worked out from literals or from another field: `var seconds: Integer = 2 * 60`.
 - **`target_operating_system`** is only set by its flag. `operating_system` and `program` are only read.

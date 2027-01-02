@@ -1,11 +1,12 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 uses ledger = Ledger()
 uses tally = Tally()
 
 var _name_count = 20000
 
 func BandReachingAHeldLockThroughAnotherLockRunsInOrder() {
+    load "../../../.shared/written_code"
     tally.fill(_name_count)
     ledger.record("w1")
     var total = ledger.audit()
@@ -14,19 +15,5 @@ func BandReachingAHeldLockThroughAnotherLockRunsInOrder() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var is_ours = line.starts_with("- [") and not line.contains("band_reaching_a_held_lock_through_another_lock_runs_in_order.spite")
-        if is_ours and line.contains(" runs in order: ") {
-            var parts = line.split("](")
-            crash parts.last != null
-            console.print(parts.last)
-        }
-        index = index + 1
-    }
+    code.tell_bands("get_count_taken", "BandReachingAHeldLockThroughAnotherLockRunsInOrder.Counter.get_count_taken")
 }

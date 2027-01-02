@@ -977,6 +977,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
     var replaced_functions = List<Model.FunctionModel>()
+    var old_defaults = List<HighIntermediaryRepresentation.HighFunction>()
     line_reach.put_beside(high)
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
     var index = 0
@@ -986,6 +987,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
         if is_changed_defaults {
             var defaults_key = built.function.key
+            old_defaults.append(built)
             rebuilt_keys.append(defaults_key)
             replaced_functions.append(built.function)
         } else if tree_pairs.is_removed(built.function) {
@@ -1046,6 +1048,14 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         var made = high.built_functions[built_index]
         defaults_made.append(made)
         built_index = built_index + 1
+    }
+    high.old_object_defaults = List<HighIntermediaryRepresentation.OldObjectDefault>()
+    var keeping = OldObjectDefaults(high)
+    var old_index = 0
+    while old_index < old_defaults.count {
+        var old = old_defaults[old_index]
+        keeping.keep_the_old_ones(old, changed_default_names)
+        old_index = old_index + 1
     }
     models.each(context.need)
     added_functions.each(context.need)

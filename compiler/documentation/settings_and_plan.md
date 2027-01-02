@@ -68,7 +68,7 @@ of the same name. The few settings that need more said about them are named once
 - `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program`, `writes_the_start`, `is_kept_by_a_keeper`,
   `ends_with_its_keeper` and `ends_the_server_at`, given only to
   a process the compiler starts;
-- the places a program's files may name, `executable_path`, `optimization_report` and `cache_path`, which
+- the places a program's files may name, `executable_path` and `cache_path`, which
   must end up inside the program's folder when the program decides them
   ([a place the program's files name](../../documentation/compiler.md#a-place-the-programs-files-name)).
 
@@ -340,6 +340,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 | `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
 | `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
+| `first_callers` | [replays the first caller of every copy from the call lists and compares it](high_representation.md#checking-the-first-callers) |
 
 A check changes no output, fix or executable, but for two: `counted_work` puts counters into the executable, because counting is what it's for, and `own_heap` changes
 a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names

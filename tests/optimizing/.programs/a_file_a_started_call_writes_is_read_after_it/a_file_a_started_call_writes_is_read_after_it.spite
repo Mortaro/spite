@@ -1,6 +1,6 @@
 uses console = Console()
+uses code = WrittenCode()
 uses program = Program()
-uses build = Build()
 
 var marker = Marker()
 var reader = Reader()
@@ -9,6 +9,7 @@ var is_going = true
 var _milliseconds_of_rest = 5
 
 func AFileAStartedCallWritesIsReadAfterIt() {
+    load "../../../.shared/written_code"
     marker.forget()
     while is_going {
         mark_once()
@@ -33,22 +34,7 @@ func rest() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/a_file_a_started_call_writes_is_read_after_it.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    var printing = false
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("## ") {
-            printing = line.starts_with("## Waits that hold the frame")
-            if printing {
-                console.print(line)
-            }
-        } else if printing and line.starts_with("- [") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    code.tell_frames("mark_once", "AFileAStartedCallWritesIsReadAfterIt.mark_once")
+    code.tell_frames("mark", "AFileAStartedCallWritesIsReadAfterIt.Marker.mark")
+    code.tell_frames("read_the_note", "AFileAStartedCallWritesIsReadAfterIt.Reader.read_the_note")
 }

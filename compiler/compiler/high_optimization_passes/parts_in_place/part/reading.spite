@@ -3,6 +3,7 @@
 var library_members = Symbols.LibraryMembers()
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
+var items = RunOfItems()
 var fits = true
 var this_reads = 0
 var this_reads_made = 0
@@ -80,6 +81,9 @@ func is_the_parts_buffer(value: Compiler.Value?): Boolean {
 }
 
 func counts_the_bytes(attribute: Model.AttributeModel): Boolean {
+    if attribute.name == library_members.length and holds_items(attribute.owner) {
+        return true
+    }
     if attribute.owner == "Buffer" {
         return attribute.name == library_members.buffer_filled_bytes
     }
@@ -150,6 +154,9 @@ func part_given_to(call: HighIntermediaryRepresentation.Values.Call): Integer {
 }
 
 func reads_a_number(function: Model.FunctionModel): Boolean {
+    if function.name == library_members.list_read_value and holds_items(function.owner) {
+        return not copies.is_built(function)
+    }
     return function.owner == "Buffer" and function.name.starts_with("_read_") and function.name.ends_with("_at") and not copies.is_built(function)
 }
 
@@ -172,6 +179,13 @@ func held_by_the_whole(is_a_buffer: Boolean): Compiler.Value {
         return HighIntermediaryRepresentation.Values.AttributeRead(held, buffer)
     }
     return held
+}
+
+# ../../../../documentation/optimizations.md#a-part-of-a-list-that-is-only-read-is-read-where-it-stands
+func holds_items(class_key: String): Boolean {
+    var owner = copies.high.model.class_named(class_key)
+    fallback owner
+    return items.is_a_list(owner)
 }
 
 func name_in_the_copy(name: String): String {
