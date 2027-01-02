@@ -1,0 +1,120 @@
+# ../../documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+
+uses work = CommandLine.WorkCounts()
+
+var contents = Dictionary<String, String>()
+var unread = Dictionary<String, Boolean>()
+var anchors = Dictionary<String, List<String>>()
+var holders = Dictionary<String, String>()
+var without_a_holder = Dictionary<String, Boolean>()
+
+# ../../documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+func content_of(page_path: Path): String? {
+    var key: String = page_path
+    var known = contents[key]
+    if known != null {
+        return known
+    }
+    fallback not unread.contains(key)
+    work.pages_read = work.pages_read + 1
+    var page = File(page_path)
+    var content = page.read_as_string()
+    if content == null {
+        unread[key] = true
+        return null
+    }
+    contents[key] = content
+    return content
+}
+
+# ../../documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+func anchors_of(page_path: Path, content: String): List<String> {
+    var key: String = page_path
+    var known = anchors[key]
+    if known != null {
+        return known
+    }
+    var found = anchors_in(content)
+    anchors[key] = found
+    return found
+}
+
+func anchors_in(content: String): List<String> {
+    var found = List<String>()
+    var lines = content.lines()
+    var is_in_code = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("```") {
+            is_in_code = not is_in_code
+        }
+        if line.starts_with("#") and not is_in_code {
+            var anchor = anchor_of(line)
+            var unique = unique_anchor(anchor, found)
+            found.append(unique)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../documentation/style.md#comments-are-links
+func unique_anchor(anchor: String, found: List<String>): String {
+    var unique = anchor
+    var repeats = 0
+    while found.contains(unique) {
+        repeats = repeats + 1
+        unique = "{anchor}-{repeats}"
+    }
+    return unique
+}
+
+func anchor_of(heading: String): String {
+    var text = heading
+    while text.starts_with("#") {
+        var text_length = text.length
+        var sliced_text = text.slice(1, text_length)
+        crash sliced_text != null
+        text = sliced_text
+    }
+    var lowered = text.trimmed
+    lowered = lowered.lower_case
+    var anchor = ""
+    var index = 0
+    while index < lowered.length {
+        var letter_rune = lowered[index]
+        crash letter_rune
+        var letter: String = letter_rune
+        var kept = anchor_letter(letter)
+        anchor = "{anchor}{kept}"
+        index = index + letter.length
+    }
+    return anchor
+}
+
+func anchor_letter(letter: String): String {
+    if letter == " " {
+        return "-"
+    }
+    var allowed = "abcdefghijklmnopqrstuvwxyz0123456789-_"
+    fallback allowed.contains(letter)
+    return letter
+}
+
+# ../../documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+func knows_the_holder(key: String): Boolean {
+    return holders.contains(key) or without_a_holder.contains(key)
+}
+
+func holder_known_for(key: String): String? {
+    return holders[key]
+}
+
+func keep_the_holder(key: String, holder: String?) {
+    if holder == null {
+        without_a_holder[key] = true
+        return
+    }
+    holders[key] = holder
+}

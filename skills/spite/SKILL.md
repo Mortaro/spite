@@ -277,8 +277,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
-  an object that holds the handle and gives it back in `drop()`, and `String` for text.
-- A `drop()` only gives back to C. Everything an object holds goes by itself, so most classes have none. In it you may call C (or
+  an object that holds the handle and gives it back in `dispose_foreign_resources()`, and `String` for text.
+- A `dispose_foreign_resources()` only gives back to C. Everything an object holds goes by itself, so most classes have none. In it you may call C (or
   a function that does nothing but one such call), read anything, write the object's own numbers and texts, and make values for
   the call. Lines that only let go (`list = null`, `list.clear()`) are taken out; printing, counting, writing another object or a
   singleton, and `held.close()` are errors. A goodbye goes into a function the program calls by name (`close()`).
@@ -599,12 +599,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `null` once nothing else holds the parent. A
   plain `var parent: Parent` frees only when no child outlives its parent: made by it (`Child(name, this)`), kept only
   in its list, used only while the parent is held by `this`, a parameter or an outer-block local never assigned again;
-  never returned, stored elsewhere, copied or handed to a function value, and neither class's `drop()` reads the list
+  never returned, stored elsewhere, copied or handed to a function value, and neither class's `dispose_foreign_resources()` reads the list
   or `parent`. Every other cycle is freed too, with nothing written or cleared: the compiler marks where a cycle can be
-  closed (never a store into an object nothing else holds yet, such as a tree a function builds before handing it on) and frees it at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold), all its `drop()`s before any of its memory, in a program that
+  closed (never a store into an object nothing else holds yet, such as a tree a function builds before handing it on) and frees it at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold), all its `dispose_foreign_resources()` calls before any of its memory, in a program that
   runs work on threads too (checked where no other thread runs the program's code). Two objects made side by side and linked to each other directly are freed when
   neither leaves that function, through one `partner` attribute both ways too (the compiler clears the slot that
-  closed the cycle as the names go, so that `drop()` sees `null`), and so is a pair where one is reached through an
+  closed the cycle as the names go, so that `dispose_foreign_resources()` sees `null`), and so is a pair where one is reached through an
   attribute of an object the function made (`last.first`) and the other is held by an outer-block `var`, even when
   another function links them, as long as nothing the function made leaves it and that function is called nowhere
   else (the one reached through the attribute points back); when one leaves it, another function called from

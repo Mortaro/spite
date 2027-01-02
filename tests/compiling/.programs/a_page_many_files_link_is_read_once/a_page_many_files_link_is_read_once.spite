@@ -1,0 +1,61 @@
+uses console = Console()
+
+var _many_files = 20
+
+# ../../../../compiler/documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+func APageManyFilesLinkIsReadOnce() {
+    load "../../../.shared/compile_work"
+    var few = pages_read_with(1, "few", "Few")
+    var many = pages_read_with(_many_files, "many", "Many")
+    var is_once = few > 0 and many == few
+    console.print("twenty files that link one page read as many pages as one file:", is_once)
+    if not is_once {
+        console.print("few", few, "many", many)
+    }
+}
+
+func pages_read_with(count: Integer, name: String, class_name: String): Long {
+    var folder: Path? = ".spite/{name}"
+    crash folder
+    var made = Directory(folder)
+    if made.exists() {
+        crash made.remove_all()
+    }
+    crash made.create()
+    write_into(folder, "page.md", "# The page\n\n## A heading\n\nIt says one thing.\n")
+    var lines = [
+        "uses console = Console()"
+        ""
+        "func {class_name}() \{"
+        "    var total = 0"
+    ]
+    var index = 1
+    while index <= count {
+        lines.append("    var part_{index} = Part{index}()")
+        lines.append("    total = total + part_{index}.number")
+        var part: Path? = "part{index}.spite"
+        crash part
+        write_into(folder, part, "# page.md#a-heading\nvar number = {index}\n")
+        index = index + 1
+    }
+    lines.append("    console.print(total)")
+    lines.append("}")
+    lines.append("")
+    var joined = lines.join("\n")
+    var entry: Path? = "{name}.spite"
+    crash entry
+    write_into(folder, entry, joined)
+    var checking = CompileWork(folder)
+    checking.flags = ["--validate-unreached"]
+    checking.run()
+    if checking.code != 0 {
+        console.print(checking.printed)
+    }
+    return checking.how_many("pages read")
+}
+
+func write_into(folder: Path, name: Path, text: String) {
+    var path = folder.joined(name)
+    var file = File(path)
+    crash file.write_string(text)
+}
