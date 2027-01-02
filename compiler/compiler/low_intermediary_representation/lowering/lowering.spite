@@ -787,7 +787,7 @@ func copy_for_the_bands(deferring: DeferredWriting) {
         } else if name == "_deferred_replay" {
             deferring.write_the_logged_replay()
         } else {
-            copy_for_a_band(name, by_key, copies)
+            copy_for_a_band(name, by_key, copies.reaching)
         }
         index = index + 1
     }
@@ -805,13 +805,11 @@ func lowered_named(name: String): LowIntermediaryRepresentation.LowFunction {
     crash
 }
 
-# ../../../documentation/optimizations.md#a-table-is-copied-for-the-bands-as-a-table
 func copy_for_a_band(
     name: String,
     by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
-    copies: BandCopies,
+    reaching: Dictionary<String, Integer>,
 ) {
-    var reaching = copies.reaching
     var key = name
     var unguarded = name.ends_with("$unguarded")
     if unguarded {
@@ -821,7 +819,7 @@ func copy_for_a_band(
         copy_the_defaults(key, reaching)
         return
     }
-    if not by_key.contains(key) or copies.is_a_table(name) {
+    if not by_key.contains(key) {
         copy_a_lowered_function(name, reaching)
         return
     }

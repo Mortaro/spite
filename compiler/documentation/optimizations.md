@@ -4003,35 +4003,6 @@ number) stays code, and so does a fill of a release with at most 16 statements. 
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
 
-## A table is copied for the bands as a table
-
-A band calls [a copy of each function that can reach a held back call](#a-call-that-only-changes-a-singleton-waits-for-the-join),
-and a fill that is [a table in the data](#what-a-class-says-about-itself-is-a-table-in-the-data) is such a function
-where it runs at the first read of a class object and a function its rows hand over reaches such a call. Its copy (`_fill_<class>$logged`) is
-the table's own lowered form with its calls renamed, as a function that has no high form is copied: the same rows, the same
-`_filled_from_a_table`, and the functions it hands the walk go to their copies where they have one.
-
-```gdscript piece
-func count() {
-    var named = held.class.functions["step_{held.number % 20 + 1}"]
-    fallback named
-    tally.add(named.name.length)
-}
-```
-
-`seats.each_count()` runs in bands, `held` is a `Chair` or a `Bench`, and the program has a `drop()` that asks a class, so
-`Chair` is filled at its first read, inside a band. Its rows hand over `Chair.tell`, which a `Call` runs, and `tell` calls the
-held back `tally.add`. Before, the copy was the fill lowered again as code: the tests of `reflection` and `lists` built as one
-release program had 4,957,723 lines of low IR, and 3,598,925 of them were such copies of 385 fills, 343 of which were tables (#1709).
-
-A function value the copy makes points to the function itself, not to its copy, as one made by the fill outside a band does.
-A band can't call it: a walk that builds a `Call` is not run in bands.
-
-**When it does not apply:** a fill that stays code is copied as code.
-
-**What a program can observe:** a smaller executable and a shorter build
-(`tests/optimizing/a_table_is_copied_for_the_bands_as_a_table`).
-
 ## What a class says about itself is data of the executable
 
 mortaro/spite#1588. In a release, a class object [is static data](#a-class-object-is-static-data), and a fill that only
