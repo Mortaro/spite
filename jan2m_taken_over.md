@@ -57,3 +57,7 @@ Landings wait for this: nearly 5,000 tests build a program of a few lines each. 
 ## described_classes: mortaro/spite#1709, continues its last comments
 
 All tests as one release program need more than 6 GB. The last measurement stands on the issue: 2.5 GB after the functions are built, 3.5 to 3.7 GB while the copies are written (`BackReferences`), 4.3 to 5.2 GB and rising while the reflection is filled in (`fill_the_reflection`: facts, reach of function values). Take the reflection first: what is kept for each class or function that could be worked out when it is asked for, or kept once. Session "large builds" (#1521) works on passes that copy code: leave those. D5722: no memory handling by hand in the compiler's source and no setting; if plain code holds too much, the compiler has to get better at it. Every run under a memory limit.
+
+## same_union: mortaro/spite#2201
+
+A small one. Read the issue, then `compiler/compiler/fixes/after_late_reading/repeated_declaration/fix.spite` and `compiler/compiler/symbols/repeated_declarations.spite` on `landing_54`: mortaro/spite#2196 changed both today. Two unions are the same when their members mean the same classes, also when one is written shorter, so compare what the names find and not their text. Near tests: `unions`, `types`, `enums`, and `programs` for `compiler_rules_are_validators` (a fix holds no question of its own).
