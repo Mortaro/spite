@@ -4,10 +4,10 @@ uses program = Program()
 
 var _shown = [
     "uses console = Console()"
-    "uses program = Program()"
     ""
     "func Shown() \{"
-    "    var given = program.arguments.count"
+    "    var counts = [1, 2]"
+    "    var given = counts.count"
     "    var score = scored(given)"
     "    console.print(score)"
     "}"
@@ -25,6 +25,7 @@ var _shown = [
     "    return total"
     "}"
 ]
+var _is_in_scored = false
 
 # ../../../../compiler/documentation/high_representation.md#one-visitor-walks-a-body
 func TheVisitorShowsABodyInTheOrderItRuns() {
@@ -57,5 +58,10 @@ func TheVisitorShowsABodyInTheOrderItRuns() {
 
 func _tell_a_visit(line: String) {
     fallback line.starts_with("visited: ")
-    console.print(line.replace("visited: ", ""))
+    var shown = line.replace("visited: ", "")
+    if shown.starts_with("function ") {
+        _is_in_scored = shown == "function scored"
+    }
+    fallback _is_in_scored
+    console.print(shown)
 }
