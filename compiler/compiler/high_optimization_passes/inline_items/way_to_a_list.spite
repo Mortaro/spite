@@ -4,14 +4,17 @@ var library_members = Symbols.LibraryMembers()
 var language_names = Model.LanguageNames()
 var watched = List<String>()
 var reassigned: List<String>
+var given: GivenToLists
 var layout: HighIntermediaryRepresentation.Layout
 
 func WayToAList(
     list_key: String,
     starting_reassigned: List<String>,
+    starting_given: GivenToLists,
     starting_layout: HighIntermediaryRepresentation.Layout,
 ) {
     reassigned = starting_reassigned
+    given = starting_given
     layout = starting_layout
     watch_the_items_of(list_key)
 }
@@ -27,7 +30,8 @@ func follows(place: Compiler.Value?): Boolean {
         return true
     }
     if place.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return not reassigned.contains(place.name)
+        fallback not reassigned.contains(place.name)
+        return given.lists_given(place.name).all(follows_its_list)
     }
     if place.class == HighIntermediaryRepresentation.Values.Conversion {
         fallback place.kind == 'proven'
@@ -40,6 +44,12 @@ func follows(place: Compiler.Value?): Boolean {
     fallback not layout.is_back(place.attribute)
     watched.append(place.attribute.key)
     return follows(place.object)
+}
+
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+func follows_its_list(list: Compiler.Value): Boolean {
+    watched.append("[]{list.value_type.name}")
+    return follows(list)
 }
 
 func follows_an_item(read: HighIntermediaryRepresentation.Values.Call): Boolean {

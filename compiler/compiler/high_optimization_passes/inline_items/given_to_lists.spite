@@ -1,0 +1,18 @@
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+
+var lists = Dictionary<String, List<Compiler.Value>>()
+
+func note(name: String, list: Compiler.Value) {
+    var known = lists[name]
+    if known == null {
+        lists[name] = [list]
+        return
+    }
+    known.append(list)
+}
+
+func lists_given(name: String): List<Compiler.Value> {
+    var known = lists[name]
+    fallback known != null
+    return known
+}

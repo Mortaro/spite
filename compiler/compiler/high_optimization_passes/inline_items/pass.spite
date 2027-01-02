@@ -37,6 +37,7 @@ var is_starting = false
 var appended_again = List<AppendedAndRead>()
 var read_after = List<AppendedAndRead>()
 var held_by_name = List<HeldItem>()
+var moved_into = GivenToLists()
 var handed = HandedItems()
 var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
 var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
@@ -216,6 +217,7 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     loops_met = 0
     loop_at_hand = 0
     appended_again = List<AppendedAndRead>()
+    moved_into = GivenToLists()
     this_reads = 0
     allowed_this_reads = 0
     function_at_hand = function.function
@@ -444,8 +446,18 @@ func count_this() {
 }
 
 func count_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    note_what_a_list_is_given(call)
     count_a_value(call.receiver)
     call.arguments.each(count_a_present)
+}
+
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+func note_what_a_list_is_given(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback call.function.name == library_members.list_append and elements.contains(call.function.owner)
+    fallback call.receiver
+    var moved = call.arguments[0]
+    fallback moved.class == HighIntermediaryRepresentation.Values.LocalRead
+    moved_into.note(moved.name, call.receiver)
 }
 
 func count_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
@@ -544,10 +556,21 @@ func note_a_list_that_may_go(
     crash assignments
     var read = read_call_of(declare.value)
     crash read
-    var way = WayToAList(list_key, reassigned, layout)
+    var way = WayToAList(list_key, reassigned, moved_into, layout)
     fallback not way.follows(read.receiver) or not assignments.leaves_alone(statements, after, way.watched)
+    if may_lie_in_a_slot(read.receiver) {
+        rule_out_the_lists_of(list_key)
+    }
     var held = HeldItem(statements, declare, read, list_key)
     held_by_name.append(held)
+}
+
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+func may_lie_in_a_slot(list: Compiler.Value?): Boolean {
+    if list.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not reassigned.contains(list.name)
+    }
+    return not proven_read_list(list).is_empty or not plainly_read_list(list).is_empty
 }
 
 func read_call_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
@@ -611,7 +634,7 @@ func walk_a_proven_read(value: Compiler.Value?) {
 
 func walk_a_got(value: Compiler.Value?) {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    walk_a_list(value.receiver)
+    walk_a_list_of(value)
     value.arguments.each(walk_a_present)
 }
 
@@ -699,8 +722,8 @@ func appends_what_is_read_again(
     crash element != null and reads != null
     fallback reads > 1 and is_a_new_object(given.name, element)
     var appended = AppendedAndRead(statements, evaluated, call, given.name, list_key)
-    fallback appended.stands_beside_its_making and appended.can_be_read_again(assignments, reassigned)
-    walk_a_list(call.receiver)
+    fallback appended.stands_beside_its_making and appended.can_be_read_again(assignments, reassigned, moved_into)
+    walk_a_list_of(call)
     made_locals[given.name] = list_key
     note_a_name_in(list_key, given.name)
     appended_again.append(appended)
@@ -722,13 +745,14 @@ func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
 }
 
 # ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
-func walk_a_list(list: Compiler.Value?) {
-    var list_key = list_key_of(list)
+func walk_a_list_of(call: HighIntermediaryRepresentation.Values.Call) {
+    var list_key = list_key_of(call.receiver)
     if is_an_element(list_key) {
-        walk_an_object(list)
+        keep_what_the_call_moves_outside(call)
+        walk_an_object(call.receiver)
         return
     }
-    walk_a_value(list)
+    walk_a_value(call.receiver)
 }
 
 func walk_a_present(value: Compiler.Value) {
@@ -870,7 +894,7 @@ func compares_two_items(call: HighIntermediaryRepresentation.Values.Call): Boole
 
 func walk_a_place(item: Compiler.Value?) {
     crash item.class == HighIntermediaryRepresentation.Values.Call
-    walk_a_value(item.receiver)
+    walk_a_list_of(item)
     item.arguments.each(walk_a_value)
 }
 
@@ -959,7 +983,7 @@ func stays_while_it_is_used(item: Compiler.Value?, using: Compiler.Value, list_k
     var read = read_call_of(item)
     crash read
     var never_given_another = List<String>()
-    var way = WayToAList(list_key, never_given_another, layout)
+    var way = WayToAList(list_key, never_given_another, moved_into, layout)
     return way.follows(read.receiver) and assignments.values_leave_alone([using], 0, way.watched)
 }
 
@@ -993,7 +1017,7 @@ func walk_an_argument(argument: Compiler.Value) {
 }
 
 func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key: String) {
-    walk_a_list(call.receiver)
+    walk_a_list_of(call)
     var name = call.function.name
     if name == _held_once {
         call.arguments.each(walk_an_argument)
