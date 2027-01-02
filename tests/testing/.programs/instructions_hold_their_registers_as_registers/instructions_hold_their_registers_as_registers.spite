@@ -1,0 +1,119 @@
+# ../../../../compiler/documentation/low_representation.md#a-register-is-a-class-of-its-own
+
+uses console = Console()
+
+var numbers_that_are_no_registers = [
+    "instructions/allocate.spite: class_id"
+    "instructions/allocate.spite: zeroed_bytes"
+    "instructions/atomic_add.spite: offset"
+    "instructions/branch.spite: when_true"
+    "instructions/branch.spite: when_false"
+    "instructions/call.spite: line"
+    "instructions/call_at.spite: second_answer_decimal_size"
+    "instructions/call_at.spite: decimal_sizes"
+    "instructions/call_at.spite: struct_words"
+    "instructions/call_at.spite: line"
+    "instructions/call_at.spite: answer_decimal_size"
+    "instructions/check.spite: line"
+    "instructions/compare_exchange.spite: offset"
+    "instructions/data_address.spite: label"
+    "instructions/decimal/conversion.spite: lane"
+    "instructions/decimal/conversion.spite: from_decimal_size"
+    "instructions/decimal/conversion.spite: to_decimal_size"
+    "instructions/foreign_address.spite: line"
+    "instructions/foreign_address.spite: name_places"
+    "instructions/frame_room.spite: slot"
+    "instructions/frame_room.spite: zeroed_bytes"
+    "instructions/frame_room.spite: size"
+    "instructions/import_call.spite: decimal_sizes"
+    "instructions/import_call.spite: answer_decimal_size"
+    "instructions/join.spite: blocks"
+    "instructions/jump.spite: block"
+    "instructions/load.spite: offset"
+    "instructions/stop.spite: labels"
+    "instructions/stop.spite: signed_numbers"
+    "instructions/stop.spite: label"
+    "instructions/store.spite: offset"
+    "instructions/vector_loop.spite: lanes"
+    "instructions/vector_loop.spite: check_lanes"
+    "instructions/vector_loop.spite: disjoint_offsets"
+    "instructions/vector_loop.spite: disjoint_sizes"
+    "vector/step.spite: target"
+    "vector/step.spite: left"
+    "vector/step.spite: right"
+    "vector/step.spite: offset"
+]
+var found = List<String>()
+
+func InstructionsHoldTheirRegistersAsRegisters() {
+    var root: Path = "../../../../compiler/compiler/low_intermediary_representation"
+    read_a_folder(root, "instructions")
+    read_a_folder(root, "instructions/decimal")
+    read_a_folder(root, "vector")
+    found.each(judge)
+    numbers_that_are_no_registers.each(tell_one_that_is_gone)
+    console.print("every register of an instruction is a Register")
+}
+
+func read_a_folder(root: Path, relative: Path) {
+    var path = root.joined(relative)
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var number = number_declared(line)
+        if not number.is_empty {
+            found.append("{relative}/{name}: {number}")
+        }
+        index = index + 1
+    }
+}
+
+func number_declared(line: String): String {
+    fallback line.starts_with("var ")
+    var words = line.split(" ")
+    fallback words.count >= 3
+    var name = words[1]
+    if name.ends_with(":") {
+        var type_name = words[2]
+        fallback type_name == "Integer" or type_name == "List<Integer>"
+        return name.replace(":", "")
+    }
+    fallback words.count == 4 and words[2] == "="
+    var value = words[3]
+    var known: Integer? = value
+    fallback known != null or value == "List<Integer>()"
+    return name
+}
+
+func judge(place: String) {
+    if numbers_that_are_no_registers.contains(place) {
+        numbers_that_are_no_registers.remove(place)
+        return
+    }
+    console.print(
+        "{place} is a number: a register is a 'LowIntermediaryRepresentation.Register', and another number goes on the list of numbers that are no registers",
+    )
+}
+
+func tell_one_that_is_gone(place: String) {
+    console.print("{place}: no longer there, take it off the numbers that are no registers")
+}
