@@ -141,11 +141,27 @@ func _frozen_with_what_it_started(first: Integer): List<Integer> {
         crash number != null
         if not frozen.contains(number) {
             _system.stop_process(number, _freezes)
+            _wait_until_frozen(number)
             frozen.append(number)
             _children_of(number).each(waiting.append)
         }
     }
     return frozen
+}
+
+func _wait_until_frozen(number: Integer) {
+    var looks = 0
+    while looks < _longest_stop_looks and _is_awake(number) {
+        _rest_a_moment()
+        looks = looks + 1
+    }
+}
+
+func _is_awake(number: Integer): Boolean {
+    var fields = _fields_of(number)
+    var state = fields[0]
+    fallback state != null
+    return state == "R" or state == "S" or state == "D"
 }
 
 func _children_of(number: Integer): List<Integer> {

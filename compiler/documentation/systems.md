@@ -165,8 +165,8 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
   can be asked to close.
 - `get_is_running()`: whether the program that `start()` started still runs. Linux reads its state in `/proc/<number>/stat`, and once it ended,
   its exit code there. Windows asks its handle.
-- `stop()`: ends the started program and what it started. Linux stops each program of the tree under it with `SIGSTOP` first, reading
-  `/proc/<number>/task/<thread>/children`, so none of them can wait for a child and give its number away, then ends each with `SIGKILL`, and the group
+- `stop()`: ends the started program and what it started. Linux stops each program of the tree under it with `SIGSTOP` first, and once
+  `/proc` shows it stopped reads `/proc/<number>/task/<thread>/children`, so none of them can wait for a child and give its number away, then ends each with `SIGKILL`, and the group
   too; then it waits for the program. Windows ends the job object, or the program alone where the system refused one.
 - `ask_to_close()`: sends `SIGTERM` to the started program's group on Linux, and Ctrl+Break to its group on Windows, which needs a console that both
   share; `false` when it doesn't run or there is none.
