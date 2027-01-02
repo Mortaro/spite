@@ -337,7 +337,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    (`HighProgram.steady_class_object_values`), and turns a call that only answers one
    of them, on a known class object, into that constant, leaving out a local holding a class object nothing reads
    any more ([optimizations.md](optimizations.md#a-read-of-what-a-class-object-holds-is-its-answer)).
-   Right before the next, `unread_fields`: a field of a reflection class nothing reads has no slot, no write and no
+   Right before the next, `unread_fields`, which asks [the proof of what nothing reads](proofs.md#a-field-of-a-reflection-class-that-nothing-reads): a field of a reflection class nothing reads has no slot, no write and no
    constructor argument. Then `unread_fills` hands each fill whose class object no function and no reached fill
    reads any more to the next ([optimizations.md](optimizations.md#a-class-object-nothing-reads-is-never-filled)),
    after leaving out of each fill the collections nothing reads (`unread_parts.spite`). Then `static_class_objects`
