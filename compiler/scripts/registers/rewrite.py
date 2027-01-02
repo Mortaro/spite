@@ -6,7 +6,8 @@
 #      build that compiler, and in the base's compiler/compiler run it with --validate-unreached > report.txt
 #      (each line REGISTER_READ|path|line|column|attribute|class is one read of an instruction's attribute).
 #   2. python3 compiler/scripts/registers/rewrite.py report.txt
-#      It turns the declarations below into registers and adds `.number` to every read the report names.
+#      It turns the declarations below into registers and adds `.number` to every read of one the report names. A read of a list
+#      of registers is written by hand.
 #   3. The commits written by hand go on top.
 #
 # A write needs nothing: `Register(from: Integer)` takes the number. A read in a text's hole needs nothing either: `String(from: Register)`
@@ -59,6 +60,17 @@ SCALARS = {
     "Vector.Step": ["base", "source"],
 }
 
+# Its attributes that are lists of registers.
+LISTS = {
+    "Call": ["arguments"],
+    "CallAt": ["arguments"],
+    "ImportCall": ["arguments"],
+    "SystemPrimitive": ["arguments"],
+    "Join": ["sources"],
+    "Stop": ["numbers"],
+    "VectorLoop": ["limits", "accumulators", "disjoint_bases"],
+}
+
 FOLDER = "compiler/compiler/low_intermediary_representation"
 
 
@@ -72,7 +84,8 @@ def file_of(class_name):
 
 def declare(root):
     changed = 0
-    for class_name, names in SCALARS.items():
+    for class_name in sorted(set(SCALARS) | set(LISTS)):
+        names = SCALARS.get(class_name, [])
         path = os.path.join(root, file_of(class_name))
         with open(path) as read:
             lines = read.read().split("\n")
@@ -83,6 +96,14 @@ def declare(root):
                     changed += 1
                 elif re.fullmatch(rf"var {name} = -?\d+", line):
                     lines[index] = line.replace(f"var {name} =", f"var {name}: {REGISTER} =")
+                    changed += 1
+        for index, line in enumerate(lines):
+            for name in LISTS.get(class_name, []):
+                declared = line in (f"var {name}: List<Integer>", f"var {name} = List<Integer>()")
+                taken = line.strip() in (f"starting_{name}: List<Integer>,", f"starting_{name}: List<Integer>")
+                taken = taken or f"(starting_{name}: List<Integer>" in line or f", starting_{name}: List<Integer>" in line
+                if declared or taken:
+                    lines[index] = line.replace("List<Integer>", f"List<{REGISTER}>")
                     changed += 1
         with open(path, "w") as written:
             written.write("\n".join(lines))
