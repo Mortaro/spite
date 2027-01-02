@@ -5378,7 +5378,7 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
+**When it applies:** to such a list whose element's attributes are all numbers, whole or decimal, held in their own slots, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
 a function member included). The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
@@ -5389,6 +5389,7 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
+A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each.
 
 **What a program can observe:** only time and memory.
 
@@ -5413,7 +5414,7 @@ It is decided by the high pass `high_optimization_passes/inline_items`, which re
 
 ### An item with a part lies whole only while it is small
 
-An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a text, or a function is given
 the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
 list holds a pointer to it.
 
