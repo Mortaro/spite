@@ -6,7 +6,12 @@ var class_name = "Spite.TestedRooms"
 var begin_name = "begin"
 var note_name = "note"
 var folder_name: Path = "tested_rooms"
-var most = Dictionary<String, Integer>()
+var rows = Dictionary<String, List<Long>>()
+var first_room = 4
+var steps = 15
+
+var _quarters_that_reach = 3
+var _quarters = 4
 
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 func get_is_noted(): Boolean {
@@ -21,53 +26,80 @@ func get_source(): String {
         "uses program = Program()"
         ""
         "var names = List<String>()"
-        "var most = List<Integer>()"
+        "var counts = List<Long>()"
+        "var _steps = {steps}"
+        "var _first_room = {first_room}"
         ""
         "func {begin_name}(written: String) \{"
         "    names = written.split(\"\\n\")"
-        "    while most.count < names.count \{"
-        "        most.append(0)"
+        "    var wanted = names.count * _steps"
+        "    while counts.count < wanted \{"
+        "        counts.append(0)"
         "    }"
         "}"
         ""
         "func {note_name}(slot: Integer, count: Integer) \{"
-        "    var held = most[slot]"
-        "    fallback held != null and held < count"
-        "    most[slot] = count"
+        "    var step = 0"
+        "    var room = _first_room"
+        "    while room < count and step < _steps - 1 \{"
+        "        room = room * 2"
+        "        step = step + 1"
+        "    }"
+        "    var place = slot * _steps + step"
+        "    var held = counts[place]"
+        "    fallback held != null"
+        "    counts[place] = held + 1"
         "}"
         ""
-        "func keep(starts_over: Boolean) \{"
+        "func keep() \{"
         "    var named = program.environment(\"SPITE_TEST\")"
+        "    fallback named != null and named != \"\""
         "    var own = program.executable_path()"
         "    fallback own"
         "    var folder_name: Path = \"{folder_name}\""
         "    var folder = own.parent().joined(folder_name)"
-        "    var holder = Directory(folder)"
-        "    if named == null or named == \"\" \{"
-        "        if starts_over \{"
-        "            fallback holder.remove_all()"
-        "        }"
-        "        return"
-        "    }"
-        "    var lines = List<String>()"
-        "    var index = 0"
-        "    while index < names.count \{"
-        "        var name = names[index]"
-        "        var count = most[index]"
-        "        if count != null and count > 0 \{"
-        "            lines.append(\"\{name}\\t\{count}\")"
-        "        }"
-        "        index = index + 1"
-        "    }"
-        "    fallback not lines.is_empty"
-        "    fallback holder.create()"
         "    var file_name: Path? = named"
         "    crash file_name"
         "    var kept_path = folder.joined(file_name)"
-        "    var text = lines.join(\"\\n\")"
         "    var kept = File(kept_path)"
+        "    var lines = List<String>()"
+        "    var index = 0"
+        "    while index < names.count \{"
+        "        var row = row_of(index)"
+        "        if not row.is_empty \{"
+        "            var name = names[index]"
+        "            lines.append(\"\{name}\\t\{row}\")"
+        "        }"
+        "        index = index + 1"
+        "    }"
+        "    if lines.is_empty \{"
+        "        if kept.exists() \{"
+        "            fallback kept.remove()"
+        "        }"
+        "        return"
+        "    }"
+        "    var text = lines.join(\"\\n\")"
         "    fallback kept.read_as_string() != text"
+        "    var holder = Directory(folder)"
+        "    fallback holder.create()"
         "    fallback kept.write_string(text)"
+        "}"
+        ""
+        "func row_of(slot: Integer): String \{"
+        "    var written = List<String>()"
+        "    var noted = false"
+        "    var step = 0"
+        "    while step < _steps \{"
+        "        var count = counts[slot * _steps + step]"
+        "        crash count != null"
+        "        noted = noted or count > 0"
+        "        written.append(\"\{count}\")"
+        "        step = step + 1"
+        "    }"
+        "    if not noted \{"
+        "        return \"\""
+        "    }"
+        "    return written.join(\" \")"
         "}"
         ""
     ]
@@ -75,14 +107,14 @@ func get_source(): String {
 }
 
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
-func keeping(starts_over: Boolean): String {
+func get_keeping(): String {
     fallback is_noted
-    return "    {class_name}().keep({starts_over})"
+    return "    {class_name}().keep()"
 }
 
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 func read(program_folder: Path) {
-    most = Dictionary<String, Integer>()
+    rows = Dictionary<String, List<Long>>()
     var build_folder: Path = ".spite/build"
     var own_folder: Path = folder_name
     var folder = program_folder.joined(build_folder).joined(own_folder)
@@ -116,16 +148,65 @@ func take_the_lines(text: String) {
 }
 
 func take_a_site(site: String, written: String) {
-    var count: Integer? = written
-    fallback count != null
-    var held = most[site]
-    fallback held == null or held < count
-    most[site] = count
+    var counts = written.split(" ")
+    fallback counts.count == steps
+    var row = row_of(site)
+    var step = 0
+    while step < steps {
+        var piece = counts[step]
+        crash piece != null
+        var count: Long? = piece
+        var held = row[step]
+        if count != null and held != null {
+            row[step] = held + count
+        }
+        step = step + 1
+    }
+}
+
+func row_of(site: String): List<Long> {
+    var known = rows[site]
+    if known != null {
+        return known
+    }
+    var row = List<Long>()
+    while row.count < steps {
+        row.append(0)
+    }
+    rows[site] = row
+    return row
 }
 
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 func room_of(site: String): Integer {
-    var held = most[site]
-    fallback held != null
-    return held
+    var row = rows[site]
+    fallback row != null
+    var total: Long = row.sum()
+    var reached: Long = 0
+    var step = steps - 1
+    while step >= 0 {
+        var count = row[step]
+        crash count != null
+        reached = reached + count
+        if reached * _quarters >= total * _quarters_that_reach {
+            return room_at(step)
+        }
+        step = step - 1
+    }
+    return 0
+}
+
+func room_at(step: Integer): Integer {
+    var room = first_room
+    var index = 0
+    while index < step {
+        room = room * 2
+        index = index + 1
+    }
+    return room
+}
+
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func get_is_empty(): Boolean {
+    return rows.is_empty
 }
