@@ -1,0 +1,258 @@
+var state = FunctionLoweringState()
+
+var _made_kind = "number_worths"
+var _signed_whole = 0
+var _unsigned_whole = 1
+var _decimal = 2
+var _parameters = 4
+var _box_value_offset = 16
+var _room = 8
+var _first_past_long = 63
+var _first_past_unsigned_long = 64
+
+func NumberWorths(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func number_fillers(fillers: List<Model.Type>): List<Model.Type> {
+    var numbers = List<Model.Type>()
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if is_a_number(filler) {
+            numbers.append(filler)
+        }
+        index = index + 1
+    }
+    return numbers
+}
+
+func is_a_number(filler: Model.Type): Boolean {
+    fallback filler.kind == 'scalar'
+    var scalar = state.scalars.of(filler.name)
+    fallback scalar
+    return scalar.is_a_number
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func compared(own: Lowered, other: Lowered, numbers: List<Model.Type>): Integer {
+    var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    var key = written(numbers)
+    var arguments = List<Integer>()
+    arguments.append(own.value)
+    var own_class = two_words.second_word_or_zero(own)
+    arguments.append(own_class)
+    arguments.append(other.value)
+    var other_class = two_words.second_word_or_zero(other)
+    arguments.append(other_class)
+    var result = lowering.new_register()
+    var called = LowIntermediaryRepresentation.Instructions.Call(result, key, arguments, -1, false)
+    lowering.emit(called)
+    return result
+}
+
+# ../../../documentation/architecture.md#what-the-compiler-writes-itself
+func written(numbers: List<Model.Type>): String {
+    var key = "_numbers_alike"
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        key = "{key}_{number.name}"
+        index = index + 1
+    }
+    if state.has_made(key, _made_kind) {
+        return key
+    }
+    state.begin_once(key, _made_kind)
+    var made_state = FunctionLoweringState()
+    made_state.start_within(state)
+    made_state.path = state.path
+    var making = FunctionLowering(made_state)
+    making.start(key)
+    made_state.function.parameter_count = _parameters
+    making.reserve_registers(_parameters)
+    var writer = NumberWorths(made_state)
+    writer.write_the_comparison(numbers)
+    state.add_a_function(made_state.function)
+    state.end_once()
+    return key
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func write_the_comparison(numbers: List<Model.Type>) {
+    var lowering = FunctionLowering(state)
+    var unlike = lowering.new_block()
+    var own_kind = lowering.new_register()
+    var own_value = lowering.new_register()
+    read_a_side(numbers, 0, own_kind, own_value, unlike)
+    var other_kind = lowering.new_register()
+    var other_value = lowering.new_register()
+    read_a_side(numbers, 2, other_kind, other_value, unlike)
+    var decimal_kind = lowering.constant(_decimal)
+    var own_is_decimal = equality(own_kind, decimal_kind)
+    var other_is_decimal = equality(other_kind, decimal_kind)
+    var own_decimal = lowering.new_block()
+    var own_whole = lowering.new_block()
+    branch(own_is_decimal, own_decimal, own_whole)
+    lowering.switch_to(own_decimal)
+    var two_decimals = lowering.new_block()
+    var decimal_and_whole = lowering.new_block()
+    branch(other_is_decimal, two_decimals, decimal_and_whole)
+    lowering.switch_to(two_decimals)
+    var same_decimals = decimal_equality(own_value, other_value)
+    answer(same_decimals)
+    lowering.switch_to(decimal_and_whole)
+    compare_across(own_value, other_kind, other_value, unlike)
+    lowering.switch_to(own_whole)
+    var whole_and_decimal = lowering.new_block()
+    var two_wholes = lowering.new_block()
+    branch(other_is_decimal, whole_and_decimal, two_wholes)
+    lowering.switch_to(whole_and_decimal)
+    compare_across(other_value, own_kind, own_value, unlike)
+    lowering.switch_to(two_wholes)
+    compare_wholes(own_kind, own_value, other_kind, other_value)
+    lowering.switch_to(unlike)
+    var no = lowering.constant(0)
+    answer(no)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func read_a_side(numbers: List<Model.Type>, first: Integer, kind: Integer, value: Integer, unlike: Integer) {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var word = first
+    var tag = first + 1
+    var is_a_pointer = machine.compared_to('equal', tag, 0)
+    var room = lowering.frame_room(_room, _room)
+    machine.stored(room, 0, word)
+    var boxed_at = machine.plus_number(word, _box_value_offset)
+    var address = lowering.new_register()
+    var picked = LowIntermediaryRepresentation.Instructions.Select(address, is_a_pointer, boxed_at, room)
+    lowering.emit(picked)
+    var class_number = machine.kept(tag)
+    var boxed = machine.opened_when(is_a_pointer)
+    var is_there = machine.compared_to('not_equal', word, 0)
+    var there = machine.opened_when(is_there)
+    var loaded = state.program.class_word_read(class_number, word)
+    lowering.emit(loaded)
+    machine.closed(there)
+    machine.closed(boxed)
+    var read = lowering.new_block()
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var wanted = lowering.class_id_constant(number.name)
+        var matches = equality(class_number, wanted)
+        var reading = lowering.new_block()
+        var next = lowering.new_block()
+        branch(matches, reading, next)
+        lowering.switch_to(reading)
+        read_the_number(number, address, kind, value)
+        lowering.jump_to(read)
+        lowering.switch_to(next)
+        index = index + 1
+    }
+    lowering.jump_to(unlike)
+    lowering.switch_to(read)
+}
+
+func read_the_number(number: Model.Type, address: Integer, kind: Integer, value: Integer) {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var width = lowering.width_of(number)
+    var signed = lowering.is_signed(number)
+    var held = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(held, address, 0, width, signed, "", false)
+    lowering.emit(loaded)
+    var found = _signed_whole
+    if lowering.is_a_decimal(number) {
+        found = _decimal
+        if number.name != "Double" {
+            var conversions = Conversions(state)
+            var double_type = Model.Type('scalar', "Double")
+            var widened = conversions.decimal_converted(held, number, double_type)
+            held = widened.value
+        }
+    } else if number.name == "UnsignedLong" {
+        found = _unsigned_whole
+    }
+    machine.copied(value, held)
+    var found_kind = lowering.constant(found)
+    machine.copied(kind, found_kind)
+}
+
+func compare_wholes(own_kind: Integer, own_value: Integer, other_kind: Integer, other_value: Integer) {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var same_bits = equality(own_value, other_value)
+    var same_kind = equality(own_kind, other_kind)
+    var is_not_negative = machine.compared_to('greater_or_equal', own_value, 0)
+    var reads_alike = machine.either(same_kind, is_not_negative)
+    var alike = machine.both(same_bits, reads_alike)
+    answer(alike)
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func compare_across(decimal: Integer, whole_kind: Integer, whole: Integer, unlike: Integer) {
+    var lowering = FunctionLowering(state)
+    var unsigned_kind = lowering.constant(_unsigned_whole)
+    var is_unsigned = equality(whole_kind, unsigned_kind)
+    var unsigned = lowering.new_block()
+    var signed = lowering.new_block()
+    branch(is_unsigned, unsigned, signed)
+    lowering.switch_to(signed)
+    compare_with_the_whole("Long", decimal, whole, _first_past_long, unlike)
+    lowering.switch_to(unsigned)
+    compare_with_the_whole("UnsignedLong", decimal, whole, _first_past_unsigned_long, unlike)
+}
+
+func compare_with_the_whole(name: String, decimal: Integer, whole: Integer, past_power: Integer, unlike: Integer) {
+    var lowering = FunctionLowering(state)
+    var conversions = Conversions(state)
+    var whole_type = Model.Type('scalar', name)
+    var double_type = Model.Type('scalar', "Double")
+    var rounded = conversions.decimal_converted(whole, whole_type, double_type)
+    var rounds_to_it = decimal_equality(decimal, rounded.value)
+    var near = lowering.new_block()
+    branch(rounds_to_it, near, unlike)
+    lowering.switch_to(near)
+    var past_bits = conversions.double_bits_of_power(past_power)
+    var past = lowering.constant(past_bits)
+    var is_within = lowering.new_register()
+    var tested = LowIntermediaryRepresentation.Instructions.Decimal.Compare(is_within, 'less', decimal, past, true)
+    lowering.emit(tested)
+    var within = lowering.new_block()
+    branch(is_within, within, unlike)
+    lowering.switch_to(within)
+    var back = conversions.decimal_converted(decimal, double_type, whole_type)
+    var same = equality(back.value, whole)
+    answer(same)
+}
+
+func equality(left: Integer, right: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    return machine.compared('equal', left, right)
+}
+
+func decimal_equality(left: Integer, right: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var target = lowering.new_register()
+    var tested = LowIntermediaryRepresentation.Instructions.Decimal.Compare(target, 'equal', left, right, true)
+    lowering.emit(tested)
+    return target
+}
+
+func branch(condition: Integer, yes: Integer, no: Integer) {
+    var lowering = FunctionLowering(state)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(condition, yes, no)
+    lowering.emit(test)
+}
+
+func answer(value: Integer) {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    machine.answered(value)
+}
