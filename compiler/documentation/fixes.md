@@ -194,7 +194,8 @@ inside out. Who makes a call, and the calls in its own arguments, go with it.
 - **What is read before the call** is read after it once the call moved. That is fine when the call has no effect, or when it can't assign any
   attribute that the line reads. An item, a division, or a getter, an operator or a conversion of the program read before it needs a call without an effect.
   Numbers and texts that become part of a text, as in `console.print("{total} made", following())`, are only read, and so is the `count` of a list.
-  In `ages[place] = value` the value counts as read before the index.
+  In `ages[place] = value` the value counts as read before the index. `satisfies_type` and `has_function` have no effect, also where the compiler answers them
+  itself and the built program holds no call of them.
 
 The proof `rules_after_building` runs it, since only a built program says what a call may change and which parameter it fills. `AbstractSyntaxTree.InnerCalls` walks a
 statement in the order it runs and decides, for the error and the fix alike, and `MovedCalls` asks the study of assignments, which is made only when a call has to
