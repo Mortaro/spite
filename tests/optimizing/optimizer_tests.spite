@@ -1543,6 +1543,20 @@ func test_a_part_is_copied_when_a_wait_changes_bytes() {
     crash program.answers(["frame 1: 0 0 now 1", "frame 2: 1 1 now 2", "frame 3: 2 2 now 3", "frame 4: 3 3 now 4", "seen: 124", "allocations: A frees: A"])
 }
 
+# ../../compiler/documentation/optimizations.md#a-part-of-a-list-that-is-only-read-is-read-where-it-stands
+func test_a_part_of_a_list_that_is_only_read_copies_nothing() {
+    var program = Started("optimizing", "a_part_of_a_list_that_is_only_read_copies_nothing")
+    program.flags = ["--release", "--debug-memory", "--inspect=low-ir"]
+    crash program.answers(["letters: 23 longest: 6 of none: 0", "made for a part that is read: 0 0 0", "made for a part that is kept: 2 1", "copies made for a walked part: 0", "copies made for an empty part: 0", "copies made where it starts, the kept one: 1", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-changes-a-list-while-a-part-of-it-is-read
+func test_a_part_of_a_list_is_copied_when_a_list_changes() {
+    var program = Started("optimizing", "a_part_of_a_list_is_copied_when_a_list_changes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["the list grows while it is walked: 3 9 2 6", "the list is set: ada 3 amelia", "the part is changed: 7 3 6", "another list is changed: 6 3", "answered: 7 6", "a part of a part: 6 7", "let go", "read after its list is let go: a 2", "allocations: A frees: A"])
+}
+
 # ../../compiler/documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
 func test_two_bytes_of_a_number_are_read_from_the_number() {
     var program = Started("optimizing", "two_bytes_of_a_number_are_read_from_the_number")
