@@ -113,28 +113,38 @@ func show_what_is_kept() {
     crash text_path
     var text = File(text_path).read_as_string()
     crash text != null
-    var functions = text.split("\nfunction AFunctionAskedOftenKeepsItsLastAnswer.")
+    var whole = "\n{text}"
+    var functions = whole.split("\nfunction AFunctionAskedOftenKeepsItsLastAnswer.")
+    var shown = [
+        "AFunctionAskedOftenKeepsItsLastAnswer"
+        "fill"
+        "above"
+        "get_over_the_least"
+        "taken"
+        "once"
+        "counted"
+    ]
     var index = 0
     while index < functions.count {
         var function = functions[index].split("\nfunction ").first
         crash function != null
         var name = function.split("(").first
         crash name != null
-        if not name.contains("show") and not name.contains("_attribute") and not name.contains(".") {
-            var kept_in_value = kept_in(function)
-            var marks_in_value = marks_in(function)
-            console.print("{name}:", kept_in_value, "asks,", marks_in_value, "marks")
+        if shown.contains(name) {
+            var asks = kept_in(function)
+            var marks = marks_in(function)
+            console.print("{name}:", asks, "asks,", marks, "marks")
         }
         index = index + 1
     }
 }
 
 func kept_in(function: String): Integer {
-    var parts = function.split("if this._kept")
+    var parts = function.split("$fresh = 1")
     return parts.count - 1
 }
 
 func marks_in(function: String): Integer {
-    var parts = function.split("$fresh = false")
+    var parts = function.split("$fresh = 0")
     return parts.count - 1
 }

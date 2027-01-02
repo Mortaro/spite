@@ -6,7 +6,6 @@ uses scalars = Model.Scalars()
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var reaches: HighOptimizationPasses.RepeatedCalls.Reaches? = null
-var library = Mapping.LibraryFile()
 var walk = Proofs.FixpointLoops.ValueWalk()
 var asked = Dictionary<String, Integer>()
 var loops_around = 0
@@ -40,11 +39,11 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     crash starting_high.context
     crash starting_high.entry
     high = starting_high
-    owner_key = high.entry.owner
+    owner_key = starting_high.entry.owner
     var owner = high.model.class_named(owner_key)
     fallback owner
     own_type = owner.type_of_an_instance()
-    boolean = high.context.boolean()
+    boolean = starting_high.context.boolean()
     own_bodies = high.built_functions.filter(is_an_own_function)
     own_functions = List<String>()
     own_bodies.each(note_an_own_key)
@@ -170,7 +169,7 @@ func keep_the_answers_of(built: HighIntermediaryRepresentation.HighFunction) {
     crash reaches
     var key = built.function.key
     var reads = reaches.everything_read_by(key)
-    var marks = Marks(reaches, owner_key, own_functions)
+    var marks = Marks(reaches, own_functions)
     marks.plan_for(key, reads)
     var index = 0
     while index < own_bodies.count {
@@ -270,6 +269,7 @@ func ask_the_kept_first(built: HighIntermediaryRepresentation.HighFunction) {
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         var held = given[index]
+        crash held
         var kept_read = attribute_read(held)
         var passed = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
         var same = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', kept_read, passed, null)
@@ -351,7 +351,9 @@ func kept_before(
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         var given_read = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, "{stem}given{index}")
-        var noted = attribute_written(given[index], given_read, statement.line)
+        var held = given[index]
+        crash held
+        var noted = attribute_written(held, given_read, statement.line)
         made.statements.append(noted)
         index = index + 1
     }

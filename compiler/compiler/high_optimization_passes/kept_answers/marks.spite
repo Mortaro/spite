@@ -10,11 +10,7 @@ var nothing_named = List<String>()
 var reaches: HighOptimizationPasses.RepeatedCalls.Reaches
 var own_functions: List<String>
 
-func Marks(
-    starting_reaches: HighOptimizationPasses.RepeatedCalls.Reaches,
-    starting_owner: String,
-    starting_own_functions: List<String>,
-) {
+func Marks(starting_reaches: HighOptimizationPasses.RepeatedCalls.Reaches, starting_own_functions: List<String>) {
     reaches = starting_reaches
     own_functions = starting_own_functions
 }
@@ -137,15 +133,20 @@ func writes_by_itself(effects: HighOptimizationPasses.RepeatedCalls.Effects): Bo
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func may_reach_the_asked(value: Compiler.Value): Boolean {
-    switch value {
-        HighIntermediaryRepresentation.Values.Call: return key_reaches(value.function.key)
-        HighIntermediaryRepresentation.Values.MakeObject: return making_reaches(value)
-        HighIntermediaryRepresentation.Values.Function.Value: return true
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return true
-        HighIntermediaryRepresentation.Values.ShapeCall: return true
-        HighIntermediaryRepresentation.Values.ForeignCall: return true
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return key_reaches(value.function.key)
     }
-    return false
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return making_reaches(value)
+    }
+    return is_unseen_work(value)
+}
+
+func is_unseen_work(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value or value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        return true
+    }
+    return value.class == HighIntermediaryRepresentation.Values.ShapeCall or value.class == HighIntermediaryRepresentation.Values.ForeignCall
 }
 
 func making_reaches(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
@@ -170,16 +171,13 @@ func key_reaches(key: String): Boolean {
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func writes_through_others(value: Compiler.Value): Boolean {
-    switch value {
-        HighIntermediaryRepresentation.Values.Call: return other_writes(value.function.key)
-        HighIntermediaryRepresentation.Values.MakeObject: return making_writes(value)
-        HighIntermediaryRepresentation.Values.Function.Value: return true
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return true
-        HighIntermediaryRepresentation.Values.ShapeCall: return true
-        HighIntermediaryRepresentation.Values.ForeignCall: return true
-        HighIntermediaryRepresentation.Values.NumberRoom: return true
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return other_writes(value.function.key)
     }
-    return false
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return making_writes(value)
+    }
+    return is_unseen_work(value) or value.class == HighIntermediaryRepresentation.Values.NumberRoom
 }
 
 func making_writes(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
