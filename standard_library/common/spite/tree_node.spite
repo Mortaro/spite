@@ -24,9 +24,10 @@ func get_parent(): $tree_type? {
 
 func children(): List<$tree_type> {
     var found = List<$tree_type>()
+    var standing = _place.shown_children
     var index = 0
-    while index < _place.children.count {
-        var child = _place.children[index]
+    while index < standing.count {
+        var child = standing[index]
         var owner = _owner_of(child)
         found.append(owner)
         index = index + 1
@@ -76,9 +77,10 @@ func find_all_parents(wanted: Wanted): List<$tree_type> {
 
 func find_direct_children(wanted: Wanted): List<$tree_type> {
     var found = List<wanted>()
+    var standing = _place.shown_children
     var index = 0
-    while index < _place.children.count {
-        var child = _place.children[index]
+    while index < standing.count {
+        var child = standing[index]
         var owner = _owner_of(child)
         if wanted.class == Class and owner.class == wanted {
             found.append(owner)
@@ -148,9 +150,10 @@ func siblings(): List<$tree_type> {
     var found = List<$tree_type>()
     var above = _place.parent
     fallback above
+    var standing = above.shown_children
     var index = 0
-    while index < above.children.count {
-        var child = above.children[index]
+    while index < standing.count {
+        var child = standing[index].main()
         if child !== _place {
             var owner = _owner_of(child)
             found.append(owner)
@@ -170,17 +173,12 @@ func get_previous(): $tree_type? {
 
 func has_child(other: $tree_type): Boolean {
     var above = other._tree_place.parent
-    while above {
-        if above === _place {
-            return true
-        }
-        above = above.parent
-    }
-    return false
+    fallback above and other._tree_place !== _place
+    return _place.is_above(other._tree_place, false)
 }
 
 func get_inside_tree(): Boolean {
-    return _place.parent or not _place.children.is_empty
+    return _place.parent or not _place.shown_children.is_empty
 }
 
 func append_child(child: $tree_type) {
@@ -206,7 +204,7 @@ func _beside(distance: Integer): $tree_type? {
     fallback place.class == Integer
     var wanted = place + distance
     fallback wanted >= 0
-    var beside = above.children[wanted]
+    var beside = above.shown_children[wanted]
     fallback beside
     return _owner_of(beside)
 }

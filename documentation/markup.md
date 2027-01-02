@@ -388,9 +388,80 @@ false
 - It costs the same inside another component's tag, `<Board>{books}</Board>`, also for `insert` and `remove_at` near the end. Inside an `if` or a `while`
   the whole block runs again: the entries that stay are not touched, but each one is looked at. So it is for a class that has no
   `{children}` or writes its own `set_children` or `get_children`: it gets a new list each time.
-- An entry that is placed somewhere else leaves the place it had. One that is in the list twice stands where it comes first.
+- An entry can stand [in two lists](#an-object-in-two-lists) at once. One that is in the same list twice stands where it comes first.
 - The entries have to fit where they are placed. A number, a function or another list is no entry for a tree: a child is an object of a class that you
   write. Where `children` takes texts, a list of texts or numbers is shown as text.
+
+### An object in two lists
+
+Two lists that are both placed may hold the same object. It is shown in both, and each place follows its own list:
+
+```gdscript title=object_in_two_lists/object_in_two_lists.spite entry
+type Piece {
+    name: String
+    tree_node: TreeNode<ObjectInTwoLists.Piece>
+}
+
+uses console = Console()
+
+var desk = Shelf()
+var store = Shelf()
+
+func ObjectInTwoLists() {
+    var lamp = Lamp()
+    lamp.name = "lamp"
+    place_twice(lamp)
+    var clock = Clock()
+    clock.name = "clock"
+    place_twice(clock)
+}
+
+func place_twice(piece: ObjectInTwoLists.Piece) {
+    desk.items = [piece]
+    store.items = [piece]
+    show("in both")
+    store.items.clear()
+    show("out of the store")
+}
+
+func show(moment: String) {
+    var on_the_desk = desk.tree_node.find_direct_children(ObjectInTwoLists.Piece)
+    var in_the_store = store.tree_node.find_direct_children(ObjectInTwoLists.Piece)
+    var desk_names = on_the_desk.map_name()
+    var store_names = in_the_store.map_name()
+    console.print("{moment}: desk {desk_names}, store {store_names}")
+}
+```
+```gdscript title=object_in_two_lists/shelf.spite
+var items = List<ObjectInTwoLists.Piece>()
+
+func Shelf() {
+    {items}
+}
+```
+```gdscript title=object_in_two_lists/lamp.spite
+var name = ""
+```
+```gdscript title=object_in_two_lists/clock.spite
+var name = ""
+var tree_node: TreeNode<ObjectInTwoLists.Piece>
+```
+```output
+in both: desk ["lamp"], store ["lamp"]
+out of the store: desk ["lamp"], store []
+in both: desk [], store ["clock"]
+out of the store: desk ["clock"], store []
+```
+
+- **It stays one object.** After `lamp.name = "light"` both shelves show the new name, and a lookup from further up finds the lamp once for each place.
+- **A class that declares a `tree_node` has one parent.** The clock stands where it was placed last. When it leaves that list, it stands
+  again in the one that still holds it, at its place there.
+- **Asked from the object, there is one parent too.** `lamp.tree_node.parent` and the other questions upward and beside it answer for the list it was
+  placed in last, and for the other one once it has left that. Sorting a list doesn't count as placing.
+- **`append_child`, `insert_child` and `remove_from_parent` move the object itself**: they take it out of all the places it has.
+- **A shelf that is let go leaves its lamps to the other one.** Only the shelf a lamp was placed in last stays as long as the lamp does, since the lamp can
+  still reach it.
+- **The same object twice in one list** is shown once, where it comes first.
 
 ## Statements among the children
 

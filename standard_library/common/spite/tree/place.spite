@@ -3,6 +3,7 @@
 var children = List<Spite.Tree.Place>()
 var is_listed = false
 var spot = 0
+var is_a_second = false
 var _place_watchers: Observer<Spite.Tree.Place>? = null
 var _children_watchers: Observer<Spite.Tree.Place>? = null
 var _beside_watchers: Observer<Spite.Tree.Place>? = null
@@ -11,34 +12,91 @@ var _watched_count = 0
 var _beside_count = 0
 var _mirrored: Dictionary<Integer, Integer>? = null
 var _left_out_spot = -1
+var _aside_spot = -2
+var _elsewhere: Spite.Tree.Elsewhere? = null
+var _seconds_below = 0
+var _found_last = 0
 var owner: Spite.Tree.Placed
 var parent: Spite.Tree.Place?
+var _has_one_parent: Boolean
 
-func Place(starting_owner: Spite.Tree.Placed, above: Spite.Tree.Place?) {
+func Place(starting_owner: Spite.Tree.Placed, above: Spite.Tree.Place?, declares_its_place: Boolean) {
     owner = starting_owner
     parent = above
+    _has_one_parent = declares_its_place
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#an-object-in-two-lists
+func get_shown_children(): List<Spite.Tree.Place> {
+    if is_a_second {
+        return main().shown_children
+    }
+    if _seconds_below == 0 {
+        return children
+    }
+    return children.filter(_is_seen)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func main(): Spite.Tree.Place {
+    if is_a_second and owner._tree_place {
+        return owner._tree_place
+    }
+    return this
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func is_shown(): Boolean {
+    return not is_a_second or not main()._has_one_parent
+}
+
+func join_who_stands(standing: List<Spite.Tree.Place>) {
+    fallback parent
+    standing.append(this)
+}
+
+func _is_seen(child: Spite.Tree.Place): Boolean {
+    return child.is_shown()
 }
 
 func append_child(child: Spite.Tree.Place) {
     var end = children.count
-    insert_child(child, end)
+    _put_in(child, end, 0)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-live-block-among-the-children
 func place_child(child: Spite.Tree.Place, written_spot: Integer) {
-    append_child(child)
-    child.spot = written_spot
+    fallback not child._entry_at(this, written_spot)
+    var end = children.count
+    _put_in(child, end, written_spot)
 }
 
 func insert_child(child: Spite.Tree.Place, index: Integer) {
-    _put_in(child, index, 0)
+    var place = index
+    if _seconds_below > 0 and not child.is_above(this, true) {
+        child.remove_from_parent()
+        place = _place_shown_at(index)
+    }
+    _put_in(child, place, 0)
 }
 
 func remove_from_parent() {
+    if _elsewhere {
+        _elsewhere.standing().each(_leave_it)
+    }
+    _leave()
+}
+
+func _leave_it(place: Spite.Tree.Place) {
+    place._leave()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _leave() {
     var above = parent
     parent = null
     fallback above and is_listed
-    var place = above.place_of(this)
+    var place = above._index_of(this)
     crash place != null
     if spot > 0 {
         above._mirrored = null
@@ -48,8 +106,16 @@ func remove_from_parent() {
 
 func _put_in(child: Spite.Tree.Place, index: Integer, written_spot: Integer) {
     crash child !== this
-    crash not child.is_above(this)
-    child.remove_from_parent()
+    crash not child.is_above(this, true)
+    fallback not _put_back(child, index, written_spot)
+    if written_spot == 0 {
+        child.remove_from_parent()
+    } else if child.spot <= 0 {
+        child._leave()
+    }
+    if child.parent {
+        child.parent._leave_a_second(child)
+    }
     child.parent = this
     child.is_listed = true
     child.spot = written_spot
@@ -60,31 +126,98 @@ func _put_in(child: Spite.Tree.Place, index: Integer, written_spot: Integer) {
     child._tell_the_move(this, true)
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _leave_a_second(child: Spite.Tree.Place) {
+    var place = _index_of(child)
+    crash place != null
+    var second = Spite.Tree.Place(child.owner, null, false)
+    second.is_a_second = true
+    second.is_listed = true
+    second.spot = child.spot
+    second.parent = this
+    children[place] = second
+    _seconds_below = _seconds_below + 1
+    if not child._elsewhere {
+        child._elsewhere = Spite.Tree.Elsewhere()
+    }
+    crash child._elsewhere
+    child._elsewhere.add(second)
+}
+
 func _take_out(place: Integer) {
     var child = children[place]
     crash child
     child.parent = null
     child.is_listed = false
     children.remove_at(place)
-    child._tell_the_move(this, false)
+    var moved = child.main()
+    if child.is_a_second {
+        _seconds_below = _seconds_below - 1
+    }
+    moved._tell_the_move(this, false)
+    moved._stand_where_it_was()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _stand_where_it_was() {
+    fallback _elsewhere
+    var second = _elsewhere.latest()
+    if not second {
+        _elsewhere = null
+        return
+    }
+    fallback not parent and second.parent
+    second.parent._give_back(second, this)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _give_back(second: Spite.Tree.Place, child: Spite.Tree.Place) {
+    var place = _index_of(second)
+    crash place != null
+    second.parent = null
+    second.is_listed = false
+    _seconds_below = _seconds_below - 1
+    child.parent = this
+    child.is_listed = true
+    child.spot = second.spot
+    children[place] = child
+    if child._has_one_parent {
+        child._tell_who_hears(this)
+    }
+}
+
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _entry_at(holder: Spite.Tree.Place, written_spot: Integer): Spite.Tree.Place? {
+    if is_listed and spot == written_spot and parent === holder {
+        return this
+    }
+    fallback _elsewhere
+    return _elsewhere.under_at(holder, written_spot)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed
 func let_go(child: Spite.Tree.Place) {
     if child.parent === this {
-        child.remove_from_parent()
+        child._leave()
+        return
     }
+    fallback child._elsewhere
+    var second = child._elsewhere.under(this)
+    fallback second
+    second._leave()
 }
 
 func remove_children(start: Integer, count: Integer) {
     var first = start.maximum(0)
-    var end = children.count
+    var standing = shown_children
+    var end = standing.count
     if count < end - first {
         end = first + count
     }
     fallback first < end
     if _is_heard_between(first, end) {
-        _remove_one_by_one(first, end)
+        _leave_between(standing, first, end)
         return
     }
     var gone = List<Spite.Tree.Place>()
@@ -101,17 +234,87 @@ func remove_children(start: Integer, count: Integer) {
     children.remove_where(_has_left)
 }
 
+func _leave_between(standing: List<Spite.Tree.Place>, first: Integer, end: Integer) {
+    var leaving = List<Spite.Tree.Place>()
+    var index = first
+    while index < end {
+        var child = standing[index]
+        crash child
+        leaving.append(child)
+        index = index + 1
+    }
+    leaving.each(_leave_it)
+}
+
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-reload-that-changes-the-tags
 func leave_out(places: List<Spite.Tree.Place>) {
     var index = 0
     while index < places.count {
-        var place = places[index]
-        if not is_above(place) {
+        var place = places[index].main()
+        if not is_above(place, true) {
             place.spot = _left_out_spot
             place._mirrored = null
             if place.parent {
                 place.parent._mirrored = null
             }
+        }
+        index = index + 1
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-reload-that-changes-the-tags
+func set_the_hidden_aside(): List<Spite.Tree.Place> {
+    var aside = List<Spite.Tree.Place>()
+    var index = children.count - 1
+    while index >= 0 and _seconds_below > 0 {
+        var child = children[index]
+        crash child
+        if not child.is_shown() {
+            _set_aside(index, aside)
+        }
+        index = index - 1
+    }
+    return aside
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _set_aside(place: Integer, aside: List<Spite.Tree.Place>) {
+    var child = children[place]
+    crash child
+    child.spot = _aside_spot
+    children.remove_at(place)
+    if child.is_a_second {
+        _seconds_below = _seconds_below - 1
+    }
+    aside.append(child)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _put_back(child: Spite.Tree.Place, index: Integer, written_spot: Integer): Boolean {
+    fallback written_spot > 0
+    var entry = child._entry_at(this, _aside_spot)
+    fallback entry
+    entry.spot = written_spot
+    children.insert(index, entry)
+    if entry.is_a_second {
+        _seconds_below = _seconds_below + 1
+    }
+    child._tell_the_move(this, false)
+    child._tell_the_move(this, true)
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func let_the_rest_go(aside: List<Spite.Tree.Place>) {
+    var index = 0
+    while index < aside.count {
+        var child = aside[index]
+        if child.spot == _aside_spot {
+            child.parent = null
+            child.is_listed = false
+            var left = child.main()
+            left._tell_the_move(this, false)
+            left._stand_where_it_was()
         }
         index = index + 1
     }
@@ -124,9 +327,10 @@ func is_left_out(): Boolean {
 
 func owners(): List<Spite.Tree.Placed> {
     var found = List<Spite.Tree.Placed>()
+    var standing = shown_children
     var index = 0
-    while index < children.count {
-        var child = children[index]
+    while index < standing.count {
+        var child = standing[index]
         found.append(child.owner)
         index = index + 1
     }
@@ -135,7 +339,7 @@ func owners(): List<Spite.Tree.Placed> {
 
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
 func owner_at(index: Integer): Spite.Tree.Placed? {
-    var child = children[index]
+    var child = shown_children[index]
     fallback child
     return child.owner
 }
@@ -148,12 +352,53 @@ func get_index(): Integer? {
 func place_of(child: Spite.Tree.Place): Integer? {
     fallback child.is_listed
     var index = 0
+    var shown = 0
     while index < children.count {
         var held = children[index]
         if held === child {
-            return index
+            return shown
+        }
+        if held.is_shown() {
+            shown = shown + 1
         }
         index = index + 1
+    }
+    return null
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _place_shown_at(wanted: Integer): Integer {
+    var index = 0
+    var shown = 0
+    while index < children.count {
+        var held = children[index]
+        if held.is_shown() {
+            if shown == wanted {
+                return index
+            }
+            shown = shown + 1
+        }
+        index = index + 1
+    }
+    return index
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _index_of(child: Spite.Tree.Place): Integer? {
+    fallback child.is_listed
+    var after = _found_last.minimum(children.count)
+    var before = after - 1
+    while before >= 0 or after < children.count {
+        if children[after] === child {
+            _found_last = after
+            return after
+        }
+        if children[before] === child {
+            _found_last = before
+            return before
+        }
+        after = after + 1
+        before = before - 1
     }
     return null
 }
@@ -168,9 +413,10 @@ func below(): List<Spite.Tree.Place> {
         if next_place !== this {
             found.append(next_place)
         }
-        var index = next_place.children.count - 1
+        var standing = next_place.shown_children
+        var index = standing.count - 1
         while index >= 0 {
-            var child = next_place.children[index]
+            var child = standing[index]
             crash child
             waiting.append(child)
             index = index - 1
@@ -179,13 +425,31 @@ func below(): List<Spite.Tree.Place> {
     return found
 }
 
-func is_above(other: Spite.Tree.Place): Boolean {
+func is_above(other: Spite.Tree.Place, through_the_hidden: Boolean): Boolean {
     var above: Spite.Tree.Place? = other
     while above {
         if above === this {
             return true
         }
+        if above._elsewhere and _is_above_a_second(above, through_the_hidden) {
+            return true
+        }
         above = above.parent
+    }
+    return false
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _is_above_a_second(other: Spite.Tree.Place, through_the_hidden: Boolean): Boolean {
+    fallback other._elsewhere
+    var seconds = other._elsewhere.standing()
+    var index = 0
+    while index < seconds.count {
+        var second = seconds[index]
+        if second.parent and (through_the_hidden or second.is_shown()) and is_above(second.parent, through_the_hidden) {
+            return true
+        }
+        index = index + 1
     }
     return false
 }
@@ -265,24 +529,18 @@ func _is_heard_between(first: Integer, end: Integer): Boolean {
         return true
     }
     var index = first
+    if _seconds_below > 0 {
+        return true
+    }
     while index < end {
-        crash children[index]
-        if children[index]._watched_count > 0 {
+        var child = children[index]
+        crash child
+        if child._watched_count > 0 or child._elsewhere {
             return true
         }
         index = index + 1
     }
     return false
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
-func _remove_one_by_one(first: Integer, end: Integer) {
-    var left = end - first
-    while left > 0 and first < children.count {
-        var child = children[first]
-        child.remove_from_parent()
-        left = left - 1
-    }
 }
 
 func _has_left(child: Spite.Tree.Place): Boolean {
@@ -298,13 +556,42 @@ func _count_the_watched(change: Integer) {
     var higher: Spite.Tree.Place? = this
     while higher {
         higher._watched_count = higher._watched_count + change
+        if higher._elsewhere {
+            higher._count_elsewhere(change)
+        }
         higher = higher._listed_above()
     }
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _count_elsewhere(change: Integer) {
+    fallback _elsewhere
+    var seconds = _elsewhere.standing()
+    var index = 0
+    while index < seconds.count {
+        var second = seconds[index]
+        if second.parent {
+            second.parent._count_the_watched(change)
+        }
+        index = index + 1
+    }
+}
+
 func _count_beside(change: Integer) {
-    fallback is_listed and parent
-    parent._beside_count = parent._beside_count + change
+    var above = _listed_above()
+    if above {
+        above._beside_count = above._beside_count + change
+    }
+    fallback _elsewhere
+    var seconds = _elsewhere.standing()
+    var index = 0
+    while index < seconds.count {
+        var second = seconds[index]
+        if second.parent {
+            second.parent._beside_count = second.parent._beside_count + change
+        }
+        index = index + 1
+    }
 }
 
 func _tell_the_move(above: Spite.Tree.Place, is_placed: Boolean) {
@@ -318,15 +605,20 @@ func _tell_the_move(above: Spite.Tree.Place, is_placed: Boolean) {
     if _beside_watchers {
         above._beside_count = above._beside_count + change
     }
+    fallback not _has_one_parent or not parent or parent === above
+    _tell_who_hears(above)
+    fallback is_placed and _has_one_parent and _elsewhere
+    var second = _elsewhere.latest()
+    fallback second and second.parent
+    _tell_who_hears(second.parent)
+}
+
+func _tell_who_hears(above: Spite.Tree.Place) {
     fallback _watched_count > 0 or above._is_watched_above()
     var watched = List<Observer<Spite.Tree.Place>>()
     above._join_who_reads_the_children(watched)
     above._join_who_reads_beside(this, watched)
-    var higher: Spite.Tree.Place? = above
-    while higher {
-        higher._join_who_reads_the_branch(watched)
-        higher = higher._listed_above()
-    }
+    above._join_who_reads_a_branch_above(watched)
     _join_who_reads_a_place(watched)
     var present = watched.map(_start_telling_of)
     var index = 0
@@ -354,12 +646,53 @@ func _is_watched_above(): Boolean {
     }
     var higher: Spite.Tree.Place? = this
     while higher {
-        if higher._branch_watchers {
+        if higher._branch_watchers or higher._is_watched_elsewhere() {
             return true
         }
         higher = higher._listed_above()
     }
     return false
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _is_watched_elsewhere(): Boolean {
+    fallback _elsewhere
+    var seconds = _elsewhere.standing()
+    var index = 0
+    while index < seconds.count {
+        var second = seconds[index]
+        if second.parent and second.parent._is_watched_above() {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _join_who_reads_a_branch_above(watched: List<Observer<Spite.Tree.Place>>) {
+    var higher: Spite.Tree.Place? = this
+    while higher {
+        higher._join_who_reads_the_branch(watched)
+        if higher._elsewhere {
+            higher._join_who_reads_a_branch_elsewhere(watched)
+        }
+        higher = higher._listed_above()
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _join_who_reads_a_branch_elsewhere(watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _elsewhere
+    var seconds = _elsewhere.standing()
+    var index = 0
+    while index < seconds.count {
+        var second = seconds[index]
+        if second.parent and second.is_shown() {
+            second.parent._join_who_reads_a_branch_above(watched)
+        }
+        index = index + 1
+    }
 }
 
 func _join_who_reads_the_children(watched: List<Observer<Spite.Tree.Place>>) {
@@ -375,7 +708,7 @@ func _join_who_reads_beside(moved: Spite.Tree.Place, watched: List<Observer<Spit
     fallback _beside_count > 0
     var index = 0
     while index < children.count {
-        var child = children[index]
+        var child = children[index].main()
         if child !== moved {
             child._join_who_reads_next_to_it(watched)
         }
@@ -399,20 +732,22 @@ func _join_who_reads_the_branch(watched: List<Observer<Spite.Tree.Place>>) {
         _branch_watchers = null
         return
     }
-    watched.append(_branch_watchers)
+    _join_once(_branch_watchers, watched)
 }
 
 func _join_who_reads_a_place(watched: List<Observer<Spite.Tree.Place>>) {
     fallback _watched_count > 0
     var waiting = List<Spite.Tree.Place>()
+    var may_come_twice = false
     waiting.append(this)
     while not waiting.is_empty {
         var next_place = waiting.remove_last()
         crash next_place
-        next_place._join_who_reads_the_place(watched)
+        may_come_twice = may_come_twice or next_place._elsewhere != null
+        next_place._join_who_reads_the_place(watched, may_come_twice)
         var index = 0
         while index < next_place.children.count {
-            var child = next_place.children[index]
+            var child = next_place.children[index].main()
             if child._watched_count > 0 {
                 waiting.append(child)
             }
@@ -421,12 +756,26 @@ func _join_who_reads_a_place(watched: List<Observer<Spite.Tree.Place>>) {
     }
 }
 
-func _join_who_reads_the_place(watched: List<Observer<Spite.Tree.Place>>) {
+func _join_who_reads_the_place(watched: List<Observer<Spite.Tree.Place>>, may_come_twice: Boolean) {
     fallback _place_watchers
     if _place_watchers._tells_nobody() {
         _place_watchers = null
         _count_the_watched(-1)
         return
     }
-    watched.append(_place_watchers)
+    if may_come_twice {
+        _join_once(_place_watchers, watched)
+    } else {
+        watched.append(_place_watchers)
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
+func _join_once(joining: Observer<Spite.Tree.Place>, watched: List<Observer<Spite.Tree.Place>>) {
+    var index = 0
+    while index < watched.count {
+        fallback watched[index] !== joining
+        index = index + 1
+    }
+    watched.append(joining)
 }

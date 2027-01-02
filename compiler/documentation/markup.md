@@ -125,6 +125,27 @@ The entry comes through `add_child()`, as every entry of a whole run does. Hande
 was just made, and `Place.parent` would no longer be
 [a back reference](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects).
 
+### An object in two lists
+
+An object has one `Spite.Tree.Place`, `_tree_place`, and it stands in the list where the object was placed last. When a brace or a tag
+places an object that already stands for another brace or tag, `Place._leave_a_second()` puts a second place with the same owner where it stood, and the
+object's own place moves on. When that place is taken out, it goes back to where the latest second stands (`_stand_where_it_was()`). So an object in one list
+costs what it did before, nothing is made for it, and `parent` answers without a search.
+
+- `children` holds every place below, seconds included. `shown_children` leaves out the ones that aren't shown, and is the same list while there is no second.
+- `_elsewhere`, a `Spite.Tree.Elsewhere`, finds an object's seconds in the order they were left.
+- Only the place above holds a second. `Elsewhere` asks for them through an `Observer`, which
+  [holds no reader](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back). So a shelf that is let go is freed, though the object lives on
+  in another list. `_tree_place` does keep what stands above it, [as in one list](proofs.md#a-held-node-keeps-the-whole-way-up).
+- What stands below the object stands below `_tree_place` only. `shown_children` of a second asks `main()` for it, and a change there is told upward through
+  `_elsewhere` as well.
+- A class that declares a `tree_node` tells its place so (`_has_one_parent`), and its seconds aren't shown.
+- A second is known by its `spot`, as every entry of a brace is. `_index_of()` starts where the last one was found, so moving or clearing a whole list looks at each
+  entry once.
+- A place written by hand (`append_child`, spot 0) never gets a second: the object leaves all the places it has.
+- A brace that reorders its list takes entries out and puts them back. An object that stands elsewhere too is set aside meanwhile (`_set_aside`), so a new order
+  doesn't count as placing it last. A reload does the same with the seconds that aren't shown (`set_the_hidden_aside`).
+
 ### A change of a list hands on only what it changed
 
 A list placed inside another component's tag, `<Board>{books}</Board>`, is passed on as a part of the board's `children`. So the brace of the class that

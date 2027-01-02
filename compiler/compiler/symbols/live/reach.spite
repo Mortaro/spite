@@ -8,6 +8,8 @@ var watches: Watches
 var tree: AbstractSyntaxTree.Shapes.SourceFile
 var walk: AbstractSyntaxTree.Walk
 
+var _names_of_the_children = ["children", "shown_children", "place_of"]
+
 # ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
 func Reach(
     starting_watches: Watches,
@@ -102,7 +104,7 @@ func read_a_member(
         read_the_own_place(member.name)
     } else if member.name == "parent" {
         reads_parents_of_another = true
-    } else if member.name == "children" or member.name == "place_of" {
+    } else if _names_of_the_children.contains(member.name) {
         reads_beside = reads_beside or is_the_own_parent(member.target) or holds_the_parent(function, target)
     }
 }
@@ -110,9 +112,9 @@ func read_a_member(
 func read_the_own_place(name: String) {
     if name == "parent" {
         reads_above = true
-    } else if name == "children" {
+    } else if _names_of_the_children.contains(name) {
         reads_children = true
-    } else if name == "below" {
+    } else if name == "below" or name == "is_above" {
         reads_below = true
     }
 }

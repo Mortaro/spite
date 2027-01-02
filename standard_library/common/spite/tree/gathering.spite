@@ -36,11 +36,11 @@ func _follow(index: Integer, wanted: Integer) {
     var stood = mirrored[_spot]
     fallback stood != null and stood >= 0
     var place = _end() - stood + index
-    if wanted == stood - 1 and index <= wanted and _held.children[place] === moved {
+    if wanted == stood - 1 and index <= wanted and _holds_at(place, moved) {
         mirrored[_spot] = wanted
         _is_followed = true
         _held._take_out(place)
-    } else if wanted == stood + 1 and index <= stood and not moved.is_listed {
+    } else if wanted == stood + 1 and index <= stood and not _stands_by_hand(moved) and not _stands_here(moved) {
         mirrored[_spot] = wanted
         _is_followed = true
         _held._put_in(moved, place, _spot)
@@ -61,24 +61,31 @@ func _put_every() {
         after = after + 1
     }
     var kept = _kept_between(start, count, same, after)
-    _take_out(start + same, count - same - after, kept)
+    var aside = List<Spite.Tree.Place>()
+    _take_out(start + same, count - same - after, kept, aside)
     var place = start + same
     var index = same
     while index < _gathered.count - after {
         var child = _gathered[index]
         if not _stands_here(child) {
             if _stands_before(child, place) {
-                child.remove_from_parent()
                 place = place - 1
+            }
+            if _stands_by_hand(child) {
+                child.remove_from_parent()
             }
             _held._put_in(child, place, _spot)
             place = place + 1
         } else if kept.contains(child) {
             kept.remove_at(child)
             place = place + 1
+        } else if _takes_out_from(child, place, aside) {
+            _held._put_in(child, place, _spot)
+            place = place + 1
         }
         index = index + 1
     }
+    _held.let_the_rest_go(aside)
     _finish_the_mirror()
 }
 
@@ -121,8 +128,8 @@ func _kept_between(start: Integer, count: Integer, same: Integer, after: Integer
     var moves_some = same < count - after and same < _gathered.count - after
     var index = start + same
     while moves_some and index < start + count - after {
-        var child = _held.children[index]
-        crash child
+        crash _held.children[index]
+        var child = _held.children[index].main()
         stood[child] = index
         index = index + 1
     }
@@ -193,18 +200,40 @@ func _length_ending_below(places: List<Integer>, ends: List<Integer>, place: Int
     return low
 }
 
-func _take_out(start: Integer, count: Integer, kept: Dictionary<Spite.Tree.Place, Boolean>) {
+func _take_out(
+    start: Integer,
+    count: Integer,
+    kept: Dictionary<Spite.Tree.Place, Boolean>,
+    aside: List<Spite.Tree.Place>,
+) {
     var place = start
     var seen = 0
     while seen < count and place < _held.children.count {
         var child = _held.children[place]
-        if kept.contains(child) {
+        var moved = child.main()
+        if kept.contains(moved) {
             place = place + 1
+        } else if moved._elsewhere {
+            _held._set_aside(place, aside)
         } else {
             _held._take_out(place)
         }
         seen = seen + 1
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#an-object-in-two-lists
+func _takes_out_from(child: Spite.Tree.Place, place: Integer, aside: List<Spite.Tree.Place>): Boolean {
+    var entry = child._entry_at(_held, _spot)
+    fallback entry
+    var held_place = _held._index_of(entry)
+    fallback held_place != null and held_place >= place
+    if child._elsewhere {
+        _held._set_aside(held_place, aside)
+    } else {
+        _held._take_out(held_place)
+    }
+    return true
 }
 
 func _start(): Integer {
@@ -229,16 +258,28 @@ func _count_from(start: Integer): Integer {
 }
 
 func _stand_alike(place: Integer, index: Integer): Boolean {
-    return _held.children[place] === _gathered[index]
+    var child = _gathered[index]
+    fallback child
+    return _holds_at(place, child)
+}
+
+func _holds_at(place: Integer, child: Spite.Tree.Place): Boolean {
+    var standing = _held.children[place]
+    fallback standing
+    return standing.main() === child
 }
 
 func _stands_before(child: Spite.Tree.Place, place: Integer): Boolean {
-    fallback child.is_listed and child.parent === _held
-    var held_place = _held.place_of(child)
+    fallback _stands_by_hand(child) and child.parent === _held
+    var held_place = _held._index_of(child)
     fallback held_place != null
     return held_place < place
 }
 
+func _stands_by_hand(child: Spite.Tree.Place): Boolean {
+    return child.is_listed and child.spot == 0 and child.parent != null
+}
+
 func _stands_here(child: Spite.Tree.Place): Boolean {
-    return child.is_listed and child.spot == _spot and child.parent === _held
+    return child._entry_at(_held, _spot) != null
 }
