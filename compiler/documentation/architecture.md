@@ -1690,8 +1690,11 @@ A large program takes the compiler's memory where it has grown, and that is seld
 a line after every pass that changed the number of functions or their size:
 
 ```text
-program growth: 5120 functions, 36937 instructions, 512 in Shop.restock, after Compiler.LowOptimizationPasses.Inlining
+program growth: 5120 functions, 36937 instructions, 512 in Shop.restock, after Compiler.LowOptimizationPasses.Inlining, 840 MB taken
 ```
+
+and one line when each stage begins, such as `program growth: 2510 MB taken when lowering begins`. The memory is what the compiler's process
+holds at that moment, as `CompileMemory.memory_now` of each system reads it. So one build shows where its memory grows, against the passes and the stages.
 
 The high passes count statements and the low ones instructions, without the checks beside them
 ([why](#a-checked-operation-is-two-instructions)). The function with the most of them is named, since giving out registers takes memory by the largest functions

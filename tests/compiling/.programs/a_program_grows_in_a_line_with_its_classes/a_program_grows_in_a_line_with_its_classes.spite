@@ -3,6 +3,7 @@ uses build = Build()
 uses program = Program()
 
 var _most_for_a_class = 1200
+var tells_the_memory = false
 
 # ../../../../compiler/documentation/architecture.md#counting-what-each-pass-adds
 func AProgramGrowsInALineWithItsClasses() {
@@ -14,6 +15,7 @@ func AProgramGrowsInALineWithItsClasses() {
     console.print("every class adds instructions:", early > 0 and late > 0)
     console.print("a late class adds no more than an early one and a quarter:", late <= early + early / 4)
     console.print("a class stays below its limit:", late < _most_for_a_class)
+    console.print("the memory is told at each stage:", tells_the_memory)
 }
 
 func most_instructions(classes: Integer): Integer {
@@ -52,6 +54,7 @@ func most_instructions(classes: Integer): Integer {
     crash code == 0
     var printed = building.read_output_as_string()
     crash printed
+    tells_the_memory = printed.contains(" MB taken when lowering begins") and printed.contains(", after the lowering, ")
     var most = 0
     var lines = printed.split("\n")
     var line_index = 0

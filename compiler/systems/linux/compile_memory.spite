@@ -62,7 +62,7 @@ func runs_out(): Boolean {
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func runs_out_with(still_left: Long, reserve: Long): Boolean {
     var own = groups.text_of("/proc/self/status")
-    taken = (groups.counted_in(own, "VmRSS:") + groups.counted_in(own, "VmSwap:")) * _kilobyte
+    taken = taken_in(own)
     left = still_left
     var is_out = left <= reserve
     hold_until_the_next_look(own, is_out, reserve)
@@ -87,6 +87,16 @@ func hold_until_the_next_look(own: String, is_out: Boolean, reserve: Long) {
     var wanted = limits(most, hard)
     var replaced = limits(0, 0)
     crash kernel.limit_of(_private_memory, wanted, replaced) == 0
+}
+
+# ../../../documentation/architecture.md#counting-what-each-pass-adds
+func memory_now(): Long {
+    var own = groups.text_of("/proc/self/status")
+    return taken_in(own)
+}
+
+func taken_in(own: String): Long {
+    return (groups.counted_in(own, "VmRSS:") + groups.counted_in(own, "VmSwap:")) * _kilobyte
 }
 
 func hard_limit_now(): Long {

@@ -4,6 +4,7 @@ singleton
 
 uses checks = CommandLine.AskedChecks()
 uses error_lines = ErrorLines()
+uses awaited = Awaited()
 
 var counted = 0
 var size = 0
@@ -13,6 +14,7 @@ var largest_key = ""
 var _counted_before = 0
 var _size_before = 0
 var _low_checks = LowIntermediaryRepresentation.Checks()
+var _megabyte: Long = 1048576
 
 # ../../documentation/architecture.md#counting-what-each-pass-adds
 func look_at_the_high(high: HighIntermediaryRepresentation.HighProgram, after: String) {
@@ -30,6 +32,16 @@ func look_at_the_low(low: LowIntermediaryRepresentation.LoweredProgram, after: S
     tell(after, "instructions")
 }
 
+# ../../documentation/architecture.md#counting-what-each-pass-adds
+func reached(step: String) {
+    fallback checks.counts_the_program
+    error_lines.tell("program growth: {taken()} MB taken when {step} begins")
+}
+
+func taken(): Long {
+    return awaited.memory.memory_now() / _megabyte
+}
+
 func start_over() {
     _counted_before = counted
     _size_before = size
@@ -41,7 +53,9 @@ func start_over() {
 
 func tell(after: String, measure: String) {
     fallback counted != _counted_before or size != _size_before
-    error_lines.tell("program growth: {counted} functions, {size} {measure}, {largest} in {largest_key}, after {after}")
+    error_lines.tell(
+        "program growth: {counted} functions, {size} {measure}, {largest} in {largest_key}, after {after}, {taken()} MB taken",
+    )
 }
 
 func count_a_high_function(built: HighIntermediaryRepresentation.HighFunction) {
