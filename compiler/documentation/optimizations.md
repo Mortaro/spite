@@ -8982,6 +8982,15 @@ already two thirds to four fifths full. Even the best order of whole functions, 
 fewer lines; an order the compiler can find from its calls, 0.1 %. What is left is which arms of a large function a run
 takes, and the code alone doesn't say that.
 
+The cases where it should help most were written and measured too (D5821). A loop that calls 200 functions in turn, each
+with a first setup of 40 lines (`if seen == null { ... }`) and a short usual path, runs 16 % fewer instructions, misses
+the code cache 20 % less and reads and writes memory 36 % less when the setup is moved into a function of its own by
+hand. Its time improves by only 3 to 4 %, within what the machine varies. The win comes from the frame, not the
+layout: the setup's values need kept registers, so each call saves and restores four of them, and the function is too
+big to be inlined. Spreading the same functions over 2.6 times as many pages changed no time. A hot loop with such a
+setup inside it runs the same either way. An arm that is rare only because of the data, such as a `switch` case the
+input seldom takes, was not measured, because the code alone can't show it.
+
 ## A jump to a place already written takes two bytes when it is near
 
 x64 has two forms of a jump: a 2-byte one for a place up to 128 bytes back or 127 ahead, and one of 5 bytes (6 for a
