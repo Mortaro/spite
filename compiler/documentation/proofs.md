@@ -3127,8 +3127,8 @@ every build.
   compared (`===`, a presence test), read or written through (an attribute of it), handed to a call or a
   constructor that keeps nothing of it (it stores,
   answers and retains none of it, by the walk of
-  [a drop keeps nothing of its object](#a-drop-keeps-nothing-of-its-object), where a function the compiler writes
-  without a body, a function value and a call through a shape are taken to keep it), or copied into the same
+  [a drop keeps nothing of its object](#a-drop-keeps-nothing-of-its-object), where a function value and a call
+  through a shape are taken to keep it), or copied into the same
   attribute of another object, in a program where `String`'s own `_buffer` follows the same rule: no function
   keeps a text's `Buffer`. A read kept in a local, answered, stored into another attribute or a list, handed to a
   call that keeps it, or read or written through a shape leaves the attribute alone. A read by reflection is

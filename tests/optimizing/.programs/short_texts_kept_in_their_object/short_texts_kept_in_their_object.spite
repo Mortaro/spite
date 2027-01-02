@@ -3,6 +3,8 @@ uses program = Program()
 
 var kept_attributes = List<Attribute<String>>()
 var _asked = ["Compared.name", "HandedOn.name", "Reflected.name"]
+var _inside = "short texts in their object: "
+var _apart = "short text apart from its object: "
 
 # ../../../../compiler/documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
 func ShortTextsKeptInTheirObject() {
@@ -12,11 +14,11 @@ func ShortTextsKeptInTheirObject() {
     var shown = kept_and_reflected(count)
     crash found == (count + 6) / 10 and total == count * 5 and shown == count * 5
     console.print("answers are right")
-    var line = _found_line()
+    var lines = _told_lines()
     var index = 0
     while index < _asked.count {
         var asked = _asked[index]
-        var place = _place_of(line, asked)
+        var place = _place_of(lines, asked)
         console.print("{asked}:", place)
         index = index + 1
     }
@@ -94,27 +96,34 @@ func keep(attribute: Attribute<String>) {
     kept_attributes.append(attribute)
 }
 
-func _place_of(line: String, asked: String): String {
-    if line.contains(".{asked}") {
-        return "inside its object"
+func _place_of(lines: List<String>, asked: String): String {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(_inside) and line.contains(".{asked}") {
+            return "inside its object"
+        }
+        var reason_at = line.index_of(".{asked}: ")
+        if line.starts_with(_apart) and reason_at != null {
+            var reason = line.slice(reason_at + asked.length + 3, line.length)
+            crash reason != null
+            return "apart, {reason}"
+        }
+        index = index + 1
     }
-    return "apart"
+    return "not seen"
 }
 
-func _found_line(): String {
+func _told_lines(): List<String> {
     var path = program.executable_path()
     crash path
     var high_path = path.with_extension("high_ir.txt")
     var text = File(high_path).read_as_string()
     crash text != null
     var lines = text.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("short texts in their object: ") {
-            return line
-        }
-        index = index + 1
-    }
-    return ""
+    return lines.filter(_is_told)
+}
+
+func _is_told(line: String): Boolean {
+    return line.starts_with(_inside) or line.starts_with(_apart)
 }
