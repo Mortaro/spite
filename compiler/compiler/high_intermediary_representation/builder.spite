@@ -8,6 +8,7 @@ uses checks = CommandLine.AskedChecks()
 uses work = CommandLine.WorkCounts()
 uses environment = Environment()
 uses test_part = Testing.Part()
+uses fixes = Fixes()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -26,6 +27,7 @@ var most_wrapping_rounds = 8
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
 var unreached_checking: HighIntermediaryRepresentation.UnreachedChecking = ReachedFunctionsChecked()
+var missed_difference = ""
 
 func Builder(starting_program: Model.ProgramModel, resolver: NameResolution.Resolver) {
     context = Building.Context(starting_program, resolver)
@@ -1133,6 +1135,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_function = function
     context.body_reads.start(checks.checks_the_body_reads)
     context.object_count = 0
+    context.object_ordinals = Dictionary<String, Integer>()
     context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
@@ -1215,14 +1218,23 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     made.hidden_names = context.scope.hidden_names
     made.rests_on_one_build = context.reads_the_build_since(context.build_reads_before_the_body)
     program.built_functions.append(made)
-    keep_the_reads(function)
+    keep_the_reads(function, made)
 }
 
 # ../../documentation/high_representation.md#a-body-records-what-it-read
-func keep_the_reads(function: Model.FunctionModel) {
+func keep_the_reads(function: Model.FunctionModel, made: HighFunction) {
     fallback context.body_reads.is_on
     var key = function.key
     context.kept_reads[key] = context.body_reads.text
+    context.kept_digests[key] = digest_of(made)
+}
+
+# ../../documentation/high_representation.md#checking-the-records
+func digest_of(made: HighFunction): String {
+    var text = printed(made)
+    var digest = Model.Digest()
+    digest.add_text(text)
+    return digest.digest_text
 }
 
 # ../../documentation/high_representation.md#checking-the-records
@@ -1232,6 +1244,7 @@ func check_the_body_reads() {
     var told = Building.ToldBefore()
     var before = Building.Checkpoint(context, program)
     var missed = List<String>()
+    var differences = List<String>()
     var same = 0
     var noticed = 0
     var index = 0
@@ -1246,6 +1259,7 @@ func check_the_body_reads() {
             var shown = first.function.shown_owner
             var name = first.function.written_name
             missed.append("{shown}.{name}")
+            differences.append(missed_difference)
         }
         index = index + 1
     }
@@ -1255,6 +1269,9 @@ func check_the_body_reads() {
     while line_index < missed.count {
         var body = missed[line_index]
         error_lines.tell("a record missed what it read: {body}")
+        var difference = differences[line_index]
+        crash difference != null
+        error_lines.tell(difference)
         line_index = line_index + 1
     }
     error_lines.tell("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
@@ -1341,17 +1358,27 @@ func line_at(lines: List<String>, index: Integer): String {
 }
 
 # ../../documentation/high_representation.md#checking-the-records
+func digest_at_the_end_of_its_build(made: HighFunction): String {
+    var kept = context.kept_digests[made.function.key]
+    if kept {
+        return kept
+    }
+    return digest_of(made)
+}
+
+# ../../documentation/high_representation.md#checking-the-records
 func read_again(first: HighFunction): String {
     var function = first.function
     fallback first.is_from_the_source and function.declaration and not function.is_synthetic
+    var owner = context.program.class_named(function.owner)
+    fallback owner and fixes.later_trees[owner.file.path] == null
     var key = function.key
     var first_reads = ""
     var kept = context.kept_reads[key]
     if kept {
         first_reads = kept
     }
-    var first_printer = Printers.HighIntermediaryRepresentation.Printer(first)
-    var first_text = first_printer.text()
+    var first_digest = digest_at_the_end_of_its_build(first)
     var count_before = program.built_functions.count
     context.site_ordinals = Dictionary<String, Integer>()
     context.body_reads.forgets_one = checks.drops_a_read
@@ -1359,16 +1386,22 @@ func read_again(first: HighFunction): String {
     context.body_reads.forgets_one = false
     fallback program.built_functions.count > count_before
     var again = program.built_functions[count_before]
-    var again_printer = Printers.HighIntermediaryRepresentation.Printer(again)
-    var again_text = again_printer.text()
+    var again_digest = digest_at_the_end_of_its_build(again)
     var again_reads = context.body_reads.text
     program.built_functions.truncate(count_before)
-    if again_text == first_text {
+    if again_digest == first_digest {
+        return "same"
+    }
+    var first_now = digest_of(first)
+    if again_digest == first_now {
         return "same"
     }
     if again_reads != first_reads {
         return "noticed"
     }
+    var first_text = printed(first)
+    var again_text = printed(again)
+    missed_difference = first_difference(first_text, again_text)
     return "missed"
 }
 
