@@ -16,6 +16,12 @@ var _no_mode = 0
 var _ended_by_the_system = 137
 var _kilobyte: Long = 1024
 var _largest_reserve: Long = 1073741824
+var _private_memory = 2
+var _no_limit: Long = -1
+var _not_read_yet: Long = -2
+var _cannot_be_held: Long = -3
+var _hard_limit: Long = -2
+var _hard_at = 8
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
 func hold() {
@@ -50,10 +56,54 @@ func runs_out(): Boolean {
     if reserve > _largest_reserve {
         reserve = _largest_reserve
     }
+    return runs_out_with(groups.free_memory + groups.free_swap, reserve)
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func runs_out_with(still_left: Long, reserve: Long): Boolean {
     var own = groups.text_of("/proc/self/status")
     taken = (groups.counted_in(own, "VmRSS:") + groups.counted_in(own, "VmSwap:")) * _kilobyte
-    left = groups.free_memory + groups.free_swap
-    return left <= reserve
+    left = still_left
+    var is_out = left <= reserve
+    hold_until_the_next_look(own, is_out, reserve)
+    return is_out
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func hold_until_the_next_look(own: String, is_out: Boolean, reserve: Long) {
+    if _hard_limit == _not_read_yet {
+        _hard_limit = hard_limit_now()
+    }
+    var hard = _hard_limit
+    fallback hard != _cannot_be_held
+    var most = hard
+    if not is_out {
+        var mapped = groups.counted_in(own, "VmData:") * _kilobyte
+        var room = mapped + left - reserve / 2
+        if hard == _no_limit or room < hard {
+            most = room
+        }
+    }
+    var wanted = limits(most, hard)
+    var replaced = limits(0, 0)
+    crash kernel.limit_of(_private_memory, wanted, replaced) == 0
+}
+
+func hard_limit_now(): Long {
+    var held = limits(0, 0)
+    if kernel.limit_now(_private_memory, held) != 0 {
+        return _cannot_be_held
+    }
+    var hard = held.read_long_little_endian_at(_hard_at)
+    crash hard != null
+    return hard
+}
+
+func limits(soft: Long, hard: Long): Buffer {
+    var made = Buffer()
+    made.append_long_little_endian(soft)
+    made.append_long_little_endian(hard)
+    return made
 }
 
 # ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory

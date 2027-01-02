@@ -1893,7 +1893,8 @@ and every C library function the standard library's `linux` folder names that is
 `getrandom` ...): `rcx` moved to `r10`, the call's number in `eax`, `syscall`, so it answers what the kernel answers,
 a negative error number where the C library answers -1, and the library tests for below zero, which both mean.
 `prlimit64` is carried too, though no file of the library names it: a program that reopens `Linux.Kernel` holds its own memory with it, as
-`the_kernel_holds_a_limit_of_memory` does. The compiler will use it so once the compiler that builds it knows the call (mortaro/spite#1521).
+`the_kernel_holds_a_limit_of_memory` does, and so does the compiler (`systems/linux/spite/linux/kernel.spite`,
+[a compile knows how much memory it may take](#one-compiler-runs-the-restarts)).
 Any other library is a shared object the `linux` folder's `DynamicLibrary._open_library` loads in Spite (its segments
 mapped, its relocations applied); its handle is the address of the table it leaves, a count at 0, the image's
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
@@ -2604,7 +2605,12 @@ the file yet. Every other fix starts the compile over, as a new process with not
   looks read `/proc/meminfo`, and a compile is the first program the system ends. `MemoryGroups` lowers what was read there to
   the limits of the compile's own control group and of every group above it (`memory.max`, `memory.swap.max`), which is
   how a container is held. Files a group keeps in memory count as free, since the system gives them back. A limit
-  that isn't there or can't be read changes nothing.
+  that isn't there or can't be read changes nothing. Between two looks the system holds the compile too: each look sets its
+  own limit of private memory (`RLIMIT_DATA`, with `prlimit64`) to what it has mapped (`VmData`) and what is left, less half
+  the reserve, never above the hard limit it found. So a burst of threads stops with `the program ran out of memory` before
+  the others run short, and a look that finds the reserve reached lifts the limit again, so the ending can be written. A
+  program a compile starts inherits a limit no lower than the compile's own size and what was free then. The test
+  `a_compile_on_linux_is_held_between_two_looks` hands `CompileMemory.runs_out_with` less than a program takes.
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.
