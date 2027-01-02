@@ -41,8 +41,10 @@ var moved_into = GivenToLists()
 var handed = HandedItems()
 var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
 var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var waiting_for_room = List<String>()
 
 var _largest_whole_item = 80
+var _largest_item_given_room = 512
 var _held_once = "_item_held_once$made"
 var _same_object = "_same_object$made"
 
@@ -75,17 +77,32 @@ func found(): Dictionary<String, Integer> {
         return kept
     }
     high.built_functions.each(check_a_function)
+    waiting_for_room = List<String>()
     var keys = elements.keys()
     var index = 0
     while index < keys.count {
         var list_key = keys[index]
-        keep_if_clean(kept, list_key)
+        keep_if_clean(kept, list_key, false)
         index = index + 1
     }
+    keep_those_given_room(kept)
     return kept
 }
 
-func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
+# ../../../documentation/optimizations.md#an-item-with-a-part-lies-whole-only-while-it-is-small
+func keep_those_given_room(kept: Dictionary<String, Integer>) {
+    fallback not waiting_for_room.is_empty
+    var proof = Proofs.ListsGivenTheirRoom.Proof()
+    var proven = proof.prove(high, waiting_for_room)
+    var index = 0
+    while index < proven.count {
+        var list_key = proven[index]
+        keep_if_clean(kept, list_key, true)
+        index = index + 1
+    }
+}
+
+func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String, is_given_room: Boolean) {
     fallback not refused.contains(list_key) and handed.are_only_read(list_key)
     var element_key = elements[list_key]
     crash element_key != null
@@ -96,7 +113,11 @@ func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
     var are_read_apart = not not_columnar.contains(list_key) and not handed.are_handed_whole(list_key)
     var fits = are_read_apart and element.declared_attributes.all(fits_a_column)
     var holds_rooms = element.declared_attributes.any(is_a_room)
-    fallback fits or not holds_rooms or stride <= _largest_whole_item
+    if holds_rooms and not fits and stride > _largest_whole_item and not is_given_room {
+        fallback stride <= _largest_item_given_room
+        waiting_for_room.append(list_key)
+        return
+    }
     kept[list_key] = stride
     layout.inline_elements[element_key] = true
     fallback fits

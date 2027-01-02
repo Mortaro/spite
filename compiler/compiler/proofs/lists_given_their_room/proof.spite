@@ -1,0 +1,113 @@
+# ../../../documentation/proofs.md#every-list-of-a-class-gets-its-room-before-it-is-filled
+
+uses environment = Environment()
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var rooms = HighOptimizationPasses.FilledRooms.Pass()
+var high: HighIntermediaryRepresentation.HighProgram? = null
+var asked_lists = List<String>()
+var growing = List<String>()
+var refused = List<String>()
+var given = List<Compiler.Value>()
+var is_given_asked = false
+
+func prove(starting_high: HighIntermediaryRepresentation.HighProgram, list_keys: List<String>): List<String> {
+    var proven = List<String>()
+    fallback environment.optimizes_the_program and not list_keys.is_empty
+    high = starting_high
+    asked_lists = list_keys
+    growing = List<String>()
+    refused = List<String>()
+    note_the_growing_functions()
+    starting_high.built_functions.each(check_a_function)
+    var index = 0
+    while index < list_keys.count {
+        var list_key = list_keys[index]
+        if not refused.contains(list_key) {
+            proven.append(list_key)
+        }
+        index = index + 1
+    }
+    return proven
+}
+
+func note_the_growing_functions() {
+    crash high
+    var is_growing_more = true
+    while is_growing_more {
+        var before = growing.count
+        high.built_functions.each(note_if_it_grows)
+        is_growing_more = growing.count != before
+    }
+}
+
+func note_if_it_grows(built: HighIntermediaryRepresentation.HighFunction) {
+    var owner = built.function.owner
+    var key = built.function.key
+    fallback asked_lists.contains(owner) and not growing.contains(key)
+    var values = walk.values_in(built.body)
+    fallback values.any(grows_its_own_list)
+    growing.append(key)
+}
+
+func grows_its_own_list(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    return value.function.name == "_reserve" or growing.contains(value.function.key)
+}
+
+func check_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var values = walk.values_in(built.body)
+    is_given_asked = false
+    given = List<Compiler.Value>()
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        check_a_value(value, built)
+        index = index + 1
+    }
+}
+
+func check_a_value(value: Compiler.Value, built: HighIntermediaryRepresentation.HighFunction) {
+    var function = function_of(value)
+    fallback function
+    var list_key = function.owner
+    fallback asked_lists.contains(list_key) and not refused.contains(list_key)
+    var is_inside = built.function.owner == list_key
+    if function.name == "_reserve" {
+        fallback not is_inside
+        refused.append(list_key)
+        return
+    }
+    fallback growing.contains(function.key)
+    if is_inside and value.class == HighIntermediaryRepresentation.Values.Call {
+        fallback value.receiver.class != HighIntermediaryRepresentation.Values.ThisRead
+    }
+    fallback not is_given_room(value, built)
+    refused.append(list_key)
+}
+
+func function_of(value: Compiler.Value): Model.FunctionModel? {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return value.function
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Function.Value
+    return value.function
+}
+
+func is_given_room(value: Compiler.Value, built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    crash high
+    if not is_given_asked {
+        given = rooms.fills_given_room(high, built)
+        is_given_asked = true
+    }
+    var index = 0
+    while index < given.count {
+        var filling = given[index]
+        if filling === value {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

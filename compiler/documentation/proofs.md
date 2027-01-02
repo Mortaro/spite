@@ -4774,6 +4774,24 @@ refuses nothing (D1781).
 - **Lives in**: `high_optimization_passes/inner_lists`, `filling.spite` for one constructor and `pass.spite` for the program.
 - **Checked by**: tests/memory/a_list_filled_by_its_constructor_lies_inside_its_object.
 
+### Every list of a class gets its room before it is filled
+
+- **Status**: built (mortaro/spite#2076).
+- **Rule**: every list of one list class gets its room before it is filled when each call anywhere in the program that may
+  grow such a list is a fill for which [a loop sets the room aside](optimizations.md#a-loop-that-fills-sets-its-room-aside-once).
+  A function of the list class may grow it when it reserves room on its own list, or calls such a function on it. So a call
+  of `append`, `insert` or `prepend` counts, and so does one handed on as a function (`items.each(made.append)`); a call the
+  list class makes on its own list is judged at the calls of that function. A reserve of the class's room outside the class
+  ends the proof, since it is a grown list whose appends can't be seen.
+- **Example**: `while index < _made { towers.append(Tower(index)) ... }`, when nothing else appends to a `List<Tower>`.
+- **Falls back**: the limit for a list whose length nobody knows; nothing is refused. One `filter` or one append in a loop
+  that may end early, on any list of the class, is enough.
+- **Buys**: [an item with a part lies whole in a larger size](optimizations.md#an-item-with-a-part-lies-whole-only-while-it-is-small).
+- **Lives in**: `proofs/lists_given_their_room`, which asks `high_optimization_passes/filled_rooms` which fills of a function
+  get their room, without writing it. Only `inline_items` asks, and only for a list class that is too large for the usual
+  limit, so a program without one walks nothing more.
+- **Checked by**: tests/optimizing/an_item_with_a_part_lies_whole_when_its_list_gets_its_room.
+
 ### A function only reads what it is handed
 
 - **Status**: built.
