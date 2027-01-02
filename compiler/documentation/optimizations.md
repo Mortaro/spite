@@ -6626,6 +6626,9 @@ The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `
 | the count known from `if items.count > n` (`read_a_counted_member`) | 64 items | each item known to be there is a fact of its own, looked through at every read |
 | `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
 | `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
+| `_most_instructions` of a sum per key (`keyed_sums/keyed_loop.spite`) | 24 instructions between the read of the key and the add | the pass looks at each loop once and only recognises the small body of a sum per key; a longer one is a loop that does other work too, and reading it would cost more than the walk it saves |
+| `_largest_function` of narrow sums (`narrow_sums/pass.spite`) | 400 blocks | each sum of a chain asks about the blocks before it, so the work grows with the square of the function |
+| `largest_function` of the limits before the loop (`limits_before_the_loop/study.spite`) | 400 blocks | a fact is kept for every register and block, which is memory that grows with both |
 | `largest_cells` of the available copies | 4 000 000 words of 64 copies | the same |
 
 The last three rows, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
