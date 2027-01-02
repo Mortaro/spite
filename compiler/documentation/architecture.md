@@ -733,7 +733,8 @@ session's code are the compiler's own calls, never library functions.
 its own `equals`, written or given (`Equality.need_the_held_equals`, through the same links as any shape). The lowering
 dispatches on the left side's class and answers `false` when the right side's class differs
 (`Conversions.compare_a_held_class`); a number, an enum or a name is unboxed first, an enum and a singleton compare as
-they are.
+they are. Where the shape holds two number classes or more, a number whose class differs jumps to one call of a function the compiler writes once
+for those classes (`NumberWorths`), which reads both sides by their classes and compares what they are worth.
 
 ### The low passes, in order
 
