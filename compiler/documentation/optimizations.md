@@ -7293,7 +7293,7 @@ anything but locals, attributes, singletons, numbers and texts; an answer that i
 ## A function asked often keeps its last answer
 
 A function of the entry class that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), holds a loop or
-calls one that does, and may be asked again with the same input keeps its last answer (D5647, D5644): it is asked inside a loop, or in
+calls one that does, and may be asked again with the same input keeps its last answer (D5647, D5644, D-next): it is asked inside a loop, or in
 two places that don't both pass constants, or twice with the same constants. Its parameters and its answer are
 whole numbers, `Boolean`s or an enum's values, so a kept answer holds no object and no memory. The entry class gets, for each such
 function, a flag `_keptN$fresh`, the answer and the arguments it was given. The function asks first: when the flag is set and each
