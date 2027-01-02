@@ -4534,9 +4534,11 @@ refuses nothing (D1781).
 - **Status**: built (mortaro/spite#93, mortaro/spite#178).
 - **Rule**: a row written for one call (`matcher.worth({left: lefts[at], right: rights[at]}, depth)`) doesn't count the items and
   attributes it is filled with, when the function it is handed to only reads the row and nothing up to the end of that call can
-  write the places they came from. Each item is held by its list for the whole call.
+  write the places they came from. Each item is held by its list for the whole call. A row kept in a name may be read after the call,
+  one attribute at a time (`total = total + row.left.size`), when nothing up to the end of its block can write those places.
 - **How**: the proof looks for an object literal that the function names once more after filling it, as an argument of a function that only
-  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands. The lowering stores such an item in the row
+  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands, or, when the
+  statements after the call still read attributes of the row and nothing else of it, how far the end of the block is. The lowering stores such an item in the row
   without a count, and empties the slot right before the row is let go, so the row lets go of nothing there.
 - **Buys**: no count per item and call. The row itself [lives in the frame](#objects-that-never-leave-their-function-live-in-the-frame).
 - **Falls back**: the row counts what it holds. That is a row that is kept, answered, written to, waited with or handed on through a function
@@ -4544,6 +4546,7 @@ refuses nothing (D1781).
 - **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
   `lent_rows.spite`.
 - **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
+  tests/optimizing/a_row_read_after_its_call_counts_neither (read after the call; counted when its list is written after it),
   tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
   tests/optimizing/items_another_thread_may_take_are_counted.
 
