@@ -44,6 +44,13 @@ it hands it to `Desugaring.desugar`, and builds the plain form that comes back.
 [The typed desugar](high_representation.md#the-typed-desugar) shows each written form beside its plain one. A generic function is built once for each
 type, and each time gets a plain form of its own.
 
+A copy for a type is desugaring too ([D5836](../../decisions/DECISIONS.md)): plain Spite with the types filled in, so that no later step asks
+whether it is in a copy. It is not a class yet. `high_intermediary_representation/building/typed_copies.spite` and the walks make the copies,
+and the builder then answers questions differently inside one: `typed_copy`, `walk_copy_or_empty` and `bound_parameter` are asked on
+more than a hundred lines of `building/`. A class for it would be handed the function and the types, and answer the copy in `made`, as
+the classes for `Json` already answer a function for a type. [The words that were counted](#the-words-that-were-counted) keep what
+is asked about copies after building from growing.
+
 ### The order
 
 A class writes only plain Spite, or forms that a class after it takes. So it always ends. A `fallback` with several parts becomes
@@ -115,7 +122,7 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 
 | Form | Its plain form | Where | After building |
 |---|---|---|---|
-| `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 3 / 5 |
+| `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 0 / 0 |
 | `[a, b]`, `{"k": a}` | `List<T>()` and an `append` for each item | `literals.spite`, `gathered_list` | 0 / 0 |
 | `sort_by_name()` and other names with a member in them | a function that takes the member, or one written out for it | `templates.spite`, `walked_lists.spite` | 5 / 5 |
 | a call with a wrapper around it | a function that calls the wrapper | `wrappers.spite`, `wrappings.spite` | 1 / 2, a proof that reads the wrapper's body too |
@@ -125,6 +132,8 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 | a list's or buffer's room growing before a write | a function of `List`, `Buffer` and `String` that doubles the room, in the library | `room_forms.spite` | 10 / 16, all by the name of the function |
 
 What a class for them must keep is the words of the errors: `switch` is judged for a missing case by the code that was written.
+Each `if` that a `switch` builds keeps the case and the line it came from, and only for one error: the builder names the case when a
+path of it ends without a `return`. After building, an `if` of a `switch` is an `if` like any other.
 
 ## Forms that plain Spite can't say
 
@@ -169,7 +178,7 @@ can only go down, and whoever takes a question away lowers its number here.
 | `fallback` | `asserts_failed`, `is_a_decided_fallback`, `tests_one_part`, `leaves_unless` | 17 / 20 |
 | `crash` | `crashes_unless` | 10 / 17 |
 | list forms | `sum_by`, `map_by` | 4 / 5 |
-| `switch` | `case_written`, `switch_line` | 3 / 5 |
+| `switch` | `case_written`, `switch_line` | 0 / 0 |
 | index reads | `index_path`, `index_hint` | 0 / 0 |
 | operators | `WrittenOperation` | 3 / 3 |
 | wrappers | `\.wrapping\b` | 1 / 2 |
@@ -183,6 +192,7 @@ can only go down, and whoever takes a question away lowers its number here.
 | singletons | `is_singleton` | 50 / 70 |
 | rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` | 20 / 30 |
 | who wrote a function | `is_written_by_the_compiler` | 14 / 17 |
+| a copy for a type | `typed_copy`, `is_a_walk_copy`, `is_a_member_template` | 10 / 13 |
 | C calls, kept values | `ForeignCall`, `Values.Conversion\b` | 141 / 416 |
 
 ## Where to look
