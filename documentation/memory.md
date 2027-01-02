@@ -1145,7 +1145,8 @@ func _write_value(index: Integer, value: $element_type)
 
 ### The dictionary
 
-A dictionary is a list of keys and a list of values, both in the order in which the keys were first set. A table beside them finds the place of a key. It
+A dictionary is a list of keys and a list of values, both in the order in which the keys were first set. While it holds at most eight keys, a key is
+found by comparing it with each of them. From the ninth on, a table beside the lists finds the place of a key. It
 has at least two slots for each entry, and each slot holds the place of an entry and a part of the key's hash.
 
 A lookup starts at the slot that the hash points to and goes on to the first empty one. It reads a key only when that part of the hash matches. When the

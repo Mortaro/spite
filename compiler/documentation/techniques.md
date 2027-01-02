@@ -43,6 +43,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | What the program does | Technique | Measured |
 |---|---|---|
 | a list whose smallest item is taken again and again | [A list used as a priority queue is kept as a heap](optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap) | 648 ms to 71 ms |
+| a dictionary that holds at most eight keys | [A small dictionary compares its keys in order](optimizations.md#a-small-dictionary-compares-its-keys-in-order) | a lookup among one text 14.2 ns to 8.3 ns, among eight 17.5 ns to 14.7 ns, among eight numbers 7.4 ns to 5.8 ns; with 64 number keys one test more, 6.3 ns to 7.2 ns |
 
 ## Loops and arithmetic
 

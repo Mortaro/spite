@@ -48,3 +48,22 @@ func test_a_count_says_what_ran() {
     var entered_in_twelve = program.amount_of("Steps.doubled", blocks, after_twelve)
     crash entered_in_six > 0 and entered_in_twelve == entered_in_six * 2
 }
+
+# ../../compiler/documentation/optimizations.md#a-small-dictionary-compares-its-keys-in-order
+func test_a_small_dictionary_makes_no_table() {
+    var program = CountedProgram("small_dictionaries")
+    var executable = program.built()
+    var after_six = program.count(executable, 6)
+    var after_twelve = program.count(executable, 12)
+    var blocks = 0
+    crash program.amount_of("Dictionary_of_Integer_and_Integer._grow", blocks, after_twelve) == 0
+    crash program.amount_of("Dictionary_of_String_and_Integer._grow", blocks, after_twelve) == 0
+    var allocations = 3
+    var all_of_six = program.total_of(after_six)
+    var all_of_twelve = program.total_of(after_twelve)
+    var made_by_six = all_of_six.amount_at(allocations)
+    var made_by_twelve = all_of_twelve.amount_at(allocations)
+    var dictionaries_between = 6
+    var made_for_each = 5
+    crash made_by_twelve - made_by_six == dictionaries_between * made_for_each
+}

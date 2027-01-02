@@ -9321,11 +9321,52 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
 }
 ```
 
-When it applies: every dictionary. When it does not: the work around it; a read written twice
+When it applies: every dictionary with more than eight keys ([a small dictionary compares its keys in
+order](#a-small-dictionary-compares-its-keys-in-order)). When it does not: the work around it; a read written twice
 (`if counts[word] { total = total + counts[word] }`) still looks the key up twice. What a moron can observe: the
-time, one more allocation for a dictionary's table once it holds a key, and `remove_at`, which takes time in
+time, one more allocation for a dictionary's table once it holds its ninth key, and `remove_at`, which takes time in
 proportion to the table, as the documentation says. `keys()`, `values()` and `console.debug` answer in insertion order
 as before.
+
+## A small dictionary compares its keys in order
+
+A `Dictionary` of at most eight keys has no table of slots: `get_at`, `set_at`, `contains` and `remove_at` walk its
+list of keys from the first and compare each with the key asked. Numbers, `Boolean`s, enum values and objects are
+compared two in each round of the walk, by their bits as the table compares them; a `Float` or a `Double` as the
+table does, so `0.0` and `-0.0` are one key and every not-a-number is one key. A text is compared by its length and
+its last byte first, and only a text that matches both is compared byte by byte, eight at a time. Nothing is hashed.
+When the ninth key is set, the table is made at once, big enough for every key, and each key already held is hashed
+once into it; from then on the dictionary works as [above](#a-dictionary-hashes-a-key-once-cheaply), until `clear()`
+makes it small again. A key taken out of a small dictionary only leaves the two lists.
+
+```gdscript piece
+func colour_of(kind: String): Integer {
+    var colours = Dictionary<String, Integer>()
+    colours["leaf"] = 2
+    colours["stone"] = 7
+    colours["water"] = 4
+    var colour = colours[kind]
+    fallback colour
+    return colour
+}
+```
+
+`colours` never makes a table: the read compares `kind` with three texts, and with only the one of its length and
+last byte byte by byte.
+
+Why eight: measured on 2027-01-02 on Linux with a release build, a key asked of a dictionary of 1, 2, 4, 8 and 16
+keys, for `Integer`, `String` (texts of one length, the worst case for the walk), `Double` and object keys. The walk was
+faster up to eight keys for every kind and slower for most kinds at twelve and sixteen. In the compiler
+compiling the workbench, 28 % of the ten million lookups asked a dictionary of at most eight keys, and 11 % an empty one.
+What a table costs a bigger dictionary now is one test of `_slot_count` more for each lookup.
+
+The forms a dictionary is read in elsewhere keep their meaning, because the rule is only "no slots means no table":
+[a dictionary written out and only read](#a-read-of-a-constant-table-by-a-constant-key-is-its-entry) is still written
+into the data with its table, and is asked through it; [a dictionary used as a priority
+queue](#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap) grows its table with its first key, as before, since
+`_grow` of a dictionary without a table places every key it holds; a copy, a band's chunks and `console.debug` read
+the two lists. What a moron can observe: the time, and one allocation less for each dictionary that never holds more
+than eight keys (`tests/counting/counted_tests.spite`, `test_a_small_dictionary_makes_no_table`).
 
 ## A dictionary keyed by numbers hashes the numbers
 
