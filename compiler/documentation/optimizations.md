@@ -1834,7 +1834,30 @@ block when more than 16 links wait, and a call per link that is not a list's ite
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+### A tree that keeps its children in a list keeps its pending list
+
+A class holding a `List` of its own kind could be freed as a [turned tree](#a-tree-nobody-sees-freed-is-turned-into-a-chain) too, with the parent
+kept in the count word of the child it goes into and the list's own length as the place to go on. That was built (#630) and taken out again,
+because it is faster only for some trees. Freeing them in a release program, first on fresh memory and then in the seventh round, once the
+memory of the rounds before is handed out again:
+
+| The tree | Pending list, first round | Turned, first round | Pending list, seventh round | Turned, seventh round |
+| --- | --- | --- | --- | --- |
+| 1,000,000 deep, a leaf beside each level | 68 to 75 ms | 55 to 59 ms | 199 to 206 ms | 300 to 367 ms |
+| full, 4 children to a node, 349,525 nodes | 12 to 14 ms | 14 to 16 ms | 34 to 35 ms | 34 to 49 ms |
+| one node with 1,000,000 children | 22 to 38 ms | 11 to 13 ms | 60 to 81 ms | 36 to 38 ms |
+| 100 children to a node, 1,010,101 nodes | 20 to 34 ms | 11 to 12 ms | 58 to 83 ms | 44 to 47 ms |
+
+Cachegrind counts one round of all four: 1,198 million instructions with the pending list and 748 million turned, 254 and 138 million reads, but
+6.3 and 7.2 million reads that miss the first cache. So the turned walk does less and waits more. Each of its steps loads the object, its list,
+the list's storage and the last item, and every load needs the one before it, so misses can't overlap. A deep tree with two children to a node
+pays that twice for each node: down into the leaf, back up through the count word, and down into the next. The pending list reads each next
+object from its own block, which stays in the cache. A node with many children is the other way round: the pending list then grows onto the heap
+and writes and reads every link once more, where the turned walk only counts down the list it already has.
+
+Which kind of tree a program builds is only known while it runs. What is left to try: a child that has no children of its own is freed where it
+lies, without going into it, so a leaf costs no way back up; and a list that holds more than the 16 links the frame has room for is turned,
+where a short one waits on the list.
 
 ### A tree nobody sees freed is turned into a chain
 
