@@ -1,10 +1,7 @@
-uses ports = FreePort()
-
 var done = false
 var told = List<String>()
-
+var port = 0
 var _http = Http.Client()
-var _port = ports.take_for("first")
 var _limit = Duration(500, 'milliseconds')
 
 func visit() {
@@ -29,7 +26,7 @@ func visit() {
     var last = Http.Request()
     last.path = "/last"
     var here: IpAddress = "127.0.0.1"
-    var ending = _http.send(here, _port, last)
+    var ending = _http.send(here, port, last)
     if ending == null {
         told.append("the last: refused")
     }
@@ -40,7 +37,7 @@ func ask(path: String) {
     var request = Http.Request()
     request.path = "/{path}"
     var here: IpAddress = "127.0.0.1"
-    var response = _http.send(here, _port, request)
+    var response = _http.send(here, port, request)
     if response == null {
         told.append("{path}: refused")
         return
