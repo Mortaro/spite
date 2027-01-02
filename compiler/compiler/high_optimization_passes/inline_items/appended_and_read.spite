@@ -4,6 +4,7 @@ var library_members = Symbols.LibraryMembers()
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var by_place: ReadByPlace? = null
 var moved_along = false
+var followed = List<String>()
 var statements: List<Compiler.Statement>
 var appending: HighIntermediaryRepresentation.Statements.Evaluate
 var call: HighIntermediaryRepresentation.Values.Call
@@ -103,6 +104,10 @@ func watches_the_lists_given(
     reassigned: List<String>,
     given: GivenToLists,
 ): Boolean {
+    if followed.contains(holder) {
+        return true
+    }
+    followed.append(holder)
     var lists = given.lists_given(holder)
     var index = 0
     while index < lists.count {

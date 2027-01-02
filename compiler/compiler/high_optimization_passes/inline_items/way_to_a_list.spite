@@ -3,6 +3,7 @@
 var library_members = Symbols.LibraryMembers()
 var language_names = Model.LanguageNames()
 var watched = List<String>()
+var followed = List<String>()
 var reassigned: List<String>
 var given: GivenToLists
 var layout: HighIntermediaryRepresentation.Layout
@@ -31,6 +32,10 @@ func follows(place: Compiler.Value?): Boolean {
     }
     if place.class == HighIntermediaryRepresentation.Values.LocalRead {
         fallback not reassigned.contains(place.name)
+        if followed.contains(place.name) {
+            return true
+        }
+        followed.append(place.name)
         return given.lists_given(place.name).all(follows_its_list)
     }
     if place.class == HighIntermediaryRepresentation.Values.Conversion {

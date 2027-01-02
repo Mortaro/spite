@@ -5613,7 +5613,13 @@ every list the function appends it to (`inline_items/given_to_lists.spite`, and 
 or anything that may change which list it is, counts as a change of the way to `row`. An attribute of an object that moved
 (`holder.spots`) is followed the same way.
 
-Checked by: tests/optimizing/what_moved_into_a_list_outlives_it.
+Objects may hold each other (`first.friends.append(second)` and `second.friends.append(first)`), two blocks may use the same names the other way
+round, and one object may move into many lists. So a walk follows each name once. A name met again is answered with yes, which is
+safe: the first meeting already put every class and attribute on its way among the watched ones, and a way that can't be followed ends the
+whole walk with no, wherever it was met. What is watched is compared with the statements only after the walk. The work so grows with the
+names and their appends, where thirty objects that each moved into two lists would have taken a billion steps.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it and tests/optimizing/objects_moved_in_a_circle_are_followed_once.
 
 ### A name for an item in its slot is never counted
 

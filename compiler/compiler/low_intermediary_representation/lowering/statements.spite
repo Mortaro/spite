@@ -1,4 +1,5 @@
 var state = FunctionLoweringState()
+var followed = List<String>()
 
 func Statements(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -562,6 +563,11 @@ func names_a_constant_table(given: Compiler.Value?): Boolean {
 }
 
 func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean {
+    followed = List<String>()
+    return gather_from(given, watched)
+}
+
+func gather_from(given: Compiler.Value?, watched: List<String>): Boolean {
     var lowering = FunctionLowering(state)
     crash given
     if lowering.is_a_singleton_type(given.value_type) {
@@ -596,6 +602,10 @@ func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean 
 # ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
 func gather_through_a_local(read: HighIntermediaryRepresentation.Values.LocalRead, watched: List<String>): Boolean {
     fallback not state.reassigned_names.contains(read.name)
+    if followed.contains(read.name) {
+        return true
+    }
+    followed.append(read.name)
     var holding = state.lists_holding[read.name]
     if holding == null {
         return true
@@ -604,7 +614,7 @@ func gather_through_a_local(read: HighIntermediaryRepresentation.Values.LocalRea
     while index < holding.count {
         var list = holding[index]
         watched.append("[]{list.value_type.name}")
-        fallback gather_the_sources(list, watched)
+        fallback gather_from(list, watched)
         index = index + 1
     }
     return true
@@ -615,7 +625,7 @@ func gather_through_a_conversion(
     watched: List<String>,
 ): Boolean {
     fallback conversion.kind != 'join' and conversion.kind != 'into_handle'
-    return gather_the_sources(conversion.converted, watched)
+    return gather_from(conversion.converted, watched)
 }
 
 func gather_through_an_attribute(
@@ -624,7 +634,7 @@ func gather_through_an_attribute(
 ): Boolean {
     fallback not state.layout.is_back(read.attribute)
     watched.append(read.attribute.key)
-    return gather_the_sources(read.object, watched)
+    return gather_from(read.object, watched)
 }
 
 func gather_through_a_slot(call: HighIntermediaryRepresentation.Values.Call, watched: List<String>): Boolean {
@@ -638,7 +648,7 @@ func gather_through_a_slot(call: HighIntermediaryRepresentation.Values.Call, wat
     if state.layout.inline_stride_of(list_key) > 0 or state.layout.columnar.contains(list_key) {
         watched.append("[+]{list_key}")
     }
-    return gather_the_sources(call.receiver, watched)
+    return gather_from(call.receiver, watched)
 }
 
 func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
