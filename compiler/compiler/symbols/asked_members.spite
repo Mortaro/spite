@@ -5,8 +5,6 @@ func AskedMembers(starting_symbols: SymbolTable) {
     symbols = starting_symbols
 }
 
-# Does a `type` that the program declares have a member that this function answers: a function of the same name that takes
-# as many parameters, or a getter whose name without `get_` is a member that is not a function?
 # ../../../documentation/style.md#a-function-does-not-only-answer-a-member
 func is_asked(name: String, parameter_count: Integer): Boolean {
     var namespaces = symbols.map.classes_by_namespace.values()
@@ -51,7 +49,11 @@ func declares_one_asking(class_file: Mapping.ClassFile, name: String, parameter_
     return false
 }
 
-func has_one_asking(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration, name: String, parameter_count: Integer): Boolean {
+func has_one_asking(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration,
+    name: String,
+    parameter_count: Integer,
+): Boolean {
     var index = 0
     while index < declaration.members.count {
         var member = declaration.members[index]
@@ -75,11 +77,9 @@ func asks_for(member: AbstractSyntaxTree.Shapes.Types.TypeMember, name: String, 
     return asked == member.name
 }
 
-# How many parameters the function that the member asks for takes, or -1 when the member is not a function.
 func function_parameters_of(member: AbstractSyntaxTree.Shapes.Types.TypeMember): Integer {
-    var result = member.result
-    if result and result.path.count == 1 and result.path.first == "Function" {
-        return result.arguments.count - 1
+    if member.result and member.result.path.count == 1 and member.result.path.first == "Function" {
+        return member.result.arguments.count - 1
     }
     return -1
 }
