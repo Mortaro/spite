@@ -366,8 +366,8 @@ into `<program>.compile_server`. Everything it does is written to `<program>.com
 It answers a save itself (`QuickReload`) when
 
 - it holds exactly the build that the program runs,
-- the changed files declare the same things as before: the same classes, enums and function signatures. Changed defaults, new private attributes and
-  [new private functions](#a-new-private-function-is-swapped-in) are fine,
+- the changed files declare the same things as before: the same classes, enums and function signatures. Changed defaults, new private attributes,
+  [removed attributes](#a-removed-attribute-is-dropped) and [new private functions](#a-new-private-function-is-swapped-in) are fine,
 - and what the whole program rests on stays the same: which functions wait, which singletons are locked, what a function may write.
 
 It then builds the functions of the changed files again, lowers those that came out different, and writes them as a library. Everything else gets the answer
@@ -801,6 +801,14 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program reflects the class, whose `functions` would list one less,
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
+
+### A removed attribute is dropped
+
+An attribute that a save removes leaves the kept class (`QuickReload.drop_the_removed_attributes`). Its place in the running objects becomes a hole that a later new
+attribute may take ([a reload moves objects](#a-reload-moves-objects-to-new-attributes)), and the server lays the class out again, as for a new attribute. Code that
+still names the attribute doesn't compile, so the save goes `full` and is refused there. It also goes `full` if
+[an old body that may still be called reads it](#an-old-body-never-reads-an-attribute-that-is-gone) (`GoneAttributes.first_read`): the full compile refuses it with the
+name of the function and the attribute. `tests/reloading/hot_reload_a_removed_attribute_stays_quick`.
 
 ### A save that links objects otherwise studies the links again
 

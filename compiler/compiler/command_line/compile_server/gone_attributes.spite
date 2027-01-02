@@ -1,0 +1,44 @@
+# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
+
+var names = List<String>()
+var rules = Validators.CommandLine.HotReload.Validator()
+
+# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func first_read(
+    high: HighIntermediaryRepresentation.HighProgram,
+    host: Model.ReloadHost,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+): String {
+    fallback not names.is_empty
+    var keys = host.old_bodies.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var read = host.attributes_read_by_an_old_body(key, names)
+        if not read.is_empty {
+            return "the old body of {key} may still run and reads {read}, which the save removes"
+        }
+        index = index + 1
+    }
+    var renewed = Dictionary<String, Boolean>()
+    index = 0
+    while index < rebuilt.count {
+        var function = rebuilt[index].function
+        var is_known = host.digests.contains(function.key) and rules.is_written_by_the_program(high.model, function)
+        if is_known and host.is_called_otherwise(function.key, function.call_form) {
+            renewed[function.key] = true
+        }
+        index = index + 1
+    }
+    var renewed_keys = renewed.keys()
+    index = 0
+    while index < renewed_keys.count {
+        var key = renewed_keys[index]
+        var read = host.attributes_read_by(key, names)
+        if not read.is_empty and host.is_called_as_it_was(key, renewed) {
+            return "the old body of {key} may still run and reads {read}, which the save removes"
+        }
+        index = index + 1
+    }
+    return ""
+}

@@ -68,14 +68,14 @@ func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, privat
     var index = 0
     while index < kept_lines.count {
         var kept_line = kept_lines[index]
-        fallback now_lines.contains(kept_line) or only_takes_back(kept_line)
+        fallback now_lines.contains(kept_line) or only_takes_back(kept_line) or drops_an_attribute(kept_line, now_lines)
         index = index + 1
     }
     index = 0
     while index < now_lines.count {
         var now_line = now_lines[index]
         var is_private = now_line.starts_with("var _") or now_line.starts_with(private_functions)
-        fallback kept_lines.contains(now_line) or is_private
+        fallback kept_lines.contains(now_line) or is_private or retypes_an_attribute(now_line, kept_lines)
         index = index + 1
     }
     return true
@@ -131,6 +131,55 @@ func removed_functions(kept_skeleton: String, now_skeleton: String): List<String
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
+# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
+func drops_an_attribute(kept_line: String, now_lines: List<String>): Boolean {
+    fallback kept_line.starts_with("var ")
+    return not declares_the_same_name(kept_line, now_lines)
+}
+
+# ../../../documentation/hot_reload.md#an-attribute-of-another-type-is-laid-out-again
+func retypes_an_attribute(now_line: String, kept_lines: List<String>): Boolean {
+    fallback now_line.starts_with("var ")
+    return declares_the_same_name(now_line, kept_lines)
+}
+
+func declares_the_same_name(line: String, lines: List<String>): Boolean {
+    var named = line.split(":")
+    var declared = "{named[0]}:"
+    var index = 0
+    while index < lines.count {
+        var other = lines[index]
+        if other.starts_with(declared) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func first_differing_line(kept_skeleton: String, now_skeleton: String): String {
+    var kept_lines = kept_skeleton.split("\n")
+    var now_lines = now_skeleton.split("\n")
+    var index = 0
+    while index < kept_lines.count {
+        var kept_line = kept_lines[index]
+        if not now_lines.contains(kept_line) {
+            return "gone: {kept_line}"
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < now_lines.count {
+        var now_line = now_lines[index]
+        if not kept_lines.contains(now_line) {
+            return "new: {now_line}"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
 func only_takes_back(kept_line: String): Boolean {
     return kept_line.starts_with("var _taken_") or kept_line.starts_with("var _taking:")
 }
