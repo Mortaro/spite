@@ -1,0 +1,66 @@
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+
+uses console = Console()
+uses program = Program()
+
+var drops = List<Drop>()
+
+var _made = 1000
+var _rounds = 4
+var _sizes = 5
+
+func DecimalsOfAListSitInOneArrayEach() {
+    var index = 0
+    while index < _made {
+        var drop = Drop(0.25 * index, 0.125 + index % 8, index % _sizes)
+        drops.append(drop)
+        index = index + 1
+    }
+    var round = 0
+    while round < _rounds {
+        fall()
+        round = round + 1
+    }
+    var down = lowest
+    var sizes = all_sizes
+    console.print("drops", down, sizes, drops.count)
+    var apart = reads_apart()
+    console.print("read from one array each:", apart)
+}
+
+func fall() {
+    var index = 0
+    while index < drops.count {
+        var drop = drops[index]
+        drop.down = drop.down + drop.fall
+        index = index + 1
+    }
+}
+
+func get_lowest(): Float {
+    return drops.sum_down()
+}
+
+func get_all_sizes(): Long {
+    var total: Long = 0
+    var index = 0
+    while index < drops.count {
+        total = total + drops[index].size
+        index = index + 1
+    }
+    return total
+}
+
+func reads_apart(): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var downs = text.contains("+ 0, signed false, in DecimalsOfAListSitInOneArrayEach.Drop.down |")
+    var falls = text.contains("+ 0, signed false, in DecimalsOfAListSitInOneArrayEach.Drop.fall |")
+    var sizes = text.contains("+ 0, signed true, in DecimalsOfAListSitInOneArrayEach.Drop.size |")
+    return downs and falls and sizes
+}

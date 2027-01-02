@@ -636,16 +636,8 @@ func passed_form(
 # ../../../../documentation/collections.md#passing-a-function-for-each-element
 func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Compiler.Expression?): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    var listed = receiver
-    var listing = owner
     var is_a_dictionary = owner.key.starts_with("Dictionary_of_")
-    if is_a_dictionary {
-        var held = owner.attribute_named(library_members.dictionary_held_values)
-        crash held
-        listed = HighIntermediaryRepresentation.Values.AttributeRead(receiver, held)
-        listing = context.class_of(held.attribute_type)
-    }
-    fallback listing.bound_types["$element_type"]
+    fallback is_a_dictionary or owner.bound_types["$element_type"]
     var measure = values.value_of(written, null)
     fallback measure.value_type.kind == 'function'
     var summed = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
@@ -656,15 +648,8 @@ func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Com
     }
     var measure_signature = measure.value_type.signature_or_empty()
     crash measure_signature.answer
-    var met = Desugaring.MetForm('list_form', context, values)
-    met.owner = listing
-    met.name = library_members.list_sum_by
-    met.held = measure_signature.answer
-    desugaring.desugar(met)
-    crash met.made
-    var arguments = List<Compiler.Value>()
-    arguments.append(measure)
-    return HighIntermediaryRepresentation.Values.Call(met.made, listed, arguments, "", "")
+    var forms = PassedForms(context, values)
+    return forms.written_call(receiver, owner, library_members.list_sum_by, measure_signature.answer, measure)
 }
 
 func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value {
