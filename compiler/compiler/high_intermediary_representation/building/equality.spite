@@ -473,7 +473,9 @@ func held_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
     var language_names = Model.LanguageNames()
     var left_present = left.value_type.present()
     var fitting = Fitting(context, values)
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
+    var left_first = in_front.held_beside(left, right)
+    var held_left = in_front.held_once(left_first)
     var compared = right
     var right_present = right.value_type.present()
     if not is_open(right_present) {
@@ -487,8 +489,7 @@ func held_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
     var member = shape.member_named(language_names.equals_name)
     crash member
     var compared_type = Model.Type('shape', shape.key)
-    var held_left = operators.held_once(left)
-    var held_right = operators.held_once(compared)
+    var held_right = in_front.held_once(compared)
     var present_left = present_of(held_left)
     var present_right = present_of(held_right)
     var shaped_left = fitting.fitted(present_left, compared_type)

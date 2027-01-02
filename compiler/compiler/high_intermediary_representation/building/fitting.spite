@@ -129,12 +129,6 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
         var narrowing = NarrowedClasses(context, values)
         narrowing.judge_what_is_handed_on(given, wanted)
     }
-    if is_zeroed_on_its_own_line(given, wanted) {
-        note_a_key_that_is_never_there(value)
-        var present = given.present()
-        var zeroed = HighIntermediaryRepresentation.Values.Conversion(present, 'zero_when_null', value, "")
-        return fitted(zeroed, wanted)
-    }
     var copied = same_member_copy(value, wanted)
     if copied {
         return copied
@@ -166,6 +160,11 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
             fitted_present.answers_null_when_it_does_not_fit = may_not_fit
         }
         return HighIntermediaryRepresentation.Values.Conversion(wanted, 'nullable', fitted_present, "")
+    }
+    if casts_a_number and is_a_number_that_may_be_null_or_not_fit(given, wanted) {
+        values.note_a_maybe_null('narrower', value, "", wanted)
+        var known = values.as_present(value)
+        return fitted(known, wanted)
     }
     var null_fits = wanted.is_nullable or not given.is_nullable
     var given_present = given.present()
@@ -1612,17 +1611,12 @@ func union_model_of(union_type: Model.Type): Model.UnionModel {
     return made
 }
 
-# ../../../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
-func is_zeroed_on_its_own_line(given: Model.Type, wanted: Model.Type): Boolean {
-    fallback is_on_its_own_line and given.is_nullable and not wanted.is_nullable
+# ../../../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null
+func is_a_number_that_may_be_null_or_not_fit(given: Model.Type, wanted: Model.Type): Boolean {
+    fallback given.is_nullable and not wanted.is_nullable
     var given_present = given.present()
-    return context.is_a_number(given_present) and context.is_a_number(wanted)
-}
-
-# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
-func note_a_key_that_is_never_there(value: Compiler.Value) {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and not value.missing_key.is_empty
-    values.note_a_maybe_null('value', value, "", value.value_type)
+    fallback context.is_a_number(given_present) and context.is_a_number(wanted)
+    return not is_wider(wanted, given)
 }
 
 func widened_into(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
@@ -1694,10 +1688,10 @@ func note_a_written_fraction(value: Compiler.Value, wanted: Model.Type) {
 
 # ../../../../documentation/values_and_types.md#enums
 func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var literals = Literals(context, values)
     var wanted = found.nullable()
-    var held = operators.held_operand(receiver)
+    var held = in_front.held_operand(receiver)
     var nothing = HighIntermediaryRepresentation.Values.NullConstant(wanted)
     values.temporary_count = values.temporary_count + 1
     var local_name = context.scope.declare("numbered_{values.temporary_count}", wanted)
@@ -1737,7 +1731,7 @@ func shares_a_name(given: Model.Type, wanted: Model.Type): Boolean {
 
 # ../../../../documentation/values_and_types.md#an-enum-value-becomes-the-value-of-another-enum-by-its-name
 func enum_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var literals = Literals(context, values)
     var given = values.enum_model_of(receiver.value_type)
     var taken = values.enum_model_of(found)
@@ -1749,7 +1743,7 @@ func enum_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compil
         crash first_name
         first = literals.enum_value(first_name, wanted)
     }
-    var held = operators.held_operand(receiver)
+    var held = in_front.held_operand(receiver)
     values.temporary_count = values.temporary_count + 1
     var local_name = context.scope.declare("named_{values.temporary_count}", wanted)
     var declared = HighIntermediaryRepresentation.Statements.Declare(local_name, wanted, first, context.line, "")

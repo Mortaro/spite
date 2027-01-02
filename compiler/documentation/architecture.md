@@ -1156,6 +1156,20 @@ program could write itself by what the member does, and a name stays only where 
 - **[A chain of loops over lists](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)** names the three members a
   step's loop is made of: the count, the item read and the append. Each step is known by its loop, not its name.
 
+### The slots the lowering writes are known by their declaration
+
+Some attributes of the library are written by the lowering as well as by Spite code: the storage and length of a
+`String` or a `List`, a `Buffer`'s `filled_bytes`, a `DynamicLibrary`'s `handle`, a `ForeignCallback`'s parts. A
+stage that must not take such an attribute for one nothing writes, or must not move it, asks the attribute
+(`is_a_slot_of_the_lowering`), never its name (D5833). Name resolution sets the mark once, where it reads the
+declaration (`NameResolution.LoweringSlots`): the class has to be the library's, and the attribute one the lowering
+fills in that class. A program that reopens `List` and gives `_length` its default again still declares that slot. An
+attribute of a program's own class named `_length` or `handle` is an attribute like all others, and so is a `handle`
+that a program adds to `String`. A generic copy (`List<Integer>`), a build from the cache and a reload get the mark the
+same way, since each reads the declaration again. The test `compiler_stages_know_the_slots_by_their_declaration` lists the
+places after name resolution that still compare a name with such a slot, or keep a list of their names, and don't ask the
+mark: the list only gets shorter.
+
 ### A getter with a wrapper is called
 
 A getter that only answers its attribute is read in place, so whether it has a wrapper is decided before any reader is
@@ -3066,6 +3080,25 @@ answer, in an `if` that runs only when the left side did not decide. A `while` w
 answer the same way: a `Boolean` local starts true, and each round of the loop does the work, sets the local to the
 condition and runs the body in an `if` on it. The work is written once, so its temporaries live and die within a round
 and a fact a proof records on a value holds for every round that value is reached by.
+
+### The left side runs first
+
+What a value needs before it is written in front of the whole statement, so a call left inside the expression runs after
+it: `told("one") == asked("two")` asked `two` first when `asked` may answer null (mortaro/spite#2155). The builder holds
+the side on the left in a local in front of that work, whatever the operator is. It is decided in one place
+(`building/locals_in_front.spite`), which asks `building/what_runs.spite` what each value does:
+
+- **Work written while the right side is built or fitted** (`held_before_the_work`): an `and` with work of its own, a
+  comparison or a sum inside it, a number that becomes an enum. The side on the left is held when it calls something, or
+  when it reads an attribute or an item and the work calls something that may write it.
+- **A comparison where a side may be null** (`held_beside`, `held_when_it_runs`): the answer is an `and` of what is there
+  and what is equal, so a call in it would be skipped beside a null. Each side that calls something is held, the left
+  one first.
+
+A number or a text written in the code, a local, `this`, and an attribute beside a side that calls nothing stay where they
+are, so an ordinary comparison gets no local. The holes of a text and the value a function is called on ask the same
+place: an earlier hole is held when a later one has work, and `stepped().shown(number)` holds the answer of `stepped()`
+when `number` has to become an enum first.
 
 ### A fold keeps the calls it was asked of
 

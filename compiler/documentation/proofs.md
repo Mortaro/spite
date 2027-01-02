@@ -257,6 +257,23 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/conditions/an_else_after_an_and_proves_nothing, tests/missing_values/a_write_in_an_else_undoes_what_it_starts_with,
   tests/paths/path_narrow_else.
 
+### An `else` knows the one class that is left
+
+- **Status**: built (mortaro/spite#2116, D5819).
+- **Rule**: a denied class test of a union, `path.class == T` or `path.class.satisfies_type(T)`, narrows the path to the one
+  member that is left, when exactly one is. It is read where every other denied fact is, so it holds in an `else`, after an
+  `if` that leaves and after a `while`. The members ruled out are those of the denied test, of the earlier sides of an `or`
+  and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
+  narrowed. A link whose condition runs a call ends what the chain rules out, and a side that runs one ends what the sides
+  of its `or` rule out. Where an earlier test was needed, the proof stands from that test on, so a call that no name shows
+  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does.
+- **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
+- **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),
+  called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
+  `built_up_to_its_else_if`).
+- **Checked by**: tests/conditions/an_else_knows_the_one_class_left.
+
 ### What follows a `while` starts with the opposite of its condition
 
 - **Status**: built (mortaro/spite#1267).
@@ -1968,8 +1985,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ... of `String`, `Buffer`, `List`, `DynamicLibrary` and
-  `ForeignCallback`) and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute
-  of the same name in any other class is an attribute like all others.
+  `ForeignCallback`, [known by their declaration](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration))
+  and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute of the same name
+  in any other class is an attribute like all others.
   A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
@@ -2174,8 +2192,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **A `crash` it makes useless** is removed only when the value can't count as false and the dictionary stays kept to
   itself in the whole block. Otherwise the `crash` is kept and proves the key on its own.
 - **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
-  value is used, naming the first eight keys. A number that would only [become 0 on its own
-  line](../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line) is refused too: it would always be 0.
+  value is used, naming the first eight keys.
 - **Cost**: one walk of the statements after each such declaration, only in the program's own files.
 - **Lives in**: `high_intermediary_representation/building/remembered_keys.spite` and `kept_dictionary.spite`.
 - **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,

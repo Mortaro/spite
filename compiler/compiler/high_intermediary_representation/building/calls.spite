@@ -902,6 +902,8 @@ func call_through_a_value(
     var arguments = List<Compiler.Value>()
     var passing_arguments = Arguments(context, values)
     var plain = passing_arguments.plain_arguments(call.arguments, signature.is_variadic, signature.parameters.count)
+    var in_front = LocalsInFront(context, values)
+    in_front.note_where_the_work_starts()
     var index = 0
     while index < plain.count {
         var argument = plain[index]
@@ -915,7 +917,8 @@ func call_through_a_value(
     if signature.answer {
         value_type = signature.answer
     }
-    return HighIntermediaryRepresentation.Values.Function.ValueCall(called_value, arguments, value_type)
+    var asked = in_front.receiver_before_the_work(called_value)
+    return HighIntermediaryRepresentation.Values.Function.ValueCall(asked, arguments, value_type)
 }
 
 func member_call(
@@ -1396,8 +1399,11 @@ func shape_call(receiver: Compiler.Value, name: String, written: List<Compiler.E
     }
     var reads_by_class = ReadsByClass(context, values)
     var answering = reads_by_class.answering(shape, member)
+    var in_front = LocalsInFront(context, values)
+    in_front.note_where_the_work_starts()
     var arguments = passing_arguments.arguments_for(shown, answering.parameters, written, null)
-    return HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, receiver, arguments)
+    var asked = in_front.receiver_before_the_work(receiver)
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, asked, arguments)
 }
 
 func called(
@@ -1437,12 +1443,15 @@ func called(
     context.tell(list_of_bytes_answer)
     var typed = TypedCopies(context, values)
     passing_arguments.typed_names = typed.retyped_names(function)
+    var in_front = LocalsInFront(context, values)
+    in_front.note_where_the_work_starts()
     var arguments = passing_arguments.fitted_arguments(function, written)
     var observed = observer_intrinsic(function, arguments)
     if observed {
         return observed
     }
-    hold_what_it_lists(function, receiver, arguments)
+    var asked = in_front.receiver_before_the_work(receiver)
+    hold_what_it_lists(function, asked, arguments)
     var kind_written = Validators.HighIntermediaryRepresentation.AttributeKindWritten.Validator()
     var kind_written_answer = kind_written.check(context, function)
     context.tell(kind_written_answer)
@@ -1450,124 +1459,10 @@ func called(
     if not passing_arguments.typed_names.is_empty {
         typed_function = typed.copy_for(function, arguments)
     }
-    var with_known_functions = with_the_functions_passed(typed_function, arguments)
+    var passed_functions = PassedFunctions(context, values)
+    var with_known_functions = passed_functions.with_the_functions_passed(typed_function, arguments)
     context.need(with_known_functions)
-    return HighIntermediaryRepresentation.Values.Call(with_known_functions, receiver, arguments, "", "")
-}
-
-func with_the_functions_passed(function: Model.FunctionModel, arguments: List<Compiler.Value>): Model.FunctionModel {
-    if function.declaration == null or function.known_parameter_functions.count > 0 {
-        return function
-    }
-    var described_names = described_function_parameters(function)
-    if described_names.is_empty {
-        return function
-    }
-    var known = Dictionary<String, Model.FunctionModel>()
-    var pieces = List<String>()
-    var index = 0
-    while index < function.parameters.count and index < arguments.count {
-        var parameter = function.parameters[index]
-        var argument = arguments[index]
-        var described = described_argument_function(argument)
-        if described and described_names.contains(parameter.name) {
-            known[parameter.name] = described
-            var owner_name = described.owner.replace(".", "_")
-            pieces.append("{owner_name}_{described.name}")
-        }
-        index = index + 1
-    }
-    if pieces.is_empty {
-        return function
-    }
-    var joined = pieces.join("_and_")
-    var copy_name = "{function.name}_for_{joined}"
-    var copy_key = "{function.owner}.{copy_name}"
-    var made = context.known_function_copies[copy_key]
-    if made {
-        return made
-    }
-    var copied = Model.FunctionModel(
-        copy_name,
-        function.owner,
-        function.answer,
-        function.declaration,
-        null,
-        null,
-        null,
-        false,
-        false,
-        false,
-        false,
-    )
-    copied.parameters = function.parameters
-    copied.typed_copy = function.typed_copy
-    copied.known_parameter_functions = known
-    context.known_function_copies[copy_key] = copied
-    return copied
-}
-
-func described_argument_function(argument: Compiler.Value?): Model.FunctionModel? {
-    fallback argument
-    return values.described_function(argument)
-}
-
-func described_function_parameters(function: Model.FunctionModel): List<String> {
-    var function_key = function.key
-    var known_names = context.described_parameters[function_key]
-    if known_names != null {
-        return known_names
-    }
-    var found_names = read_described_parameters(function)
-    context.described_parameters[function_key] = found_names
-    return found_names
-}
-
-func read_described_parameters(function: Model.FunctionModel): List<String> {
-    var described_names = List<String>()
-    crash function.declaration
-    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    if declaration.body == null {
-        return described_names
-    }
-    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    var walk = AbstractSyntaxTree.Walk(no_file)
-    walk.read_function(declaration)
-    var index = 0
-    while index < walk.expressions.count {
-        var found = walk.expressions[index]
-        var described_name = described_parameter_of(found.expression, function)
-        if not described_name.is_empty and not described_names.contains(described_name) {
-            described_names.append(described_name)
-        }
-        index = index + 1
-    }
-    return described_names
-}
-
-func described_parameter_of(expression: Compiler.Expression?, function: Model.FunctionModel): String {
-    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    return described_target_of(expression.target, expression.name, function)
-}
-
-func described_target_of(target: Compiler.Expression?, member_name: String, function: Model.FunctionModel): String {
-    var library_members = Symbols.LibraryMembers()
-    var asks = member_name == library_members.written(library_members.declaration_get_name) or member_name == library_members.written(library_members.declaration_get_arguments)
-    fallback asks
-    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    return function_parameter_named(target.name, function)
-}
-
-func function_parameter_named(name: String, function: Model.FunctionModel): String {
-    var index = 0
-    while index < function.parameters.count {
-        var parameter = function.parameters[index]
-        if parameter.name == name and parameter.parameter_type.kind == 'function' {
-            return name
-        }
-        index = index + 1
-    }
-    return ""
+    return HighIntermediaryRepresentation.Values.Call(with_known_functions, asked, arguments, "", "")
 }
 
 # ../../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
@@ -1676,6 +1571,8 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
         return values.unbuilt()
     }
     context.need(function)
+    var in_front = LocalsInFront(context, values)
+    in_front.note_where_the_work_starts()
     var given = List<Compiler.Value>()
     var index = 0
     while index < arguments.count {
@@ -1686,7 +1583,8 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
         given.append(fitted_argument)
         index = index + 1
     }
-    return HighIntermediaryRepresentation.Values.Call(function, receiver, given, "", "")
+    var asked = in_front.held_before_the_work(receiver)
+    return HighIntermediaryRepresentation.Values.Call(function, asked, given, "", "")
 }
 
 # ../../../../documentation/functions_and_operators.md#plain-values-where-a-type-is-wanted
