@@ -6634,8 +6634,13 @@ less the lowest one, shifted by the size of an answer, added to the table's addr
   shorter function is inlined and costs less than the read.
 - **What keeps the call**: an input whose answer stops the program (a `crash`, a division by zero, a number that does not
   fit), touches anything outside (memory the program changes, the console, a file, a thread), answers an object, or is not
-  worked out within 100 000 steps, and tables that together take more than 1 000 000 steps. The call then runs as written,
-  so a stop keeps its message and its line.
+  worked out within 100 000 steps. The call then runs as written, so a stop keeps its message and its line.
+- **What it may cost**: a table is given up at the first answer that is too cheap, and when its answers together pass
+  1 000 000 steps. All tables of a program have 20 000 000 steps, as the evaluation while compiling has. The ranges of a
+  function are only worked out when it holds a call that could be worth a table.
+- **The read stays where the call stood.** The range may hold only there, behind a test (`if seed < limit`). So the read is
+  not marked as one that can't fault or that reads the same everywhere: marked so, a loop would do it once before the test,
+  with a seed the table has no place for.
 - **An answer's size**: each entry takes the fewest bytes its answers need, 1, 2, 4 or 8, read with their sign.
 - **Where**: the low pass `low_optimization_passes/answer_tables`, right before the inlining, so the callee is still a
   call. Calls with the same callee and the same inputs share one table, and at most 4 tables are tried for one callee.
@@ -6649,7 +6654,8 @@ What a moron can observe: the time and the size of the executable. Measured once
 180 ms to 1 ms.
 
 - **Checked by**: tests/optimizing/a_pure_function_of_few_inputs_is_a_table, which also holds the calls that stay: an
-  open range, a call outside a loop, a cheap function and an input that stops.
+  open range, a call outside a loop, a cheap function and an input that stops. The answers themselves are in
+  tests/optimizing/a_table_of_answers_keeps_every_answer, with a seed that only its test keeps in range.
 
 ## What the evaluation while compiling stops at
 

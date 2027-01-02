@@ -15,6 +15,7 @@ var ranges = LowIntermediaryRepresentation.RegisterRanges(0, 0)
 var depths: LowOptimizationPasses.LoopDepths? = null
 var kept = List<Compiler.Instruction>()
 var current_block = 0
+var steps_left: Long = 20000000
 
 var _most_inputs = 2
 var _most_entries: Long = 1024
@@ -58,11 +59,12 @@ func tabulate_in(lowered: LowIntermediaryRepresentation.LowFunction) {
     fallback program.is_selected(lowered.key) and not lowered.is_resumable
     function = lowered
     fallback lowered.blocks.any(calls_a_candidate)
+    depths = LowOptimizationPasses.LoopDepths(lowered)
+    fallback holds_a_worthy_call(lowered)
     var study = Proofs.RegisterRanges.Study(lowered)
     var proven = study.ranges_proven()
     fallback proven
     ranges = proven
-    depths = LowOptimizationPasses.LoopDepths(lowered)
     var block_index = 0
     while block_index < lowered.blocks.count {
         current_block = block_index
@@ -72,6 +74,24 @@ func tabulate_in(lowered: LowIntermediaryRepresentation.LowFunction) {
         block.instructions = kept
         block_index = block_index + 1
     }
+}
+
+func holds_a_worthy_call(lowered: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var block_index = 0
+    while block_index < lowered.blocks.count {
+        current_block = block_index
+        var block = lowered.blocks[block_index]
+        if block.instructions.any(is_a_worthy_call) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func is_a_worthy_call(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return is_a_candidate_call(instruction) and is_worth_a_table(instruction)
 }
 
 func calls_a_candidate(block: LowIntermediaryRepresentation.LowBlock): Boolean {
@@ -232,7 +252,7 @@ func table_of(call: LowIntermediaryRepresentation.Instructions.Call): AnswerTabl
         } else {
             fallback is_proven
         }
-        fallback low <= high and high - low < _most_entries
+        fallback low <= high and high < low + _most_entries
         var count = high - low + 1
         total = total * count
         fallback total <= _most_entries
@@ -251,11 +271,12 @@ func table_of(call: LowIntermediaryRepresentation.Instructions.Call): AnswerTabl
     if tries == null {
         tries = 0
     }
-    fallback tries < _most_tries
+    fallback tries < _most_tries and steps_left > 0
     tries_of[call.function] = tries + 1
     var filling = AnswerFilling(callee, inputs, asked, machine)
-    filling.fill()
-    if filling.is_worth_it(_fewest_steps, _steps_per_table) {
+    filling.fill(_fewest_steps, _steps_per_table)
+    steps_left = steps_left - filling.all_steps
+    if filling.is_worth_it {
         make_the_data(filling, asked)
     }
     tables[key] = asked
@@ -295,9 +316,9 @@ func make_the_data(filling: AnswerFilling, table: AnswerTable) {
     var index = 0
     while index < filling.answers.count {
         var answer = filling.answers[index]
-        var size = answer.absolute
+        var size = answer
         if answer < 0 {
-            size = size - 1
+            size = answer.bits_inverted
         }
         if size > widest {
             widest = size
@@ -377,27 +398,25 @@ func read_the_table(call: LowIntermediaryRepresentation.Instructions.Call, table
             place = step
         } else {
             var rows = constant(count)
-            var row = arithmetic('multiply', place, rows, 'bits_32')
-            place = arithmetic('add', row, step, 'bits_32')
+            var row = arithmetic('multiply', place, rows, true)
+            place = arithmetic('add', row, step, true)
         }
         index = index + 1
     }
     var shift = shift_of(table.width)
     var shift_register = constant(shift)
-    var offset = arithmetic('shift_left', place, shift_register, 'bits_64')
+    var offset = arithmetic('shift_left', place, shift_register, false)
     var base = new_register()
     var address = LowIntermediaryRepresentation.Instructions.DataAddress(base, table.label)
     kept.append(address)
-    var entry = arithmetic('add', base, offset, 'bits_64')
+    var entry = arithmetic('add', base, offset, false)
     var read = LowIntermediaryRepresentation.Instructions.Load(call.target, entry, 0, table.width, true, "", false)
-    read.cannot_fault = true
-    read.is_invariant = true
     kept.append(read)
 }
 
 func taken_from(argument: Integer, low: Long): Integer {
     var lowest = constant(low)
-    return arithmetic('subtract', argument, lowest, 'bits_32')
+    return arithmetic('subtract', argument, lowest, true)
 }
 
 func constant(number: Long): Integer {
@@ -411,7 +430,7 @@ func arithmetic(
     operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
     left: Integer,
     right: Integer,
-    width: LowIntermediaryRepresentation.Instructions.Load.Width,
+    is_signed: Boolean,
 ): Integer {
     var register = new_register()
     var made = LowIntermediaryRepresentation.Instructions.Arithmetic(
@@ -419,8 +438,8 @@ func arithmetic(
         operator,
         left,
         right,
-        width,
-        width == 'bits_32',
+        'bits_64',
+        is_signed,
         false,
     )
     kept.append(made)

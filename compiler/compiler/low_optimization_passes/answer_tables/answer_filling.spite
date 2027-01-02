@@ -23,7 +23,8 @@ func AnswerFilling(
     machine = starting_machine
 }
 
-func fill() {
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func fill(least_steps: Integer, most_steps: Long) {
     var total: Long = 1
     var index = 0
     while index < table.counts.count {
@@ -35,12 +36,18 @@ func fill() {
     while entry < total and not has_failed {
         var answer_at_value = answer_at(entry)
         answers.append(answer_at_value)
+        if all_steps > most_steps {
+            has_failed = true
+        }
+        if fewest_steps >= 0 and fewest_steps < least_steps {
+            has_failed = true
+        }
         entry = entry + 1
     }
 }
 
-func is_worth_it(least_steps: Integer, most_steps: Long): Boolean {
-    return not has_failed and fewest_steps >= least_steps and all_steps <= most_steps
+func get_is_worth_it(): Boolean {
+    return not has_failed and fewest_steps >= 0
 }
 
 func answer_at(entry: Long): Long {
