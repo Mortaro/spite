@@ -1,5 +1,4 @@
 uses scalars = Model.Scalars()
-uses environment = Environment()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -518,7 +517,7 @@ func known_asked_of_a_named_member(member: AbstractSyntaxTree.Shapes.Expressions
     if member.name == library_members.written(library_members.declaration_get_name) {
         return reflected('text', named.text)
     }
-    fallback named.kind == 'attribute' and not environment.reloads and not environment.calls_quickly
+    fallback named.kind == 'attribute' and not context.program.call.reloads and not context.program.call.calls_quickly
     fallback named.items[0]
     var model = context.program.class_named(named.items[0].text)
     fallback model
@@ -550,7 +549,7 @@ func named_member_of(written: Compiler.Expression?): Model.KnownValue? {
 
 # ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
 func names_a_listed_function(written: Compiler.Expression?): Boolean {
-    fallback not environment.reloads and not environment.calls_quickly
+    fallback not context.program.call.reloads and not context.program.call.calls_quickly
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     var listed = listed_member_looked_up(written)
     fallback listed

@@ -548,7 +548,7 @@ func read_the_typed_functions() {
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func get_line_meets_a_changed_file(): Boolean {
     fallback takes_the_line and not changed_paths.is_empty
-    return not command_line.environment.watches_the_folders
+    return not command_line.call.watches_the_folders
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
@@ -738,7 +738,7 @@ func take_the_typed_digest() {
 func fresh_model(): Model.ProgramModel? {
     var map = command_line.mapped_folders()
     var constants = command_line.build_constants()
-    var symbol_stage = Symbols(map, command_line.program_folder, constants)
+    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.call)
     var symbols = symbol_stage.run()
     fresh_digests = symbols.read_digests.digests
     if symbol_stage.starts_over {
@@ -750,6 +750,7 @@ func fresh_model(): Model.ProgramModel? {
         command_line.build_values,
         command_line.written_flags,
         command_line.bare_flags,
+        command_line.call,
     )
     var model = resolution.run()
     crash high.context
@@ -1412,7 +1413,7 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     mismatch = "objects of {gone_round} may now hold each other in a ring the running code does not look for"
     fallback gone_round.is_empty
     var lowering_finished = clock.now()
-    var generating = Generators.GeneratorOfTheBuild()
+    var generating = Generators.GeneratorOfTheBuild(command_line.call)
     var generator = generating.made_for(lowered)
     answer = outputs.written_reload(high, generator)
     kept_cycles.keep(lowered, high.model)

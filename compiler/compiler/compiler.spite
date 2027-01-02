@@ -141,7 +141,6 @@ uses cache = Cache()
 uses awaited = Diagnostics.Awaited()
 uses checks = CommandLine.AskedChecks()
 uses work = CommandLine.WorkCounts()
-uses environment = Environment()
 uses build = Build()
 
 var progress = Diagnostics.Progress()
@@ -198,7 +197,7 @@ func Compiler() {
     if is_the_first and command_line.has_an_entry_file() {
         var handed = CommandLine.CompileServer.Launch(command_line)
         var program_path = command_line.program_path()
-        if environment.swaps_code and command_line.runs_the_program {
+        if command_line.call.swaps_code and command_line.runs_the_program {
             handed.hold_the_run()
             restarts.run_lock_path = handed.run_lock_path
         }
@@ -211,7 +210,7 @@ func Compiler() {
     awaited.stop_path = restarts.stop_path()
     var held_memory = restarts.held_memory()
     awaited.memory.take(held_memory)
-    if environment.starts_through_the_server and not checks.is_any and command_line.has_an_entry_file() {
+    if command_line.call.starts_through_the_server and not checks.is_any and command_line.has_an_entry_file() {
         var serving = CommandLine.CompileServer.Launch(command_line)
         if serving.starts_through_a_server() {
             var started = Outputs(command_line)
@@ -248,7 +247,7 @@ func Compiler() {
     counting.count_the_work()
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
     written_functions.crash_on_an_unwritten_call(low)
-    if environment.swaps_code {
+    if command_line.call.swaps_code {
         reached("noting what a reload compares")
         var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
         unchanged.note_the_digests()
@@ -258,7 +257,7 @@ func Compiler() {
         }
     }
     reached("writing the executable")
-    var generating = Generators.GeneratorOfTheBuild()
+    var generating = Generators.GeneratorOfTheBuild(command_line.call)
     var generator = generating.made_for(low)
     outputs.run(high, low, generator)
     work.tell()
@@ -278,7 +277,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     reached("reading the program")
     var map = command_line.mapped_folders()
     var constants = command_line.build_constants()
-    var symbol_stage = Symbols(map, command_line.program_folder, constants)
+    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.call)
     cache.read_in_turns()
     var symbols = symbol_stage.run()
     fallback not symbol_stage.starts_over
@@ -291,13 +290,14 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
         command_line.build_values,
         command_line.written_flags,
         command_line.bare_flags,
+        command_line.call,
     )
     var model = resolution.run()
     cache.give_way_after_each_class()
     command_line.take_the_build(model)
     model.reload_host = command_line.reload_host
     model.running = command_line.running_program()
-    model.reads_functions_again = environment.swaps_code
+    model.reads_functions_again = model.call.swaps_code
     outputs.take_the_sources(symbols, model)
     reached("building")
     var built_constants = command_line.build_constants()

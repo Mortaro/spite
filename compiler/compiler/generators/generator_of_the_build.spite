@@ -1,7 +1,12 @@
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-build
 
-uses environment = Environment()
 uses checks = CommandLine.AskedChecks()
+
+var call = CompileCall()
+
+func GeneratorOfTheBuild(given: CompileCall) {
+    call = given
+}
 
 func made_for(low: LowIntermediaryRepresentation.LoweredProgram): X64.Generator {
     var shape = call_shape()
@@ -10,20 +15,20 @@ func made_for(low: LowIntermediaryRepresentation.LoweredProgram): X64.Generator 
     var system = target()
     var generator = X64.Generator(low, shape, allocating, keeping, system)
     generator.crash_rescuing = crash_rescuing()
-    generator.marks_its_code = environment.inspects("machine-code")
+    generator.marks_its_code = call.inspects("machine-code")
     generator.allows_only_small_executables = checks.allows_only_small_executables
     return generator
 }
 
 func call_shape(): X64.CallShape {
-    if environment.swaps_code {
+    if call.swaps_code {
         return X64.Patched()
     }
     return X64.Direct()
 }
 
 func value_allocation(): X64.ValueAllocation {
-    if environment.optimizes_the_program {
+    if call.optimizes_the_program {
         var registers = X64.Allocation.Registers()
         registers.checks_the_split_gains = checks.checks_the_split_gains
         return registers
@@ -44,9 +49,9 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): X64.Block
 # ../../documentation/architecture.md#the-targets
 func target(): X64.Target {
     var systems = Systems()
-    systems.swaps_code = environment.swaps_code
-    systems.keeps_its_own_heap = checks.keeps_its_own_heap and not environment.swaps_code
-    var found = systems.target_of(environment.target_operating_system)
+    systems.swaps_code = call.swaps_code
+    systems.keeps_its_own_heap = checks.keeps_its_own_heap and not call.swaps_code
+    var found = systems.target_of(call.target_operating_system)
     crash found
     return found
 }
@@ -54,12 +59,12 @@ func target(): X64.Target {
 # ../../documentation/architecture.md#a-file-beside-the-executable
 func get_executable_ending(): String {
     var systems = Systems()
-    return systems.executable_ending_of(environment.target_operating_system)
+    return systems.executable_ending_of(call.target_operating_system)
 }
 
 # ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func crash_rescuing(): X64.CrashRescuing {
-    if environment.swaps_code {
+    if call.swaps_code {
         return X64.RescuedCrashes()
     }
     return X64.StoppedCrashes()
