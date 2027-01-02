@@ -359,6 +359,9 @@ func column_address(element_key: String, attribute: Model.AttributeModel, place:
 }
 
 func size_of(attribute: Model.AttributeModel): Integer {
+    if lowering.state.layout.is_a_small_number(attribute) {
+        return lowering.state.layout.bytes_of_an_attribute(attribute)
+    }
     var scalar = scalars.of(attribute.attribute_type.name)
     if scalar {
         return scalar.size
@@ -443,8 +446,8 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered
     var address = address_of(read.object, read.attribute)
     fallback address >= 0
     var target = lowering.new_register()
-    var width = lowering.width_of(read.attribute.attribute_type)
-    var signed = lowering.is_signed(read.attribute.attribute_type)
+    var width = lowering.attribute_width(read.attribute)
+    var signed = lowering.attribute_is_signed(read.attribute)
     var read_region = region_of(read.object, read.attribute)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(target, address, 0, width, signed, read_region, false)
     loaded.cannot_fault = true
@@ -459,7 +462,7 @@ func writes(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute):
     crash assign.value
     var lowered_value = lowering.lower_value(assign.value)
     var value = two_words.for_a_place(lowered_value, assign.value.value_type)
-    var width = lowering.width_of(assign.attribute.attribute_type)
+    var width = lowering.attribute_width(assign.attribute)
     var region = region_of(assign.object, assign.attribute)
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, width, region, false)
     lowering.emit(stored)
@@ -493,7 +496,7 @@ func write_an_item(list: Integer, list_key: String, at: Integer, object: Lowered
 func copy_an_attribute(element_key: String, attribute: Model.AttributeModel, object: Integer, place: List<Integer>) {
     var loaded = load_a_column_value(element_key, attribute, object)
     var address = column_address(element_key, attribute, place)
-    var width = lowering.width_of(attribute.attribute_type)
+    var width = lowering.attribute_width(attribute)
     var stored = LowIntermediaryRepresentation.Instructions.Store(
         address,
         0,

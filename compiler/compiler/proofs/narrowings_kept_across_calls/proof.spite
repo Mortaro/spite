@@ -3,6 +3,7 @@
 var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
 var assignments = HighIntermediaryRepresentation.Assignments(high)
+var keys = HighIntermediaryRepresentation.Path.KeyCalls(high)
 var rule = Validators.HighIntermediaryRepresentation.KeptNarrowing.Validator()
 var told = List<String>()
 var told_steps = List<String>()
@@ -13,14 +14,15 @@ func prove(starting: HighIntermediaryRepresentation.HighProgram) {
     var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
     assignments = HighIntermediaryRepresentation.Assignments(no_program)
     assignments.read_for_narrowings(high)
+    keys = HighIntermediaryRepresentation.Path.KeyCalls(high)
     high.narrowed_reads.each(check_a_read)
 }
 
 # ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     fallback read.copy_line == 0 and not read.is_a_new_check
-    var changes = HighIntermediaryRepresentation.Path.Changes(read, assignments, high.model)
-    if changes.effect and read.watched_lists.is_empty {
+    var changes = HighIntermediaryRepresentation.Path.Changes(read, assignments, keys)
+    if changes.effect and (read.watched_lists.is_empty or changes.effect.kind == 'key_with_an_effect') {
         tell(read, changes.effect)
         return
     }

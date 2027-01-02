@@ -1,0 +1,152 @@
+uses build = Build()
+uses program = Program()
+
+var smalls = List<Small>()
+var wides = List<Wide>()
+
+var _count = 100
+var _past_the_light = 40
+var _past_the_health = 500
+var _past_two_bytes = 70000
+var _past_one_byte = 300
+var _taken_by_reflection = 201
+var _raised = 257
+
+func test_a_number_whose_whole_range_is_proven_small_takes_fewer_bytes() {
+    var warming = small_bytes() + wide_bytes()
+    crash warming > 0
+    var small = small_bytes()
+    var wide = wide_bytes()
+    crash build.development or small < wide
+    crash at_the_limits == "0 15 100 -3 0 100000|3 0 0 3 3 -100000|0 15 100 -3 0 100000"
+    var settled = Wide()
+    settled.fill(_past_two_bytes)
+    crash settled.shown == "70000 70000 70000 70000 1 70000"
+    crash every_write_that_breaks_the_proof == "300 70000 -200 70000 300 257"
+}
+
+func small_bytes(): Long {
+    smalls.clear()
+    var before = program.live_bytes()
+    var index = 0
+    while index < _count {
+        var made = Small()
+        made.turn()
+        smalls.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func wide_bytes(): Long {
+    wides.clear()
+    var before = program.live_bytes()
+    var index = 0
+    while index < _count {
+        var made = Wide()
+        made.fill(index)
+        wides.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func get_at_the_limits(): String {
+    var cell = Small()
+    cell.lit(_past_the_light)
+    cell.hurt(0 - _past_the_light)
+    cell.lean(true)
+    cell.travel(true)
+    var first = cell.shown
+    cell.lit(0 - _past_the_light)
+    cell.hurt(_past_the_health)
+    cell.lean(false)
+    cell.turn()
+    cell.turn()
+    cell.turn()
+    cell.travel(false)
+    var second = cell.shown
+    var copied = cell.copy()
+    copied.lit(_past_the_light)
+    copied.hurt(0 - _past_the_health)
+    copied.lean(true)
+    copied.turn()
+    copied.travel(true)
+    copied.kind = 0
+    return "{first}|{second}|{copied.shown}"
+}
+
+func get_every_write_that_breaks_the_proof(): String {
+    var in_bytes = ReadFromBytes()
+    in_bytes.raise()
+    var bytes: Buffer = in_bytes
+    bytes.write_integer_little_endian_at(0, _past_one_byte)
+    var from_bytes: ReadFromBytes? = bytes
+    crash from_bytes
+    var text = "\{\"level\":70000}"
+    var json: Json? = text
+    crash json
+    var from_json: ReadFromJson? = json
+    crash from_json
+    var reflected = SetByReflection()
+    reflected.raise()
+    reflected.attributes.each(lower)
+    var made = MadeWith(_past_two_bytes)
+    var given = MadeWith(_past_one_byte)
+    var grown = Grown()
+    var index = 0
+    while index < _raised {
+        grown.raise()
+        index = index + 1
+    }
+    return "{from_bytes.level} {from_json.level} {reflected.level} {made.level} {given.level} {grown.level}"
+}
+
+func lower(attribute: Attribute<Integer>) {
+    attribute.value = attribute.value - _taken_by_reflection
+}
+
+func test_a_small_number_beside_a_decimal_keeps_its_value_in_a_list_and_in_rows() {
+    var tiles = List<Tile>()
+    var index = 0
+    while index < _count {
+        var made = Tile(index)
+        tiles.append(made)
+        index = index + 1
+    }
+    var lights = 0
+    var tilts = 0
+    var weights: Double = 0.0
+    var at = 0
+    while at < tiles.count {
+        var tile = tiles[at]
+        lights = lights + tile.light
+        tilts = tilts + tile.tilt
+        weights = weights + tile.weight
+        at = at + 1
+    }
+    crash lights == 1380 and tilts == 0 and weights == 2475.0
+    var rows = List<List<Tile>>()
+    var row = 0
+    while row < 3 {
+        var cells = List<Tile>()
+        var column = 0
+        while column < 20 {
+            var made = Tile(row * 20 + column)
+            cells.append(made)
+            column = column + 1
+        }
+        rows.append(cells)
+        row = row + 1
+    }
+    var last = rows[2]
+    crash last
+    var corner = last[19]
+    crash corner
+    var first = rows[0]
+    crash first
+    var start = first[0]
+    crash start
+    crash corner.light == 15 and corner.tilt == 3 and corner.weight == 29.5
+    crash start.light == 0 and start.tilt == -3 and start.weight == 0.0
+}
