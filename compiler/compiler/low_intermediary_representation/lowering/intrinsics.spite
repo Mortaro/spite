@@ -272,7 +272,13 @@ func held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
+# ../../../documentation/optimizations.md#an-item-in-its-lists-storage-is-held-once
 func item_held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var reads = ListReads(lowering)
+    if reads.holds_its_items_inside(call) {
+        var constant_register = lowering.constant(1)
+        return lowering.single(constant_register)
+    }
     var element = element_type_of(call)
     var address = item_address(call, element)
     var object = lowering.new_register()

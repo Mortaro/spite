@@ -4103,13 +4103,16 @@ what the class says (its attributes, its functions) is written the same way, whe
 
 - `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
 - `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
-  constant text, a whole number, `null` or a class object in the data;
+  constant text, a whole number, `null`, a class object in the data, such a class object as a value of a union of
+  objects (what a function `returns`) or one of the lists below;
+- `var arguments = List<Spite.Argument>()`, a list of the library whose items are objects, empty, and
+  `arguments.append(said)`, each item one of those objects;
 - `table["name"] = said`, each key a constant text, once;
 - the class's constructor, given constants, class objects and those dictionaries.
 
 Each dictionary is then its keys, its values, its slots and its counts in the data, as
 [a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
-data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+data, and each list its count and its items in the data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
 makes and holds nothing:
 
 ```gdscript piece
@@ -4131,17 +4134,21 @@ func entries(): Integer {
 `Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
 `low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
 dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
-not itself such an object, and none is turned into a union, a shape or a function value. Such a dictionary hashes what
+not itself such an object or a class object (what `returns` answers), and none is turned into a union, a shape or a function value. Such a dictionary hashes what
 its keys say, never [their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
 which isn't known while compiling: the class objects' high pass lists its class in `HighProgram.hashed_by_content`. What a function handed to such
 a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
 one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there.
 
-**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
-union), and every fill of a program where the proof fails. Those fills run at the start as before.
+**When it does not apply:** a development build, a fill with any other statement, and every fill of a program where
+the proof fails. A list of the fills counts for the proof like a dictionary: a program that changes its own list of
+the same class keeps the fills as code (`tests/reflection/arguments_a_program_adds_to_are_made_at_the_start`,
+`arguments_a_program_turns_round_are_made_at_the_start` and `arguments_kept_in_a_list_of_the_program`). Those fills run at the start as before.
 
 **What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
-first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`), also for a walk over
+the arguments and answers of the functions (`tests/reflection/arguments_and_answers_take_no_memory_in_a_release`), and for threads that ask at once
+(`tests/reflection/arguments_asked_on_every_thread`). A declaration read twice is the
 same object, as before.
 
 ## A class is described when the program asks it something
@@ -5599,6 +5606,31 @@ of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The
 
 Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
+### An item in its list's storage is held once
+
+```gdscript piece
+func raise_prices(round: Integer) {
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        if order.customer % 40 == round {
+            order.price = order.price + 1
+        }
+        index = index + 1
+    }
+}
+```
+
+The loop writes each item, so [its bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) ask first whether each
+item is held exactly once (`_item_held_once$made`), and when one is not, whether another place of the list holds the same object
+(`_same_object$made`); a chunk with such an item runs in order. An item that lies in its list's storage, whole or in one array per attribute,
+has no other holder: the first answer is `true` without a load, and two such items are the same object only at the same place of the same list.
+So neither question keeps a list out of its storage.
+Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
+
+Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list, and for what the items say afterwards
+tests/optimizing/band_neighbours_keep_their_own and tests/optimizing/items_of_a_band_hold_shared_owners.
+
 ## A list's objects sit in one array per attribute
 
 A list whose objects [sit inside its storage](#a-lists-objects-sit-inside-its-storage) goes one step further when
@@ -5608,7 +5640,7 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
+**When it applies:** to such a list whose element's attributes are all numbers, whole or decimal, held in their own slots, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
 a function member included). The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
@@ -5619,6 +5651,8 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
+A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each, and
+tests/optimizing/decimals_in_one_array_keep_their_bits for infinities, `nan` and minus zero.
 
 **What a program can observe:** only time and memory.
 
@@ -5643,7 +5677,7 @@ It is decided by the high pass `high_optimization_passes/inline_items`, which re
 
 ### An item with a part lies whole only while it is small
 
-An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a text, or a function is given
 the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
 list holds a pointer to it.
 

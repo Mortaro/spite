@@ -42,6 +42,8 @@ var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
 var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 
 var _largest_whole_item = 80
+var _held_once = "_item_held_once$made"
+var _same_object = "_same_object$made"
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.EmbeddedAttributes.Pass, HighOptimizationPasses.InnerLists.Pass]
@@ -112,7 +114,7 @@ func fits_a_column(attribute: Model.AttributeModel): Boolean {
     var attribute_type = attribute.attribute_type
     fallback attribute_type.kind == 'scalar' and not attribute_type.is_nullable
     var scalar = scalars.of(attribute_type.name)
-    fallback scalar and not scalar.is_decimal
+    fallback scalar
     fallback layout.has_a_slot(attribute)
     var rebuilder = layout.rebuilder_of(attribute)
     return rebuilder == null
@@ -815,6 +817,10 @@ func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if compares_two_items(call) {
+        call.arguments.each(walk_a_place)
+        return
+    }
     var list_key = list_key_of(call.receiver)
     if not list_key.is_empty and call.function.owner == list_key {
         walk_a_list_call(call, list_key)
@@ -830,6 +836,20 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         walk_a_value(call.receiver)
     }
     walk_what_is_handed(call, call.function, call.arguments)
+}
+
+# ../../../documentation/optimizations.md#an-item-in-its-lists-storage-is-held-once
+func compares_two_items(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == _same_object and call.arguments.count == 2
+    var first = plainly_read_list(call.arguments[0])
+    var second = plainly_read_list(call.arguments[1])
+    return not first.is_empty and first == second
+}
+
+func walk_a_place(item: Compiler.Value?) {
+    crash item.class == HighIntermediaryRepresentation.Values.Call
+    walk_a_value(item.receiver)
+    item.arguments.each(walk_a_value)
 }
 
 func note_a_name_in(list_key: String, name: String) {
@@ -946,6 +966,10 @@ func walk_an_argument(argument: Compiler.Value) {
 func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key: String) {
     walk_a_value(call.receiver)
     var name = call.function.name
+    if name == _held_once {
+        call.arguments.each(walk_an_argument)
+        return
+    }
     var is_read_here = call.function.has_a_body and not call.function.is_synthetic
     if name == language_names.get_at_name or not is_read_here {
         rule_out(list_key)
