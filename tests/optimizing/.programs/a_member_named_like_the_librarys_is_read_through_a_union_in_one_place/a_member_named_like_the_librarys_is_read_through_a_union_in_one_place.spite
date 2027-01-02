@@ -1,0 +1,82 @@
+union Combatant {
+    Player
+    Monster
+}
+
+uses console = Console()
+uses program = Program()
+
+var fighters = List<Combatant>()
+
+var _fighters_of_each = 100
+
+# ../../../../compiler/documentation/optimizations.md#attributes-read-together-through-a-union-share-one-block
+func AMemberNamedLikeTheLibrarysIsReadThroughAUnionInOnePlace() {
+    var rages = 0
+    var index = 0
+    while index < _fighters_of_each {
+        var player = Player(index)
+        fighters.append(player)
+        var monster = Monster(index * 2)
+        rages = rages + monster.rage
+        fighters.append(monster)
+        index = index + 1
+    }
+    var total: Long = 0
+    index = 0
+    while index < fighters.count {
+        var fighter = fighters[index]
+        total = total + weight_of(fighter)
+        index = index + 1
+    }
+    console.print(total, rages)
+    var text = _low_ir()
+    var names = ["holder", "handle", "context", "address", "filled_bytes"]
+    index = 0
+    while index < names.count {
+        var name = names[index]
+        crash name
+        var player_at = offset_of(text, "Player", name)
+        var monster_at = offset_of(text, "Monster", name)
+        var is_in_one_place = not player_at.is_empty and player_at == monster_at
+        console.print("{name} in one place:", is_in_one_place)
+        index = index + 1
+    }
+}
+
+func weight_of(fighter: Combatant): Integer {
+    var parts = fighter.holder + fighter.handle + fighter.context
+    return parts + fighter.address + fighter.filled_bytes
+}
+
+func offset_of(text: String, owner: String, name: String): String {
+    var marker = "in AMemberNamedLikeTheLibrarysIsReadThroughAUnionInOnePlace.{owner}.{name} |"
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        crash line
+        if line.contains(marker) {
+            var pieces = line.split("offset=")
+            var after = pieces[1]
+            crash after
+            var words = after.split(" ")
+            var offset = words[0]
+            crash offset
+            return offset
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

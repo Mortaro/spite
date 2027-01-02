@@ -1968,8 +1968,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ... of `String`, `Buffer`, `List`, `DynamicLibrary` and
-  `ForeignCallback`) and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute
-  of the same name in any other class is an attribute like all others.
+  `ForeignCallback`, [known by their declaration](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration))
+  and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute of the same name
+  in any other class is an attribute like all others.
   A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the

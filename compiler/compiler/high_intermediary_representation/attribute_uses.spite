@@ -36,16 +36,6 @@ var numbers = Dictionary<String, Compiler.Value>()
 var uncounted_attributes = List<Model.AttributeModel>()
 var uncounted_values = List<Compiler.Value>()
 var library_members = Symbols.LibraryMembers()
-var protected_names: List<String> = [
-    library_members.buffer
-    library_members.length
-    library_members.buffer_filled_bytes
-    library_members.dynamic_library_handle
-    library_members.foreign_callback_address
-    library_members.foreign_callback_context
-    library_members.foreign_callback_function
-    library_members.foreign_callback_cell
-]
 
 func read_the_program(high: HighProgram) {
     crash high.context
@@ -64,15 +54,7 @@ func is_never_written(attribute: Model.AttributeModel): Boolean {
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func is_never_given_another(attribute: Model.AttributeModel): Boolean {
     var key = attribute.key
-    return not is_a_slot_of_the_lowering(attribute) and not written.contains(key)
-}
-
-# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
-func is_a_slot_of_the_lowering(attribute: Model.AttributeModel): Boolean {
-    fallback protected_names.contains(attribute.name)
-    var owner = attribute.owner
-    var is_a_store = owner == "String" or owner == "Buffer" or owner.starts_with("List_of_") or owner.starts_with("Spite.")
-    return is_a_store or owner == "DynamicLibrary" or owner == "ForeignCallback" or scalars.is_a_scalar(owner)
+    return not attribute.is_a_slot_of_the_lowering and not written.contains(key)
 }
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default

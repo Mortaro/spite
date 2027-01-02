@@ -3706,8 +3706,10 @@ load, with no test of the object's class. The members a program reads together t
 side in every class, one dense block, as an `attacker` would be.
 
 It does not apply to a member some class of the union answers with a function, to a `T?` number, to a back
-reference, or when the classes cannot agree on a free offset because another union already placed the member
-elsewhere in one of them: that member is read by testing the class, as before.
+reference, to [a slot the lowering writes](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration),
+or when the classes cannot agree on a free offset because another union already placed the member elsewhere in one of
+them: that member is read by testing the class, as before. A program's own `handle` or `filled_bytes` is placed like
+any other member.
 
 ```gdscript piece
 union Combatant {

@@ -1,0 +1,97 @@
+uses console = Console()
+uses program = Program()
+
+var values = List<Integer>()
+var filled_bytes = 3
+var reserved_bytes = 5
+var handle = 7
+var context = 11
+var address = 13
+var total: Long = 0
+
+var _length = 1000
+var _capacity = 17
+var _buffer = 19
+var _keys = 23
+var _values = 29
+var _function = 31
+var _cell = 37
+var _rounds = 20000
+
+# ../../../../compiler/documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func AClassWithTheLibrarysNamesIsLikeAnyOther() {
+    fill()
+    total = rounds_of(_rounds)
+    console.print(total)
+    var copied = copy()
+    console.print(copied.total, copied.handle, copied.filled_bytes)
+    var json: Json = copied
+    var text = json.text
+    var contains_value = text.contains("\"handle\":7")
+    var contains_value_2 = text.contains("\"filled_bytes\":3")
+    var contains_value_3 = text.contains("_length")
+    console.print(contains_value, contains_value_2, contains_value_3)
+    var low_ir = _low_ir()
+    if low_ir == null {
+        console.print("loaded: not inspected")
+        return
+    }
+    var names = [
+        "filled_bytes"
+        "reserved_bytes"
+        "handle"
+        "context"
+        "address"
+        "_length"
+        "_capacity"
+        "_buffer"
+        "_keys"
+        "_values"
+        "_function"
+        "_cell"
+    ]
+    var loaded = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        crash name
+        if low_ir.contains("in AClassWithTheLibrarysNamesIsLikeAnyOther.{name} |") {
+            loaded.append(name)
+        }
+        index = index + 1
+    }
+    console.print("loaded:", loaded)
+}
+
+func fill() {
+    var index = 0
+    while index < _length {
+        values.append(index * handle)
+        index = index + 1
+    }
+}
+
+func rounds_of(rounds: Integer): Long {
+    var sum: Long = 0
+    var index = 0
+    while index < rounds {
+        var at = index % _length
+        var value = values[at]
+        crash value != null
+        var first = value / filled_bytes + value % reserved_bytes + value / context + value % address
+        var second = value / _capacity + value % _buffer + value / _keys + value % _values
+        var third = value / _function + value % _cell
+        sum = sum + first + second + third
+        index = index + 1
+    }
+    return sum
+}
+
+func _low_ir(): String? {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    return File(text_path).read_as_string()
+}

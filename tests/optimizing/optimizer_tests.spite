@@ -1666,3 +1666,24 @@ func test_an_attribute_named_like_a_lists_is_its_number() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["174825000", "loads the length: false", "loads the handle: false"])
 }
+
+func test_a_class_with_the_librarys_names_is_like_any_other() {
+    var program = Started("optimizing", "a_class_with_the_librarys_names_is_like_any_other")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["40012280", "40012280 7 3", "true true false", "loaded: []"])
+    var development = Started("optimizing", "a_class_with_the_librarys_names_is_like_any_other")
+    crash development.answers(["40012280", "40012280 7 3", "true true false", "loaded: not inspected"])
+}
+
+func test_a_member_named_like_the_librarys_is_read_through_a_union_in_one_place() {
+    var program = Started("optimizing", "a_member_named_like_the_librarys_is_read_through_a_union_in_one_place")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers([
+        "78750 69300"
+        "holder in one place: true"
+        "handle in one place: true"
+        "context in one place: true"
+        "address in one place: true"
+        "filled_bytes in one place: true"
+    ])
+}
