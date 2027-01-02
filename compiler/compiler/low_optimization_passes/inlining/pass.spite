@@ -349,7 +349,7 @@ func is_copyable(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.CompareExchange: return widens()
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return widens()
         LowIntermediaryRepresentation.Instructions.ImportCall: return instruction.family.is_empty and widens() and calls_a_function()
-        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return asks_the_system(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return widens() and calls_a_function()
         LowIntermediaryRepresentation.Instructions.Allocate: return makes_an_object()
         LowIntermediaryRepresentation.Instructions.Free: return calls_a_function()
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return false
@@ -362,14 +362,6 @@ func is_copyable(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.VectorLoop: return false
         LowIntermediaryRepresentation.Instructions.Select: return true
     }
-}
-
-# ../../../documentation/optimizations.md#a-thread-counts-on-its-own-line-until-threads-meet
-func asks_the_system(instruction: LowIntermediaryRepresentation.Instructions.SystemPrimitive): Boolean {
-    if instruction.primitive == "thread_slot_read" {
-        return widens()
-    }
-    return widens() and calls_a_function()
 }
 
 func widens(): Boolean {

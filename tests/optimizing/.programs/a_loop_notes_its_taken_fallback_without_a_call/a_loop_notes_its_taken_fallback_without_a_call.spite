@@ -21,6 +21,8 @@ func ALoopNotesItsTakenFallbackWithoutACall() {
     var lines = lines_of_the_fallback()
     var counts = lines.any(calls_the_rare_part)
     console.print("the loop holds the note and calls its rare part:", counts)
+    var returns = returns_of_the_logged_note()
+    console.print("the band's note returns before it calls its rare part:", returns > 1)
 }
 
 func added_up(passes: Integer): Integer {
@@ -66,4 +68,31 @@ func is_of_the_fallback(line: String): Boolean {
 
 func calls_the_rare_part(line: String): Boolean {
     return line.contains(" = _trail_count$cold(")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-band-counts-a-taken-fallback-in-its-log-without-a-call
+func returns_of_the_logged_note(): Integer {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        crash function != null
+        if function.starts_with("_trail_note$logged:") {
+            var lines = function.split("\n")
+            return lines.count_where(is_a_return)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func is_a_return(line: String): Boolean {
+    return line.starts_with("    return ")
 }
