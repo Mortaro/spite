@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
 
 var rules = Validators.CommandLine.HotReload.Validator()
+var keys = List<String>()
 
 # ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
 func keep_their_numbers(kept: Model.ClassModel, now: Model.ClassModel): Boolean {
@@ -18,7 +19,7 @@ func keep_their_numbers(kept: Model.ClassModel, now: Model.ClassModel): Boolean 
 }
 
 # ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
-func take_the_values(kept: Model.ClassModel, now: Model.ClassModel, changed_names: List<String>) {
+func take_the_values(kept: Model.ClassModel, now: Model.ClassModel) {
     var index = 0
     while index < now.enums.count {
         var enumeration = now.enums[index]
@@ -27,8 +28,21 @@ func take_the_values(kept: Model.ClassModel, now: Model.ClassModel, changed_name
         if kept_enum.described != enumeration.described {
             kept_enum.values = enumeration.values
             kept_enum.numbers = enumeration.numbers
-            changed_names.append(kept_enum.key)
+            keys.append(kept_enum.key)
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func names_one_of(text: String): Boolean {
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if text.contains(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }

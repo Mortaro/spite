@@ -244,6 +244,7 @@ func answered(address: String): List<String> {
     changed_default_names = List<String>()
     added_attribute_classes = List<String>()
     added_attribute_names = List<String>()
+    changed_enums.keys = List<String>()
     gone_attributes.start(
         kept_defaults,
         added_attribute_classes,
@@ -798,7 +799,7 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
         before_the_answer.hold_the_class(kept, skeletons, kept_defaults)
         gone_attributes.drop_the_removed(kept, now, tree_pairs.removed_keys)
         gone_attributes.retype(kept, now)
-        changed_enums.take_the_values(kept, now, changed_default_names)
+        changed_enums.take_the_values(kept, now)
         add_the_new_attributes(kept, now)
         skeletons[now.key] = class_skeletons.skeleton_of(now)
         note_the_changed_defaults(kept, now)
@@ -1175,7 +1176,7 @@ func describes_a_change(known: String, changed_calls: List<String>): Boolean {
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation.HighFunction) {
-    fallback built.function.declaration and not changed_default_names.is_empty
+    fallback built.function.declaration and not (changed_default_names.is_empty and changed_enums.keys.is_empty)
     fallback new_declaration_of(built) == null
     if starts_with_a_changed_default(built) {
         var own = built.function.declaration
@@ -1185,6 +1186,11 @@ func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation
     }
     var text = built_texts.raw_texts[built.function.key]
     fallback text != null
+    if changed_enums.names_one_of(text) {
+        var declared = built.function.declaration
+        tree_pairs.replaced[tree_pairs.place_of(declared)] = declared
+        return
+    }
     var index = 0
     while index < changed_default_names.count {
         var key = changed_default_names[index]

@@ -68,7 +68,7 @@ func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, privat
     var index = 0
     while index < kept_lines.count {
         var kept_line = kept_lines[index]
-        var is_dropped = drops_an_attribute(kept_line, now_lines) or is_an_accessor_of_a_changed_attribute(kept_line, kept_lines, now_lines)
+        var is_dropped = kept_line.starts_with("var ") or is_an_accessor_of_a_changed_attribute(kept_line, kept_lines, now_lines)
         var is_taken = only_takes_back(kept_line) or is_dropped or changes_an_enum(kept_line, now_lines)
         fallback now_lines.contains(kept_line) or is_taken
         index = index + 1
@@ -135,12 +135,6 @@ func removed_functions(kept_skeleton: String, now_skeleton: String): List<String
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
-# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
-func drops_an_attribute(kept_line: String, now_lines: List<String>): Boolean {
-    fallback kept_line.starts_with("var ")
-    return not declares_the_same_name(kept_line, now_lines)
-}
-
 # ../../../documentation/hot_reload.md#an-attribute-of-another-type-is-laid-out-again
 func retypes_an_attribute(now_line: String, kept_lines: List<String>): Boolean {
     fallback now_line.starts_with("var ")
