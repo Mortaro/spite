@@ -4,7 +4,7 @@ var slots = HighIntermediaryRepresentation.Building.AttributeSlots()
 var aliases = Dictionary<String, Compiler.Value>()
 var walk = Proofs.FixpointLoops.ValueWalk()
 var declared = Dictionary<String, Integer>()
-var assigned = List<String>()
+var assigned = Dictionary<String, Boolean>()
 var alias_reads = Dictionary<String, List<String>>()
 var program: Model.ProgramModel
 
@@ -14,11 +14,10 @@ func SameValues(starting_program: Model.ProgramModel) {
 
 # ../../../documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
 func note_the_aliases_in(body: HighIntermediaryRepresentation.Statements.Block?) {
-    aliases = Dictionary<String, Compiler.Value>()
-    alias_reads = Dictionary<String, List<String>>()
+    forget_every_alias()
     var named = Dictionary<String, Compiler.Value>()
     declared = Dictionary<String, Integer>()
-    assigned = List<String>()
+    assigned = Dictionary<String, Boolean>()
     var statements = walk.statements_in(body)
     var index = 0
     while index < statements.count {
@@ -30,13 +29,13 @@ func note_the_aliases_in(body: HighIntermediaryRepresentation.Statements.Block?)
             }
             declared[statement.name] = times + 1
             if not statement.hides.is_empty {
-                assigned.append(statement.name)
+                assigned[statement.name] = true
             }
             if statement.value and statement.value.value_type.kind == 'object' and is_a_plain_read(statement.value) {
                 named[statement.name] = statement.value
             }
         } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
-            assigned.append(statement.name)
+            assigned[statement.name] = true
         }
         index = index + 1
     }
@@ -60,6 +59,11 @@ func note_the_aliases_in(body: HighIntermediaryRepresentation.Statements.Block?)
     }
 }
 
+func forget_every_alias() {
+    aliases = Dictionary<String, Compiler.Value>()
+    alias_reads = Dictionary<String, List<String>>()
+}
+
 # ../../../documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
 func forget_the_aliases_changed_by(changes: Effects) {
     var names = alias_reads.keys()
@@ -69,7 +73,7 @@ func forget_the_aliases_changed_by(changes: Effects) {
         var name = names[index]
         var reads = alias_reads[name]
         crash reads
-        if changes.may_change_what_reads(no_names, reads) {
+        if changes.may_change_what_reads(no_names, reads) or reads.any(changes.reaches.is_a_back_reference) {
             aliases.remove_at(name)
         }
         index = index + 1

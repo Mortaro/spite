@@ -7478,8 +7478,8 @@ func get_both(): Long {
 doesn't have to know that a copy it makes is never told apart from what it copied (mortaro/spite#2089).
 
 - **How.** Once `shared_copies` has declared `beside` from `numbers`, the pass that [makes a repeated call once](#a-call-that-is-repeated-is-made-once) runs
-  again, over the functions that hold such a name. A name declared from a local, `this` or an attribute read from one of them, that is declared once and
-  never assigned, stands for what it was declared from; when it was an attribute, nothing in the whole function may write that attribute.
+  again, over the functions that give such a name to a call they make twice. A name declared from a local, `this` or an attribute read from one of them, that is declared once and
+  never assigned, stands for what it was declared from; when it was an attribute, nothing in the whole function may write that attribute, and it is no back reference.
 - **The same goes** for a copied object whose function is called on both, and for a copy written straight into the argument, which the compiler first
   declares on a line of its own.
 

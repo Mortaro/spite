@@ -22,26 +22,28 @@ func reads_what_holds_the_copy(statement: Compiler.Statement): Boolean {
     var inner = List<Compiler.Statement>()
     inner.append(statement)
     walk.add_inner_statements(inner, statement)
-    var reads = false
-    var index = 0
-    while index < inner.count {
-        var held = inner[index]
-        if reads_a_holder_itself(held) {
-            reads = true
-            note_a_new_holder(held)
-        }
-        index = index + 1
+    var readers = inner.filter(reads_a_holder_itself)
+    fallback not readers.is_empty
+    var held_before = 0
+    while held_before < holding.count {
+        held_before = holding.count
+        readers.each(note_a_new_holder)
+        readers = inner.filter(reads_a_holder_itself)
     }
-    return reads
+    return true
 }
 
 func reads_a_holder_itself(statement: Compiler.Statement): Boolean {
     var values = walk.values_of(statement)
     if statement.class == HighIntermediaryRepresentation.Statements.Stop {
-        statement.shown.each(values.append)
-        if statement.then {
-            values.append(statement.then)
+        var index = 0
+        while index < statement.shown.count {
+            walk.add_deep(values, statement.shown[index])
+            index = index + 1
         }
+        walk.add_deep(values, statement.then)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        walk.add_deep(values, statement.waited)
     }
     return values.any(is_a_holder_read)
 }
@@ -54,14 +56,19 @@ func is_a_holder_read(value: Compiler.Value): Boolean {
 func note_a_new_holder(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
         if may_hold(statement.declared_type) {
-            holding.append(statement.name)
+            note_a_holder(statement.name)
         }
     } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
         fallback statement.value
         if may_hold(statement.value.value_type) {
-            holding.append(statement.name)
+            note_a_holder(statement.name)
         }
     }
+}
+
+func note_a_holder(name: String) {
+    fallback not holding.contains(name)
+    holding.append(name)
 }
 
 func may_hold(held: Model.Type): Boolean {
