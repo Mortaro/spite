@@ -1580,7 +1580,7 @@ Each class has a page with every function of it. What follows the table is only 
 | [random.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/random.md) | `Random`, `Random.Bag` |
 | [console.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md) | `Console`, `Console.Styled`, `Console.Look` |
 | [program.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/program.md) | `Program`, `Environment`, `Build`, `Reload` |
-| [files.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md) | `File`, `Path`, `Directory`, `LockedFile`, `FileSystemWatcher` (which files changed), `Volume`, `GitPath` |
+| [files.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md) | `File`, `Path`, `Directory`, `LockedFile`, `FileSystemWatcher` (which files changed; `on_file_change(path, function)` and `now_and_on_file_change` register a function that `deliver_changes()` calls), `Volume`, `GitPath` |
 | [processes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md) | `Process` |
 | [network.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md) | `IpAddress`, `Tcp`, `Udp`, `Tls` |
 | [web.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/web.md) | `Http`, `WebSocket` |

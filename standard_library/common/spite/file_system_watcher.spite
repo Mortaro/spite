@@ -8,6 +8,8 @@ uses clock = Clock()
 var pending = List<String>()
 var last_change = Duration(0, 'nanoseconds')
 
+var _heard_paths = List<String>()
+var _heard = List<Observer<String>>()
 var _quiet_time = Duration(100, 'milliseconds')
 
 func watch_for_changes(target: Target): Boolean {
@@ -50,6 +52,32 @@ func settled_changes(): List<String> {
     return changed
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#filesystemwatcher
+func on_file_change(target: Target, function: Spite.Function<String, Nothing>): Boolean {
+    var watching = watch_for_changes(target)
+    fallback watching
+    _remember(target, function)
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#filesystemwatcher
+func now_and_on_file_change(target: Target, function: Spite.Function<String, Nothing>): Boolean {
+    var watching = on_file_change(target, function)
+    fallback watching
+    function(target.path.written)
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#filesystemwatcher
+func deliver_changes() {
+    var changed = changes()
+    var at = 0
+    while at < changed.count {
+        _tell(changed[at])
+        at = at + 1
+    }
+}
+
 func wait_for_changes() {
     _collect()
     while pending.is_empty or not _is_quiet() {
@@ -63,6 +91,25 @@ func wait_for_changes() {
 }
 
 func drop()
+
+func _remember(target: Target, function: Spite.Function<String, Nothing>) {
+    var heard = Observer<String>()
+    heard.subscribe(function)
+    _heard_paths.append(target.path.written)
+    _heard.append(heard)
+}
+
+func _tell(path: String) {
+    var at = 0
+    while at < _heard.count {
+        var watched = _heard_paths[at]
+        var inside = path.starts_with("{watched}/") or path == watched
+        if inside {
+            _heard[at].notify(path)
+        }
+        at = at + 1
+    }
+}
 
 func _is_quiet(): Boolean {
     var left = _quiet_left()

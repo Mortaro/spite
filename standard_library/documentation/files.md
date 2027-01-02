@@ -459,8 +459,34 @@ func NoticeASave() {
 | `watcher.changes()` | answers the paths that changed since you last asked, each once. Never waits: an empty list if there is nothing |
 | `watcher.settled_changes()` | the same, but if something is changing right now, it waits until that is over |
 | `watcher.wait_for_changes()` | waits until there is something for `changes()` to answer. Your whole thread stands still |
+| `watcher.on_file_change(path, function)` | watches a `Directory` or a `File` like `watch_for_changes`, and remembers `function`. `deliver_changes()` then calls it with the path of each file that changed in it, also in folders below. `false` if it can't watch |
+| `watcher.now_and_on_file_change(path, function)` | the same, and calls `function` once at once with the path you gave |
+| `watcher.deliver_changes()` | calls the functions of `on_file_change` for what has changed and been quiet, once for a burst of changes. Never waits. Call it where your program is between two lines, in its loop |
 
 What you can watch, a `Directory` or a `File`, is a `FileSystemWatcher.Target`.
+
+```gdscript title=store_on_save/store_on_save.spite entry
+uses console = Console()
+
+func StoreOnSave() {
+    var folder = Directory(".spite/documentation_store")
+    crash folder.create()
+    var watcher = FileSystemWatcher()
+    crash watcher.on_file_change(folder, store)
+    crash File(".spite/documentation_store/mesh.txt").write_string("cube")
+    watcher.wait_for_changes()
+    watcher.deliver_changes()
+}
+
+func store(path: String) {
+    console.print("storing", path)
+}
+```
+```output
+storing .spite/documentation_store/mesh.txt
+```
+
+`changes()` stays for programs that ask in a loop of their own. The functions live as long as the watcher: when nobody holds it any more, none is called.
 
 Programs often save in several steps. So a change is only reported when nothing has changed for a tenth of a second. A folder is
 reported when it is made, removed or renamed. When very much changes at once the system may lose count: you then get the path

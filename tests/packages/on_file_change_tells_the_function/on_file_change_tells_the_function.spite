@@ -1,0 +1,71 @@
+var _told = List<String>()
+var _now_done = false
+
+# ../../../standard_library/documentation/files.md#filesystemwatcher
+func test_on_file_change_tells_the_function() {
+    var folder = Directory(".spite/on_file_change_tells_the_function")
+    crash folder.create()
+    var below = Directory(".spite/on_file_change_tells_the_function/below")
+    crash below.create()
+    var note = File(".spite/on_file_change_tells_the_function/note.txt")
+    var other = File(".spite/on_file_change_tells_the_function/other.txt")
+    var deep = File(".spite/on_file_change_tells_the_function/below/deep.txt")
+    var not_yet = File(".spite/on_file_change_tells_the_function/not_yet.txt")
+    crash note.write_string("first")
+    var watcher = FileSystemWatcher()
+    crash watcher.now_and_on_file_change(note, heard_the_note)
+    crash watcher.on_file_change(folder, heard_the_folder)
+    crash watcher.on_file_change(not_yet, heard_the_new_one)
+    crash _told == ["note now .spite/on_file_change_tells_the_function/note.txt"]
+    _told = List<String>()
+    watcher.deliver_changes()
+    crash _told.is_empty
+    crash note.write_string("a file replaced")
+    tell_after_a_change(watcher)
+    crash _told.contains("note .spite/on_file_change_tells_the_function/note.txt")
+    crash _told.contains("folder .spite/on_file_change_tells_the_function/note.txt")
+    crash _told.count == 2
+    _told = List<String>()
+    crash deep.write_string("below")
+    tell_after_a_change(watcher)
+    crash _told == ["folder .spite/on_file_change_tells_the_function/below/deep.txt"]
+    _told = List<String>()
+    crash other.write_string("other")
+    tell_after_a_change(watcher)
+    crash _told == ["folder .spite/on_file_change_tells_the_function/other.txt"]
+    _told = List<String>()
+    crash not_yet.write_string("there")
+    tell_after_a_change(watcher)
+    crash _told.contains("new .spite/on_file_change_tells_the_function/not_yet.txt")
+    _told = List<String>()
+    crash note.remove()
+    crash note.write_string("made again")
+    tell_after_a_change(watcher)
+    crash _told.contains("note .spite/on_file_change_tells_the_function/note.txt")
+    crash note.remove()
+    crash other.remove()
+    crash deep.remove()
+    crash not_yet.remove()
+}
+
+func tell_after_a_change(watcher: FileSystemWatcher) {
+    watcher.wait_for_changes()
+    watcher.deliver_changes()
+}
+
+func heard_the_note(path: String) {
+    if _told.is_empty and path.ends_with("note.txt") and not _now_done {
+        _told.append("note now {path}")
+        _now_done = true
+        return
+    }
+    _told.append("note {path}")
+}
+
+func heard_the_folder(path: String) {
+    _told.append("folder {path}")
+}
+
+func heard_the_new_one(path: String) {
+    _told.append("new {path}")
+}
