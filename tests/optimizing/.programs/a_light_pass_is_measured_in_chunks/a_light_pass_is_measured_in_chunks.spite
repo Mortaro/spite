@@ -1,0 +1,53 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var points = List<Point>()
+
+var _count = 100000
+
+# ../../../../compiler/documentation/optimizations.md#a-light-pass-is-measured-on-its-first-chunk
+# ../../../../compiler/documentation/optimizations.md#a-light-guess-is-measured-in-growing-chunks
+func ALightPassIsMeasuredInChunks() {
+    load "../../../.shared/written_code"
+    var index = 0
+    while index < _count {
+        var point = Point(index)
+        points.append(point)
+        index = index + 1
+    }
+    var measured: List<Function<Nothing>> = [stepped, turned]
+    var unknown_index = code.unknown(0)
+    var first = measured[unknown_index]
+    var unknown_index_2 = code.unknown(1)
+    var second = measured[unknown_index_2]
+    crash first and second
+    first()
+    second()
+    var sum = points.sum_x()
+    console.print("turned", sum)
+    var low_lines = code.low("ALightPassIsMeasuredInChunks.stepped")
+    var chunked = code.how_many(low_lines, "= _bands_that_pay(")
+    var low_lines_2 = code.low("ALightPassIsMeasuredInChunks.turned")
+    var grown = code.how_many(low_lines_2, "= _bands_that_pay(")
+    console.print("askings of a light pass and of a light guess:", chunked, grown)
+}
+
+func stepped() {
+    points.each(step)
+}
+
+func turned() {
+    points.each(turn)
+}
+
+func step(point: Point) {
+    point.y = point.y + 1.0
+}
+
+func turn(point: Point) {
+    var angle = Radians(0.5)
+    var x = point.x * angle.cosine - point.y * angle.sine
+    var y = point.x * angle.sine + point.y * angle.cosine
+    point.x = x
+    point.y = y
+}

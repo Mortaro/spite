@@ -1,4 +1,5 @@
 var state = FunctionLoweringState()
+var language_names = Model.LanguageNames()
 
 var _spins_between_checks = 65536
 
@@ -255,8 +256,8 @@ func tell_of_a_making(key: String, slot: Integer) {
 
 # ../../../../documentation/classes_and_files.md#singletons
 func used_after_its_turn(class_key: String): String {
-    var said = "spite: a drop() at exit used the singleton {class_key} after it was destroyed"
-    var kept = "{said}: keep {class_key} in an attribute of the singleton whose drop() uses it\n"
+    var said = "spite: a {language_names.disposal_name}() at exit used the singleton {class_key} after it was destroyed"
+    var kept = "{said}: keep {class_key} in an attribute of the singleton whose {language_names.disposal_name}() uses it\n"
     if state.waits == null {
         return kept
     }
@@ -268,7 +269,7 @@ func used_after_its_turn(class_key: String): String {
     var named = cycle.copy()
     named.append(class_key)
     var path = named.join(" -> ")
-    return "{said}: the singletons {path} each use the next when they are let go, so one of them has to go first; let one of their drop() functions stop using the next\n"
+    return "{said}: the singletons {path} each use the next when they are let go, so one of them has to go first; let one of their {language_names.disposal_name}() functions stop using the next\n"
 }
 
 func singleton_slot_key(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
@@ -897,8 +898,7 @@ func stop_in_a_circle(class_key: String) {
 
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
 func halt_once_let_go(class_key: String, function_name: String) {
-    var language_names = Model.LanguageNames()
-    fallback function_name != language_names.drop_name
+    fallback function_name != language_names.disposal_name
     var lowering = FunctionLowering(state)
     var label = slot_label_of(class_key)
     var slot = lowering.new_register()

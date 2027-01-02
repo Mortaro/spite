@@ -248,9 +248,11 @@ func finished_with_the_left(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     left_value: Compiler.Value,
 ): Compiler.Value {
-    var left = values.result_of_handle(left_value)
-    var right_value = values.value_of(binary.right, left.value_type)
-    var right = values.result_of_handle(right_value)
+    var operands = operands_beside(binary, left_value)
+    var left = operands[0]
+    var right = operands[1]
+    crash left
+    crash right
     return finished_binary(binary, left, right)
 }
 
@@ -369,10 +371,10 @@ func operated_value(
     if is_machine_comparable(left.value_type) {
         var asked = operator_function_name(operator)
         judge_an_operator_function(left, asked, "this operator", "{asked}(other)", 1)
-        if fitting.is_another_enum(right.value_type, left.value_type) {
-            left = held_operand(left)
-        }
+        var in_front = LocalsInFront(context, values)
+        in_front.note_where_the_work_starts()
         var fitted_right = fitting.fitted(right, left.value_type)
+        left = in_front.held_before_the_work(left)
         if not is_a_comparison(binary.operator) {
             judge_a_cut(binary, fitted_right, left.value_type, right.value_type)
         }
@@ -779,91 +781,22 @@ func compares_who_listens(left: Compiler.Value): Boolean {
 
 # ../../../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side
 func maybe_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var in_front = LocalsInFront(context, values)
     var fitting = Fitting(context, values)
     var equality = Equality(context, values)
-    var held_left = left
-    if fitting.is_another_enum(right.value_type, left.value_type) {
-        held_left = held_operand(left)
-    } else if left.value_type.is_nullable {
-        held_left = held_once(left)
+    var held_left = in_front.held_beside(left, right)
+    if left.value_type.is_nullable {
+        held_left = in_front.held_once(held_left)
     }
-    var held_right = right
+    var held_right = in_front.held_when_it_runs(right)
     if right.value_type.is_nullable {
-        held_right = held_once(right)
+        held_right = in_front.held_once(held_right)
     }
     var present_left = equality.present_of(held_left)
     var present_right = equality.present_of(held_right)
     var fitted_right = fitting.fitted(present_right, present_left.value_type)
     var equal = present_equal(present_left, fitted_right)
     return equality.with_the_nulls(held_left, held_right, equal)
-}
-
-func held_once(value: Compiler.Value): Compiler.Value {
-    var is_a_read = value.class == HighIntermediaryRepresentation.Values.LocalRead
-    is_a_read = is_a_read or value.class == HighIntermediaryRepresentation.Values.AttributeRead
-    if is_a_read and reads_without_a_call(value) {
-        return value
-    }
-    values.temporary_count = values.temporary_count + 1
-    var name = context.scope.declare("compared_{values.temporary_count}", value.value_type)
-    var declared = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, context.line, "")
-    context.pending.append(declared)
-    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
-}
-
-# ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
-func held_in_a_local(value: Compiler.Value): HighIntermediaryRepresentation.Values.LocalRead {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return value
-    }
-    values.temporary_count = values.temporary_count + 1
-    var name = context.scope.declare("compared_{values.temporary_count}", value.value_type)
-    var declared = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, context.line, "")
-    context.pending.append(declared)
-    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
-}
-
-# ../../../documentation/architecture.md#a-fold-keeps-the-calls-it-was-asked-of
-func run_what_a_fold_drops(dropped: Compiler.Value) {
-    if reads_without_a_call(dropped) {
-        context.note_a_dropped_read(dropped)
-        return
-    }
-    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(dropped, context.line)
-    context.pending.append(evaluated)
-}
-
-func reads_without_a_call(value: Compiler.Value?): Boolean {
-    switch value {
-        HighIntermediaryRepresentation.Values.WholeNumber: return true
-        HighIntermediaryRepresentation.Values.DecimalNumber: return true
-        HighIntermediaryRepresentation.Values.TextConstant: return true
-        HighIntermediaryRepresentation.Values.NullConstant: return true
-        HighIntermediaryRepresentation.Values.LocalRead: return true
-        HighIntermediaryRepresentation.Values.ThisRead: return true
-        HighIntermediaryRepresentation.Values.AttributeRead: return reads_without_a_call(value.object)
-        HighIntermediaryRepresentation.Values.Conversion: return converts_without_a_call(value)
-        HighIntermediaryRepresentation.Values.Call: return false
-        HighIntermediaryRepresentation.Values.MakeObject: return false
-        HighIntermediaryRepresentation.Values.MachineOperation: return false
-        HighIntermediaryRepresentation.Values.Negation: return false
-        HighIntermediaryRepresentation.Values.ForeignCall: return false
-        HighIntermediaryRepresentation.Values.Class.Membership: return false
-        HighIntermediaryRepresentation.Values.PresenceTest: return false
-        HighIntermediaryRepresentation.Values.Function.Value: return false
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
-        HighIntermediaryRepresentation.Values.NumberRoom: return false
-        HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.Class.Object: return false
-        HighIntermediaryRepresentation.Values.Class.OfValue: return false
-        HighIntermediaryRepresentation.Values.Function.Fact: return false
-        Null: return false
-    }
-}
-
-func converts_without_a_call(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
-    fallback conversion.kind == 'proven' or conversion.kind == 'present'
-    return reads_without_a_call(conversion.converted)
 }
 
 func present_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
@@ -927,6 +860,7 @@ func give_equals(compared: Model.Type) {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func folded_equals(left: Compiler.Value, right: Compiler.Value): Compiler.Value? {
+    var in_front = LocalsInFront(context, values)
     var language_names = Model.LanguageNames()
     var left_type = left.value_type
     fallback left_type.kind == 'object' and not left_type.is_nullable
@@ -939,8 +873,8 @@ func folded_equals(left: Compiler.Value, right: Compiler.Value): Compiler.Value?
         return values.boolean_constant(true)
     }
     fallback holds_nothing_compared(model)
-    run_what_a_fold_drops(left)
-    run_what_a_fold_drops(right)
+    in_front.run_what_a_fold_drops(left)
+    in_front.run_what_a_fold_drops(right)
     return values.boolean_constant(true)
 }
 
@@ -988,15 +922,18 @@ func shape_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
     if not values.is_held_in_a_box(right_type) {
         return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', left, right, null)
     }
-    var tested = HighIntermediaryRepresentation.Values.Class.Membership(left, right_type)
-    var unboxed = HighIntermediaryRepresentation.Values.Conversion(right_type, 'unbox', left, "")
-    var equal = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', unboxed, right, null)
+    var in_front = LocalsInFront(context, values)
+    var held_left = in_front.held_beside(left, right)
+    var held_right = in_front.held_when_it_runs(right)
+    var tested = HighIntermediaryRepresentation.Values.Class.Membership(held_left, right_type)
+    var unboxed = HighIntermediaryRepresentation.Values.Conversion(right_type, 'unbox', held_left, "")
+    var equal = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', unboxed, held_right, null)
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', tested, equal, null)
 }
 
 func operands_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): List<Compiler.Value> {
-    var operands = List<Compiler.Value>()
     if is_a_literal_tree(binary.left) and not is_a_literal_tree(binary.right) {
+        var operands = List<Compiler.Value>()
         var right_value = values.value_of(binary.right, null)
         var right_first = values.result_of_handle(right_value)
         var left_after = values.value_of(binary.left, right_first.value_type)
@@ -1005,10 +942,22 @@ func operands_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         return operands
     }
     var left_value = values.value_of(binary.left, null)
+    return operands_beside(binary, left_value)
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func operands_beside(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left_value: Compiler.Value,
+): List<Compiler.Value> {
+    var in_front = LocalsInFront(context, values)
     var left = values.result_of_handle(left_value)
+    in_front.note_where_the_work_starts()
     var right_value = values.value_of(binary.right, left.value_type)
     var right = values.result_of_handle(right_value)
-    operands.append(left)
+    var held_left = in_front.held_before_the_work(left)
+    var operands = List<Compiler.Value>()
+    operands.append(held_left)
     operands.append(right)
     return operands
 }
@@ -1190,18 +1139,6 @@ func operator_of(
         'keyword_generic': crash
         'keyword_singleton': crash
     }
-}
-
-func held_operand(value: Compiler.Value): Compiler.Value {
-    var is_plain = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.WholeNumber
-    if is_plain or value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
-        return value
-    }
-    values.temporary_count = values.temporary_count + 1
-    var name = context.scope.declare("operand_{values.temporary_count}", value.value_type)
-    var declared = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, context.line, "")
-    context.pending.append(declared)
-    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
 }
 
 func operator_call(
@@ -1455,17 +1392,18 @@ func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
             return asked
         }
     }
-    var present = TypeTests(context, values).presence_asked_by(binary, tested, member)
+    var type_tests = TypeTests(context, values)
+    var present = type_tests.presence_asked_by(binary, tested, member)
     if present {
         null_tests.note_the_form(binary, tested, member)
         return present
     }
     check_a_tested_class(binary, member)
     if tested.value_type.name == "Spite.Class" and not asks_what_was_handed_in(binary, tested.value_type) {
-        return same_class(binary, tested, member)
+        return type_tests.same_class(binary, tested, member)
     }
     if tested.value_type.is_the_declared_answer {
-        return same_answer(binary, tested, member, tested.value_type)
+        return type_tests.same_answer(binary, tested, member, tested.value_type)
     }
     var copied = copied_class_test(binary, tested.value_type)
     if copied {
@@ -1473,9 +1411,9 @@ func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return copied
     }
     judge_a_test_for_no_member(binary, tested, member)
-    var type_tests = TypeTests(context, values)
     if type_tests.never_fits_in_this_copy(tested.value_type, member) {
-        run_what_a_fold_drops(tested)
+        var in_front = LocalsInFront(context, values)
+        in_front.run_what_a_fold_drops(tested)
         return values.boolean_constant(binary.operator == 'not_equal')
     }
     var test = type_tests.class_test(tested, member)
@@ -1745,70 +1683,22 @@ func type_compared_by(written: Compiler.Expression?): Model.Type? {
     var arguments = values.type_arguments_of(written)
     fallback arguments.is_empty
     var whole = path.join(".")
-    fallback not is_the_name_of_a_kind(whole) and not whole.starts_with("$")
+    var type_tests = TypeTests(context, values)
+    fallback not type_tests.is_the_name_of_a_kind(whole) and not whole.starts_with("$")
     var described = context.resolver.types.class_type_in(path, arguments, context.current_class, context.line)
     fallback described.kind == 'shape' or described.kind == 'union'
     return described
 }
 
-# ../../../documentation/fixes.md#a-class-compared-with-a-type
-func asks_for_a_kind(written: Compiler.Expression?): Boolean {
-    var path = values.class_path_of(written)
-    var arguments = values.type_arguments_of(written)
-    var whole = path.join(".")
-    return arguments.is_empty and is_the_name_of_a_kind(whole)
-}
-
-func is_the_name_of_a_kind(whole: String): Boolean {
-    var names = Model.LanguageNames()
-    var is_a_store = whole == "List" or whole == "Dictionary"
-    return is_a_store or whole == "Enum" or whole == names.null_class or whole == names.empty
-}
-
-func same_class(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    tested: Compiler.Value,
-    member: Model.Type,
-): Compiler.Value {
-    var reflection = Reflection(context, values)
-    var described = member.name
-    if member.kind == 'nothing' {
-        described = "Nothing"
-    }
-    var object = reflection.class_objects.class_object(described)
-    var boolean = context.boolean()
-    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
-    if binary.operator == 'not_equal' {
-        return HighIntermediaryRepresentation.Values.Negation(compared)
-    }
-    return compared
-}
-
-# ../../../../documentation/reflection.md#spitefunctiondeclaration
-func same_answer(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    tested: Compiler.Value,
-    member: Model.Type,
-    answer_type: Model.Type,
-): Compiler.Value {
-    var fitting = Fitting(context, values)
-    var reflection = Reflection(context, values)
-    var described = reflection.class_objects.answer_object(member)
-    var object = fitting.fitted(described, answer_type)
-    var boolean = context.boolean()
-    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
-    if binary.operator == 'not_equal' {
-        return HighIntermediaryRepresentation.Values.Negation(compared)
-    }
-    return compared
-}
-
 func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var boolean = context.boolean()
     var work_before = context.pending.count
+    var log_start = context.logged_calls.count
     var sites_before_both = context.check_sites.count
     var left = side_condition_of(binary.left)
     var left_type = context.asked_type
+    var logged_sides = LoggedSides(context)
+    logged_sides.log_a_side(binary.left, left, work_before, log_start)
     var left_ran_nothing = context.pending.count == work_before
     var null_tests = NullTests(context, values)
     null_tests.note_a_flag_asked_twice(binary, left)
@@ -1817,14 +1707,14 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         var decides_an_or = binary.operator == 'or' and left.number != 0
         if decides_an_and or decides_an_or {
             context.note_a_folded_branch()
-            context.chain_answers.forget_the_call()
+            binary.right_starts_at = context.logged_calls.count
             return left
         }
     }
     var outer_pending = context.pending
     context.pending = List<Compiler.Statement>()
     var sites_before = context.check_sites.count
-    var right = right_condition_of(binary, left)
+    var right = right_condition_of(binary)
     var right_type = context.asked_type
     note_what_a_kept_side_answers(binary.left, left_type, sites_before_both)
     note_what_a_kept_side_answers(binary.right, right_type, sites_before_both)
@@ -1912,26 +1802,19 @@ func logic_in_order(
     return HighIntermediaryRepresentation.Values.LocalRead(boolean, name)
 }
 
-func right_condition_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    left: Compiler.Value,
-): Compiler.Value {
+func right_condition_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var facts_state = StatementsState(context)
     var facts = Statements(facts_state)
     facts.read_what_the_left_proves(binary)
     context.scope.enter()
-    facts.state.condition_start = context.logged_calls.count
-    var asked_part = context.chain_answers.part_to_ask(binary.left)
-    var left_runs_a_call = context.chain_answers.is_known_to_call(binary.left) or facts.runs_a_call(asked_part)
-    if left_runs_a_call {
-        var logged = LoggedWrites(facts_state)
-        logged.log_a_value(left, context.line)
-    }
+    var log_start = context.logged_calls.count
+    binary.right_starts_at = log_start
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
-    facts.stamp_the_facts_before_a_call()
+    facts.stamp_the_facts()
     facts.note_what_proves_the_rest(earlier_side)
     var right = side_condition_of(binary.right)
-    context.chain_answers.remember_the_side(binary.left, left_runs_a_call)
+    var logged_sides = LoggedSides(context)
+    logged_sides.log_a_side(binary.right, right, 0, log_start)
     context.scope.leave()
     return right
 }
@@ -1999,6 +1882,7 @@ func folded_with_a_left(
 }
 
 func condition_of(expression: Compiler.Expression?): Compiler.Value {
+    var in_front = LocalsInFront(context, values)
     context.asked_type = null
     var lookups = Folded.WalkedLookups(context, values)
     var looked_up = lookups.decided_presence(expression)
@@ -2023,12 +1907,12 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     context.asked_type = value.value_type
     var present_type = value.value_type.present()
     if present_type.kind == 'union' and context.can_count_as_false(present_type) {
-        var held_union = held_in_a_local(value)
+        var held_union = in_front.held_in_a_local(value)
         var union_tests = ConditionTests(context, values)
         return union_tests.truth_of_a_union(held_union)
     }
     if value.value_type.is_nullable and context.is_boolean(present_type) {
-        var held = held_once(value)
+        var held = in_front.held_once(value)
         var there = HighIntermediaryRepresentation.Values.PresenceTest(held)
         var flag = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', held, "")
         var boolean = context.boolean()
@@ -2037,7 +1921,7 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     var tests = ConditionTests(context, values)
     var cast = tests.boolean_cast_of(present_type)
     if value.value_type.is_nullable and cast {
-        var held_value = held_once(value)
+        var held_value = in_front.held_once(value)
         var held_there = HighIntermediaryRepresentation.Values.PresenceTest(held_value)
         var present_value = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', held_value, "")
         var cast_value = tests.cast_to_a_boolean(cast, present_value)

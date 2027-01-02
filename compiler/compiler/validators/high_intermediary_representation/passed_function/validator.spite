@@ -128,6 +128,7 @@ func check_a_summed_answer(
     context: HighIntermediaryRepresentation.Building.Context,
     argument: Compiler.Expression?,
     given: Model.Type,
+    number: Model.Type,
 ): Validators.Answer {
     fallback given.kind == 'function' and argument
     var signature = given.signature_or_empty()
@@ -140,7 +141,7 @@ func check_a_summed_answer(
         )
     }
     var answer: Model.Type = signature.answer
-    fallback not context.is_a_number(answer)
+    fallback not context.is_a_number(answer) and not answer.is_the_same_as(number)
     var answer_shown = context.shown(answer)
     var article = every_rule.article_of(answer_shown)
     var present = answer.present()

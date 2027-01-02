@@ -1,0 +1,211 @@
+uses console = Console()
+uses program = Program()
+
+var original: Path = "../../../../standard_library"
+var library: Path = "library"
+
+# ../../../../documentation/compiler.md#where-the-standard-library-comes-from
+func FilesOfTheLibrary() {
+    copy_the_library()
+    refuse("library_copy_to_narrow")
+    refuse("library_local_singleton")
+    refuse("library_terminal_if")
+    refuse("library_file_mistake_is_an_error")
+    refuse("library_file_name_stays")
+    refuse("library_wider_bitwise_operand")
+    refuse("repeated_not_written")
+    build("library_file_is_not_rewritten")
+    run("a_library_file_out_of_order_is_left_as_written")
+    remove_a_folder(library)
+}
+
+func copy_the_library() {
+    make_a_folder(library)
+    copy_a_part("common")
+    copy_a_part("linux")
+    copy_a_part("windows")
+}
+
+func copy_a_part(part: Path) {
+    var from = original.joined(part)
+    var to = library.joined(part)
+    copy_a_folder(from, to)
+}
+
+func refuse(name: String) {
+    var flags = ["--validate-unreached", "--release"]
+    compile(name, flags)
+}
+
+func build(name: String) {
+    var flags = ["--release"]
+    compile(name, flags)
+}
+
+func run(name: String) {
+    var flags = ["--release", "--executable-path=built.exe"]
+    compile(name, flags)
+}
+
+func compile(name: String, flags: List<String>) {
+    console.print(name)
+    var case_name: Path? = name
+    var file_name: Path? = "{name}.spite"
+    crash case_name and file_name
+    make_a_folder(case_name)
+    var entry = case_name.joined(file_name)
+    var cases: Path = ".cases"
+    var written = cases.joined(file_name)
+    copy_a_file(written, entry)
+    var added: Path = ".added"
+    var from = added.joined(case_name)
+    var common = library.joined("common")
+    copy_a_folder(from, common)
+    var entry_before = text_of(entry)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = flags.copy()
+    arguments.append("--standard-library-path=../library")
+    arguments.append("--cache-path={cache()}")
+    var process = Process(compiler, arguments)
+    process.working_directory = case_name
+    process.with_errors = true
+    process.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    var code = process.run()
+    var said = process.read_output_as_string()
+    crash code != null and said != null
+    var lines = said.lines()
+    lines.each(show)
+    console.print("ended with", code)
+    var entry_after = text_of(entry)
+    if entry_after != entry_before {
+        console.print("the program's file is rewritten")
+    }
+    run_what_was_built(case_name)
+    take_out(from, common)
+    remove_a_folder(case_name)
+}
+
+func run_what_was_built(case_name: Path) {
+    var built = case_name.joined("built.exe")
+    fallback File(built).exists()
+    var here = program.working_directory()
+    crash here
+    var arguments = List<String>()
+    var process = Process("{here}/{built}", arguments)
+    var code = process.run()
+    var said = process.read_output_as_string()
+    crash code != null and said != null
+    var lines = said.lines()
+    lines.each(show)
+    console.print("the program ended with", code)
+}
+
+func take_out(from: Path, common: Path) {
+    var folder = Directory(from)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        var name: Path? = entry.path.name
+        crash name
+        var added = common.joined(name)
+        switch entry {
+            Directory: take_out_a_folder(entry.path, added)
+            File: take_out_a_file(entry.path, added)
+        }
+        index = index + 1
+    }
+}
+
+func take_out_a_folder(from: Path, added: Path) {
+    take_out(from, added)
+    remove_a_folder(added)
+}
+
+func take_out_a_file(as_written: Path, added: Path) {
+    if text_of(added) != text_of(as_written) {
+        console.print("the library's file is rewritten:", added)
+    }
+    var file = File(added)
+    crash file.remove()
+}
+
+func show(line: String) {
+    fallback not line.is_empty
+    var here = program.working_directory()
+    crash here
+    var forward = line.replace("\\", "/")
+    var shown = forward.replace("{here}/", "")
+    console.print(shown)
+}
+
+# ../../../README.md#with-a-cache-of-your-own
+func cache(): String {
+    var here = program.working_directory()
+    crash here
+    var of_this_run = program.environment("SPITE_TEST_CACHE")
+    if of_this_run == null or of_this_run.is_empty {
+        return "{here}/../../../.spite/cache_of_the_programs"
+    }
+    return of_this_run
+}
+
+func text_of(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func copy_a_folder(from: Path, to: Path) {
+    make_a_folder(to)
+    var folder = Directory(from)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: copy_a_subfolder(entry, to)
+            File: copy_a_source(entry, to)
+        }
+        index = index + 1
+    }
+}
+
+func copy_a_subfolder(folder: Directory, to: Path) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    var name_path: Path? = name
+    crash name_path
+    var inside = to.joined(name_path)
+    copy_a_folder(folder.path, inside)
+}
+
+func copy_a_source(file: File, to: Path) {
+    var name: Path? = file.file_name
+    crash name
+    fallback name.extension == "spite"
+    var target = to.joined(name)
+    copy_a_file(file.path, target)
+}
+
+func copy_a_file(from: Path, to: Path) {
+    var text = text_of(from)
+    var file = File(to)
+    crash file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func remove_a_folder(folder: Path) {
+    var old = Directory(folder)
+    fallback old.exists()
+    crash old.remove_all()
+}

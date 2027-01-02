@@ -1,0 +1,249 @@
+# ../../../compiler/documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+
+enum Shade {
+    'pale' = -3
+    'plain' = 2
+    'deep' = 9
+}
+
+uses counter = Counter()
+
+var _rounds = 120
+var _steps = 40
+var _modulus = 1009
+var _seeds = 64
+var _few = 8
+var _factor = 31
+var _far = 2000000000
+var _farther: Long = 5000000000
+var _lowest: Long = -9223372036854775807
+var _wide_factor: Long = 72057594037927931
+var _high_bit: UnsignedLong = 9223372036854775808
+var _stopping_seed = 7
+var _share = 3
+var _offset = 1
+
+func test_a_seed_outside_its_test_is_never_looked_up() {
+    var far = unknown(_far)
+    var near = unknown(_few)
+    crash guarded(far) == 0
+    crash guarded(-far) == 0
+    crash guarded(near) == 99
+}
+
+func guarded(seed: Integer): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        if seed >= 0 and seed < round % _seeds {
+            total = (total + mixed(seed)) % _modulus
+        }
+        round = round + 1
+    }
+    return total
+}
+
+func test_a_shade_that_may_be_missing() {
+    var shades: List<Shade?> = ['pale', null, 'deep', 'plain']
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var shade = shades[round % shades.count]
+        if shade {
+            total = (total + shaded(shade)) % _modulus
+        }
+        round = round + 1
+    }
+    crash total == 805
+}
+
+func shaded(shade: Shade): Integer {
+    var number: Integer = shade
+    return mixed(number + _few)
+}
+
+func test_the_lowest_and_the_highest_numbers() {
+    var lowest_seen: Long = 0
+    var highest_seen: UnsignedLong = 0
+    var round = 0
+    while round < _rounds {
+        var low = lowest_of(round % _few)
+        if low < lowest_seen {
+            lowest_seen = low
+        }
+        var high = highest_of(round % _few)
+        if high > highest_seen {
+            highest_seen = high
+        }
+        round = round + 1
+    }
+    crash lowest_seen == _lowest - 1
+    crash highest_seen == _high_bit
+}
+
+func lowest_of(seed: Integer): Long {
+    fallback mixed(seed) >= 0 and seed == _share
+    return _lowest - 1
+}
+
+func highest_of(seed: Integer): UnsignedLong {
+    fallback mixed(seed) >= 0 and seed == _share
+    return _high_bit
+}
+
+func test_answers_of_every_width() {
+    var total: Long = 0
+    var round = 0
+    while round < _rounds {
+        var seed = round % _seeds
+        total = total + small(seed) * 3 + middling(seed) * 5 + large(seed) * 7
+        total = total + wide(seed) / _factor
+        round = round + 1
+    }
+    crash total == 167359141208484916
+}
+
+func small(seed: Integer): Long {
+    return mixed(seed) % _few - _share
+}
+
+func middling(seed: Integer): Long {
+    return mixed(seed) - _modulus / _share
+}
+
+func large(seed: Integer): Long {
+    var answer: Long = mixed(seed)
+    return answer * _modulus * -_modulus
+}
+
+func wide(seed: Integer): Long {
+    var answer: Long = mixed(seed) % _few - _share
+    return answer * _wide_factor
+}
+
+func test_a_seed_far_from_zero() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        total = (total + from_afar(_farther + round % _seeds)) % _modulus
+        total = (total + from_afar(-_farther + round % _seeds)) % _modulus
+        round = round + 1
+    }
+    crash total == 168
+}
+
+func from_afar(seed: Long): Integer {
+    var near: Integer? = seed % _modulus
+    crash near != null
+    return mixed(near)
+}
+
+func test_two_seeds_on_both_sides_of_zero() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var row = round % _few - _share
+        var column = round / _few % _few - _offset
+        total = (total + crossed(row, column)) % _modulus
+        round = round + 1
+    }
+    crash total == 642
+}
+
+func crossed(row: Integer, column: Integer): Integer {
+    return mixed(row * _few + column)
+}
+
+func test_what_a_call_reads_and_writes_outside_stays() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        counter.added = round
+        total = (total + counted(round % _few)) % _modulus
+        round = round + 1
+    }
+    crash counter.calls == _rounds
+    crash total == 384
+}
+
+func counted(seed: Integer): Integer {
+    counter.calls = counter.calls + 1
+    return mixed(seed + counter.added)
+}
+
+func test_every_call_hands_out_an_object_of_its_own() {
+    var made = List<List<Integer>>()
+    var round = 0
+    while round < _rounds {
+        var numbers = listed(round % _few)
+        numbers.append(round)
+        made.append(numbers)
+        round = round + 1
+    }
+    var total = made.sum_by(count_of)
+    crash total == 360
+}
+
+func listed(seed: Integer): List<Integer> {
+    return [mixed(seed), seed]
+}
+
+func count_of(numbers: List<Integer>): Integer {
+    return numbers.count
+}
+
+func test_a_call_to_itself_and_through_a_function() {
+    var works: List<Function<Integer, Integer>> = [mixed, climbed]
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var work = works[round % works.count]
+        crash work
+        total = (total + climbed(round % _few) + work(round % _few)) % _modulus
+        round = round + 1
+    }
+    crash total == 270
+}
+
+func climbed(seed: Integer): Integer {
+    if seed <= 1 {
+        return mixed(seed)
+    }
+    return (climbed(seed - 1) + climbed(seed - 2)) % _modulus
+}
+
+func test_a_seed_that_would_stop_is_not_asked() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var seed = round % _few
+        if seed != _stopping_seed {
+            total = (total + checked(seed)) % _modulus
+        }
+        round = round + 1
+    }
+    crash total == 372
+}
+
+func checked(seed: Integer): Integer {
+    crash seed != _stopping_seed
+    return mixed(seed)
+}
+
+func mixed(seed: Integer): Integer {
+    var value = seed
+    var step = 0
+    while step < _steps {
+        value = (value * _factor + step) % _modulus
+        step = step + 1
+    }
+    return value
+}
+
+func unknown(number: Integer): Integer {
+    var never = File("never_written.txt")
+    if never.exists() {
+        return number + 1
+    }
+    return number
+}

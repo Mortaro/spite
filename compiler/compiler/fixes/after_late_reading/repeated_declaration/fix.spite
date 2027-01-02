@@ -18,7 +18,7 @@ func after_a_late_read(): List<Fixes.ProgramBeingFixed.Kind> {
     return ['late']
 }
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return [Fixes.AfterReading.PrefixedClasses.Fix]
 }
 
@@ -202,14 +202,82 @@ func member_for_the_entry(
         return rule.written_from(table, entry.namespace, moved_to, member)
     }
     var reached = table.find(member, holder.namespace)
-    if reached == null {
-        return member
-    }
     var from_the_entry = table.find(member, entry.namespace)
+    if reached == null {
+        if from_the_entry or is_declared_by(holder, member) {
+            return member
+        }
+        return member_found_nowhere(member, holder, entry)
+    }
     if from_the_entry and from_the_entry.namespace == reached.namespace {
         return member
     }
-    return reached.namespace
+    return shortest_from(entry.namespace, reached.namespace)
+}
+
+# ../../../../documentation/fixes.md#a-moved-union-names-its-classes-from-where-it-lands
+func member_found_nowhere(
+    member: String,
+    holder: AbstractSyntaxTree.Shapes.SourceFile,
+    entry: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    var meant = table.map.only_class_named(member)
+    if not meant.is_empty {
+        return shortest_from(entry.namespace, meant)
+    }
+    var owner_path = member.split(".")
+    var declared = owner_path.remove_last()
+    crash declared != null
+    if owner_path.is_empty {
+        return member
+    }
+    var owner = owner_path.join(".")
+    var reached = table.find(owner, holder.namespace)
+    var owner_meant = table.map.only_class_named(owner)
+    if reached {
+        owner_meant = reached.namespace
+    }
+    var from_the_entry = table.find(owner, entry.namespace)
+    var is_found_there = from_the_entry and from_the_entry.namespace == owner_meant
+    if owner_meant.is_empty or is_found_there {
+        return member
+    }
+    var written = shortest_from(entry.namespace, owner_meant)
+    return "{written}.{declared}"
+}
+
+func is_declared_by(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
+    var finding = Symbols.RepeatedDeclarations(table)
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if finding.declares_a_type_named(declaration, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/fixes.md#a-moved-union-names-its-classes-from-where-it-lands
+func shortest_from(from_namespace: String, namespace: String): String {
+    var segments = namespace.split(".")
+    var start = segments.count - 1
+    while start >= 0 {
+        var shorter = segments.copy()
+        var dropped = 0
+        while dropped < start {
+            shorter.remove_at(0)
+            dropped = dropped + 1
+        }
+        var candidate = shorter.join(".")
+        var reached = table.find(candidate, from_namespace)
+        if reached and reached.namespace == namespace {
+            return candidate
+        }
+        start = start - 1
+    }
+    return table.map.root_keys.shown(namespace)
 }
 
 func remove_the_copy(tree: AbstractSyntaxTree.Shapes.SourceFile, repeat: Symbols.Repetition, copied: String) {

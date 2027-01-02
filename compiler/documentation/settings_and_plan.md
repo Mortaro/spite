@@ -281,8 +281,12 @@ A run decides before each start whether another test, or another part of its com
   (`oom_kill` in `/proc/vmstat`) went up. The run starts nothing beside it, and tells `ran again alone: ...` under its line. Stopped once more,
   it fails and says that too. A test that ran out of time fails as any other (D5674).
 
-- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take on Linux, tests/testing/a_test_run_counts_what_the_programs_of_a_test_hold
-  and tests/testing/a_test_run_writes_its_claim_only_when_a_test_starts_or_ends on Windows.
+- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take, tests/testing/two_test_runs_at_once_both_finish,
+  tests/testing/a_test_run_waits_for_room_and_goes_on_when_there_is_some and
+  tests/testing/a_test_the_system_stopped_without_an_out_of_memory_count_is_not_repeated on Linux,
+  tests/testing/a_test_run_counts_what_the_programs_of_a_test_hold and tests/testing/a_test_run_writes_its_claim_only_when_a_test_starts_or_ends
+  on Windows. A test can't make the kernel run out of memory, so the run that repeats such a test alone is shown by hand in a memory group of 150 MB
+  (mortaro/spite#1797); the test above shows only that a kill the kernel didn't count as memory is not repeated.
 
 ### A test jumps over its sleeps
 
@@ -340,6 +344,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `another_turn` | [gives every pass one more turn at the end of its stage](architecture.md#another-turn-for-every-pass) and tells what it still changes; the turns stay in the executable |
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 | `listings` | [counts how often the functions of a known class were listed whole](optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others) while the program was built |
+| `printed_classes` | lets a program name what only the library may name, so the classes that `--inspect=classes` prints can be built again |
 | `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
 | `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
 | `first_callers` | [replays the first caller of every copy from the call lists and compares it](high_representation.md#checking-the-first-callers) |

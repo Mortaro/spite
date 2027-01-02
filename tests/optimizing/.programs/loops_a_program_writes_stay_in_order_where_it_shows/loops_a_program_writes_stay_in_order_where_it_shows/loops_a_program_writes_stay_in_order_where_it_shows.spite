@@ -1,0 +1,106 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var teams = List<Team>()
+
+# ../../../../../compiler/documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func LoopsAProgramWritesStayInOrderWhereItShows() {
+    load "../../../../.shared/written_code"
+    var index = 0
+    while index < 8 {
+        var team = Team(index)
+        teams.append(team)
+        index = index + 1
+    }
+    var merged_teams = larger_than_one(teams)
+    var merged = first_of_size(merged_teams, 5)
+    var printed_teams = printed_larger_than_one(teams)
+    var printed = first_of_size(printed_teams, 5)
+    var marked_teams = marked_larger_than_one(teams)
+    var marked = first_of_size(marked_teams, 5)
+    var waited_teams = waited_larger_than_one(teams)
+    var waited = first_of_size(waited_teams, 5)
+    var stopped_teams = stopped_larger_than_one(teams)
+    var stopped = first_of_size(stopped_teams, 5)
+    crash merged and printed and marked and waited and stopped
+    console.print("found:", merged.size, printed.size, marked.size, waited.size, stopped.size)
+    var seen = teams.filter_seen()
+    console.print("marked before the first was found:", seen.count)
+    var producers = ["larger_than_one", "printed_larger_than_one", "marked_larger_than_one", "waited_larger_than_one", "stopped_larger_than_one"]
+    producers.each(show_whether_it_is_merged)
+}
+
+func larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func printed_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            console.print("large:", all[index].size)
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func marked_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            all[index].seen = true
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func waited_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var a_moment = Duration(1, 'milliseconds')
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            program.sleep(a_moment)
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func stopped_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        crash all[index].size < 100
+        if all[index].size > 1 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func first_of_size(all: List<Team>, wanted: Integer): Team? {
+    return all.find_by_size(wanted)
+}
+
+func show_whether_it_is_merged(producer: String) {
+    var merged = code.functions_naming("._fused__{producer}$of_")
+    console.print(producer, "is one loop with find_by_size:", merged == 1)
+}

@@ -570,6 +570,34 @@ func compare(big: UnsignedLong, small: Integer) {
 this value is an Integer, which may not fit in an UnsignedLong: write 'var converted: UnsignedLong? = value' on its own line
 ```
 
+Both sides run, the left one first, also where one of them is `null`. Only `and` and `or` leave their right side out:
+
+```gdscript title=sides/sides.spite entry
+uses console = Console()
+
+func Sides() {
+    var is_one = counted("left") == found("right")
+    var is_both = is_one and counted("never") == 1
+    console.print(is_one, is_both)
+}
+
+func counted(name: String): Integer {
+    console.print(name)
+    return 1
+}
+
+func found(name: String): Integer? {
+    console.print(name)
+    fallback name == "here"
+    return 1
+}
+```
+```output
+left
+right
+false false
+```
+
 ### Comparisons beside each other
 
 `left < 0 == right < 0` asks whether both comparisons say the same. The order comes first and the `==` after it, also with `!=`, and the compiler
@@ -1079,32 +1107,34 @@ A few functions are called for you, so they have to look the way the compiler ca
 
 | Function | Called |
 |---|---|
-| `func drop()` | when the last reference to the object goes, to give back what C gave ([memory.md](memory.md#drop-only-gives-back-what-c-gave)) |
+| `func dispose_foreign_resources()` | when the last reference to the object goes, to give back what C gave ([memory.md](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave)) |
 | `func equals(other: Class): Boolean` | for `==` and `!=` |
 | `func less_than(other: Class): Boolean` | for `<` and `>=` |
 | `func greater_than(other: Class): Boolean` | for `>` and `<=` |
 | `func copy(): Class` | by nobody but you, in place of the one every class has ([memory.md](memory.md#do-call-copydeep_copy-for-an-independent-object)) |
 | `func deep_copy(): Class` | the same, and wherever a deep copy reaches such an object |
 
+An everyday word such as `drop` means nothing to the compiler: a game's `func drop(item: Item)` runs only where you call it.
+
 `Class` stands for the class itself. Anything else is an error that shows the right form:
 
-```gdscript title=drop_with_parameter/handle.spite
+```gdscript title=disposal_with_parameter/handle.spite
 var open = true
 
-func drop(_reason: Integer) {
+func dispose_foreign_resources(_reason: Integer) {
     open = false
 }
 ```
-```gdscript title=drop_with_parameter/drop_with_parameter.spite entry error
+```gdscript title=disposal_with_parameter/disposal_with_parameter.spite entry error
 uses console = Console()
 
-func DropWithParameter() {
+func DisposalWithParameter() {
     var handle = Handle()
     console.print(handle.open)
 }
 ```
 ```diagnostic
-'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'
+'dispose_foreign_resources' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func dispose_foreign_resources()'
 ```
 
 The text of a value comes from a cast constructor, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)),

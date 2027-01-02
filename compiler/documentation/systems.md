@@ -1,7 +1,9 @@
 # What shared code asks of a system
 
-The standard library is written once, in `standard_library/common`. Where it needs something that every system does in its own way, it asks for a function: the class in
-`common` declares it without a body, and the file of the same class in `windows/` and in `linux/` has the body. This page lists each of them and says what it answers.
+The standard library is written once, in `standard_library/common`. Where it needs something that every system does in its own way, it asks for a function: the code in
+`common` calls it like any other, and the file of the same class in `windows/` and in `linux/` has it. `common` doesn't declare it there, because
+[a function without a body is one the compiler writes](../../documentation/packages.md#a-function-without-a-body) (D5834), and the compiler refuses a declaration in
+`common` whose body stands in a system's file. This page lists each of them and says what it answers.
 What the compiler asks of a system is [another list](architecture.md#what-each-system-primitive-answers).
 
 A function that is asked for this way does only what stands here:
@@ -17,16 +19,19 @@ A function that is asked for this way does only what stands here:
   `Program.sleep` and `_pause` go on with the time that is left. Only three may come back early with "nothing yet": `_wait_for_event`, `_first_readable` and
   `wait_for_events`. Windows has no such calls.
 
-The test `every_system_does_only_what_shared_code_asks` reads the library's sources, for all systems at once. It names a function that only one system has, one that both have
-but `common` doesn't declare, other parameters, a way to a check point or to another public question that does more than read, a function of the program that is handed over, a
-call that waits without a look at an interruption, and an entry that is missing here or left over. It follows calls by the types written in the
-source. Where no type is written, it takes every function of that name, so it may name one too many, but misses none that is written as a call. A variable or an attribute that is
-given a new value may let go of an object, so it follows that object's `drop` too. It doesn't see a `drop` of an object that lies in a list or in another object.
+The test `every_system_does_only_what_shared_code_asks` reads the library's sources, for all systems at once. What shared code asks for is every public function of a
+system's file, and every private one that `common` calls. The test names one that only one system has, other parameters or another answer, a way to a check point or to another
+public question that does more than read, a function of the program that is handed over, a call that waits without a look at an interruption, a function without a body that the
+compiler doesn't write, and an entry that is missing here or left over. It follows calls by the types written in the source. Where no type is written, it takes every function of that
+name, so it may name one too many, but misses none that is written as a call. A variable or an attribute that is given a new value may let go of an object, so it follows that
+object's `dispose_foreign_resources` too. It doesn't see a `dispose_foreign_resources` of an object that lies in a list or in another object.
 
-To add a function: declare it in `common` without a body, write it for each system, and add its line here.
+To add a function: call it in `common`, write it for each system, and add its line here. A system that lacks one doesn't compile: the error names the function and each place in
+`common` that calls it, so `spite --validate-unreached --target-operating-system=linux` in `standard_library/` lists what a new system still has to write.
 
-Three functions of `DynamicLibrary` (`_open_library`, `_open_a_system_library` and `_close_library`) have a body for Linux only: on Windows the compiler writes them.
-`DynamicLibrary.CLong` is made from a `Long` on every system, and Windows, where C's `long` is 4 bytes, halts on one that doesn't fit. `TimeZone.drop` stands on Windows alone: it closes the
+Three functions of `DynamicLibrary` (`_open_library`, `_open_a_system_library` and `_close_library`) have a body for Linux only: on Windows the compiler writes them, so the
+file in `windows/` declares them without one.
+`DynamicLibrary.CLong` is made from a `Long` on every system, and Windows, where C's `long` is 4 bytes, halts on one that doesn't fit. `TimeZone.dispose_foreign_resources` stands on Windows alone: it closes the
 calendar of the system, and Linux opens none.
 
 ## One program is lowered alike for every system
@@ -37,7 +42,7 @@ functions that free an object by its class). Numbers may differ: a class has ano
 
 The test `shared_code_is_lowered_alike` builds one program for both systems on one computer and compares every function that both have, about 900 of them. It uses a development
 build, in which no function is copied into another. A function of the program or of `standard_library/common` that differs is named. Today only
-`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`. Two more programs do the same for files and folders
+`DynamicLibrary.dispose_foreign_resources` is, since on Windows the compiler writes `_close_library`. Two more programs do the same for files and folders
 (`files_and_folders_are_lowered_alike`) and for started programs, sockets and waiting (`processes_and_sockets_are_lowered_alike`).
 
 A class with a file for each system has attributes of its own there, and the function the compiler merges to make such an object names every attribute it leaves out
@@ -123,7 +128,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 
 ### FileSystemWatcher
 
-- `drop()`: ends every watch.
+- `dispose_foreign_resources()`: ends every watch.
 - `_separates_folders_at(path, at)`: whether a separator of folders stands there: `/`, and on Windows `\\` too.
 - `_watch_named(folder, path, name)`: watches one file of a folder; `false` when it can't.
 - `_watch_folder(path)`: watches a folder and everything below; `false` when it can't.
@@ -181,6 +186,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_total_megabytes()`: how much memory the program may use at most, which sets the reserve a test run leaves.
 - `_memory_kills()`: how many processes the system has stopped because memory ran out; 0 where it doesn't count them.
 - `_claims_folder()`: where [test runs tell each other](settings_and_plan.md#test-runs-share-the-computer) what they run; `null` where they can't.
+- `_arguments()`: what the program was started with, without its own name in front.
 - `_process_number()`: the number the system knows this program by, which names its file there.
 - `_is_running_process(number)`: whether the program of that number still runs, so the file of one that ended is removed.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
@@ -221,6 +227,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_send_from(room, bytes)`: how many bytes went out; less than 0 for an error.
 - `_would_wait(received)`: whether what `_receive_from_the_system` just answered only says that nothing is there yet. `false` when it closed or broke.
 - `_limit_waits(milliseconds)`: how long reading and writing may wait; 0 means without end.
+- `_end_sending()`: tells the other side that nothing more comes, and still reads what it sends.
 - `_close_handle()`: closes the socket.
 
 ### Tcp.Server
@@ -255,7 +262,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_receive_plain()`: the next bytes, waiting for them; `null` when the other side ended or broke.
 - `_send_plain(bytes)`: whether everything went out.
 - `_say_goodbye()`: tells the other side that nothing more comes.
-- `_free_the_session()`: gives what the system holds for the connection back to it. `drop()` calls it too.
+- `_free_the_session()`: gives what the system holds for the connection back to it. `dispose_foreign_resources()` calls it too.
 - `_forget_what_came()`: lets go of what the connection still holds, such as bytes nobody has read yet.
 
 ### Udp.Server
@@ -283,4 +290,4 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_lock_the_pointer_natively()`: keeps the pointer in the window.
 - `_unlock_the_pointer_natively()`: lets it go.
 - `_close_natively()`: closes the window.
-- `_give_back_natively()`: gives the window back to the system. `drop()` calls it.
+- `_give_back_natively()`: gives the window back to the system. `dispose_foreign_resources()` calls it.

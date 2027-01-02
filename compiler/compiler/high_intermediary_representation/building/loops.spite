@@ -42,6 +42,7 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var reads_start = state.context.narrowed_reads.count
     var build_reads_before = state.context.folded_build_reads
     var condition = operators.condition_of(statement.condition)
+    var condition_end = state.context.logged_calls.count
     if state.context.scope.narrowed_type_of(state.context.rechecked_path) {
         state.context.rechecked_paths.append(state.context.rechecked_path)
     }
@@ -51,13 +52,13 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     decided_conditions.note_a_decided_condition(condition, "while", written_condition, build_reads_before)
     var condition_work = state.context.pending
     state.context.pending = List<Compiler.Statement>()
-    var condition_start = state.context.logged_calls.count
     var logged = LoggedWrites(state)
     condition_work.each(logged.log_the_calls_of)
     logged.log_a_value(condition, statement.line)
     state.facts_checks = List<String>()
     statements.read_facts(statement.condition)
-    state.condition_start = condition_start
+    var logged_sides = LoggedSides(state.context)
+    logged_sides.leave_the_second_log_behind(statement.condition, log_start, condition_end)
     var paths = state.facts_paths
     var types = state.facts_types
     var notes = state.facts_checks
@@ -74,16 +75,20 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
         state.context.loop_reads = List<String>()
     }
     var last_test = state.context.logged_calls.count
+    logged_sides.log_the_sides_again(log_start, condition_end)
+    var last_end = state.context.logged_calls.count
     condition_work.each(logged.log_the_calls_of)
-    statements.log_a_condition_that_calls(written_condition, condition, statement.line)
+    statements.log_a_condition_that_calls(condition, statement.line)
+    logged_sides.leave_the_second_log_behind(statement.condition, log_start, last_end)
     if condition_work.is_empty {
         var made = HighIntermediaryRepresentation.Statements.While(condition, body, statement.line)
         statements.add(made)
     } else {
         add_a_loop_whose_condition_works(condition_work, condition, body, statement.line)
     }
-    state.condition_start = last_test
+    state.log_shift = last_test - log_start
     statements.go_on_with_the_opposite(statement.condition, statement.line, "the end of {check}")
+    state.log_shift = 0
 }
 
 # ../../../documentation/architecture.md#work-a-condition-needs-runs-where-the-condition-reaches-it
@@ -358,9 +363,21 @@ func fact_value_of(condition: Compiler.Expression, fact_path: String, is_recheck
     if is_rechecked {
         state.context.rechecked_path = fact_path
     }
+    var reads_before = state.context.narrowed_reads.count
     var written_value = state.values.value_of(condition, null)
     state.context.rechecked_path = outer_rechecked
+    mark_the_reads_of_a_fact(reads_before)
     return written_value
+}
+
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func mark_the_reads_of_a_fact(reads_before: Integer) {
+    var index = reads_before
+    while index < state.context.narrowed_reads.count {
+        var read = state.context.narrowed_reads[index]
+        read.is_of_a_fact = true
+        index = index + 1
+    }
 }
 
 func read_a_negated_count(
@@ -440,6 +457,11 @@ func read_a_negated_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.Bin
     if binary.operator == 'equal_equal' and names_null(binary.right) {
         crash binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         statements.read_a_fact(binary.left.target)
+        return true
+    }
+    if binary.operator == 'equal_equal' {
+        var the_class_left = TheClassLeft(state)
+        the_class_left.read_a_denied_comparison(binary)
         return true
     }
     fallback binary.operator == 'not_equal' and not names_null(binary.right)
