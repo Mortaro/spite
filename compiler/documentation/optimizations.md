@@ -6562,6 +6562,49 @@ loads, and the functions it changed are cleaned once more, which clears both loo
 
 - **Checked by**: tests/optimizing/a_question_is_asked_before_its_loop
 
+## A check the loop cannot change is asked once before it
+
+```gdscript piece
+func stop_or_go_on(words: List<String>, factor: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < words.count {
+        fallback factor > 0
+        total = total + words[index].length * 2
+        index = index + 1
+    }
+    console.print("after", index)
+    return total
+}
+```
+
+The file can't say `fallback factor > 0` before this loop: with an empty list the function goes on and prints, and a `fallback` before the loop would leave
+([what the file may move](fixes.md#what-doesnt-change-in-a-loop-is-written-before-it), D5661). Its answer is the same in every pass, though, so the
+machine code asks it once, where the first pass would: on the way into the loop, the loop's own test comes first, and only when the loop runs is `factor > 0`
+asked. If it holds, the loop runs without it; if not, the function leaves as the first pass would have. A `crash` is treated the same way. What is asked before
+the check is worked out a second time when the loop begins, which costs one comparison once.
+
+**When it applies:** to a branch in a loop of which one side leaves the loop, when
+
+- every pass gets there through the same blocks from the loop's start, whose other ways lead out of the loop too, with nothing on the way that calls, writes,
+  allocates, frees or is checked: constants, copies, arithmetic, comparisons, selections and loads that can't fault. At most 8 blocks and 24 instructions
+  are copied;
+- the register it asks is written nowhere in the loop, or once on that way, by an instruction that is no load and reads only such registers.
+
+A check in a loop inside another one that the outer loop doesn't change either moves on out of it, when the outer loop reaches the inner one the same way.
+
+**When it does not apply:** a check behind a `print` or any other call, since the first pass must print before it leaves; a check of an attribute, which the loop
+reads again in each pass because a call or another thread may change it; a branch whose both sides stay in the loop, which
+[is asked before it](#a-question-the-loop-cannot-change-is-asked-before-it) by doubling the loop instead.
+
+**What a program can observe:** nothing but time. The first pass does the same steps in the same order, and no call, write or allocation is done twice.
+
+**Where:** `low_optimization_passes/checks_before_loops`, right after the questions before loops, so the cleaning after them takes the comparison out
+of the loop. It ends with no round limit: each round turns a branch of one loop into a jump and adds branches only outside that loop, so the branches, counted
+by how deep they are in loops, only fall.
+
+- **Checked by**: tests/optimizing/a_check_the_loop_cannot_change_is_asked_once
+
 ## A class is split where a constant attribute decides its branches
 
 A class whose objects keep a value known while compiling in an attribute is compiled once per value its objects
@@ -6785,6 +6828,9 @@ over finitely many things:
 - [What a loop does not change](#what-a-loop-does-not-change-is-computed-before-it) (`loop_invariants`): every
   round moves an instruction out of the loop's blocks, which stay the same while it runs. A singleton's test moved
   out of a loop lands just before it, inside one loop fewer, so the sum of the tests' loop depths falls each time.
+- [A check the loop cannot change](#a-check-the-loop-cannot-change-is-asked-once-before-it) (`checks_before_loops`): every
+  round turns one branch of a loop into a jump, and the branches it adds stand outside that loop, in fewer loops, so the
+  branches, taken as a collection of loop depths, only fall.
 - The slots of singletons made at start (`made_singletons`): a register or a load is marked at most once and never
   unmarked.
 - The objects a register may hold, for [exact decimal sums](#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact)

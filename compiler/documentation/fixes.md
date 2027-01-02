@@ -246,7 +246,8 @@ A line that does the same in every pass of a `while` is written before the loop,
 
 An attribute, a call, a getter and a text with a hole stay, because a called function or another thread may change what they give. What moves out of an inner
 loop goes on out of the loop around it. What stays is asked in every pass. The machine code only works out some of its values once
-([optimizations.md](optimizations.md#what-a-loop-does-not-change-is-computed-before-it)).
+([optimizations.md](optimizations.md#what-a-loop-does-not-change-is-computed-before-it)), and asks a `fallback` or a `crash` that stays once, on the
+way into the loop ([optimizations.md](optimizations.md#a-check-the-loop-cannot-change-is-asked-once-before-it)).
 
 ### A line in `drop()` that only lets go
 
