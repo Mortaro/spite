@@ -409,10 +409,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a write must be one every class takes. A read (attribute or function) whose classes answer different types, `Integer` in
   `Cat` and `String` in `Dog`, gives each class's own value: a place that takes either (`console.print`, a hole) takes it,
   and a place of one type (`var years: Integer = animal.age`) is an error naming both classes and types: use a `switch`.
-- A getter (`func get_full_name(): String`, read `hero.full_name`) gives a plain value or an object that is already
-  there; anything that makes a new object or does something is a function (`body.normalized()`, `hero.copy()`). The
-  compiler rewrites both ways: a function without parameters that only gives what is there becomes the getter, a getter
-  that makes something on any path becomes the function. `hero.full_name()` on a getter is fixed to `hero.full_name`.
+- A getter (`func get_level(): Integer`, read `hero.level`) builds nothing: it gives a plain value, or an object or a text
+  that is already there (an attribute, an item, another getter, a text in quotes with nothing to fill in). What builds an
+  object or a text, or does something, is a function (`body.normalized()`, `hero.copy()`, `hero.full_name()` when it
+  joins two names). The compiler rewrites both ways: a function without parameters that builds nothing becomes the
+  getter, a getter that builds on any path becomes the function. `hero.level()` on a getter is fixed to `hero.level`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a slot in its name (`show_<attribute:
   AttributeDeclaration>(label: Label)`, called `show_text(label)`) is a
