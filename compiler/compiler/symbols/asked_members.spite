@@ -1,0 +1,85 @@
+var symbols: SymbolTable
+
+# ../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func AskedMembers(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# Does a `type` that the program declares have a member that this function answers: a function of the same name that takes
+# as many parameters, or a getter whose name without `get_` is a member that is not a function?
+# ../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func is_asked(name: String, parameter_count: Integer): Boolean {
+    var namespaces = symbols.map.classes_by_namespace.values()
+    var index = 0
+    while index < namespaces.count {
+        var class_files = namespaces[index]
+        crash class_files
+        if any_asks(class_files, name, parameter_count) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func any_asks(class_files: List<Mapping.ClassFile>, name: String, parameter_count: Integer): Boolean {
+    var index = 0
+    while index < class_files.count {
+        var class_file = class_files[index]
+        if not class_file.is_implicit and not symbols.is_library_path(class_file.path) and declares_one_asking(class_file, name, parameter_count) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_one_asking(class_file: Mapping.ClassFile, name: String, parameter_count: Integer): Boolean {
+    var parsed = symbols.files[class_file.path]
+    if parsed == null {
+        parsed = symbols.tree_to_ask_about(class_file)
+    }
+    fallback parsed
+    var index = 0
+    while index < parsed.declarations.count {
+        var declaration = parsed.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and has_one_asking(declaration, name, parameter_count) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func has_one_asking(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration, name: String, parameter_count: Integer): Boolean {
+    var index = 0
+    while index < declaration.members.count {
+        var member = declaration.members[index]
+        if asks_for(member, name, parameter_count) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func asks_for(member: AbstractSyntaxTree.Shapes.Types.TypeMember, name: String, parameter_count: Integer): Boolean {
+    var taken = function_parameters_of(member)
+    if member.name == name {
+        return taken == parameter_count
+    }
+    fallback parameter_count == 0 and taken < 0
+    fallback name.starts_with("get_")
+    var asked = name.slice(4, name.length)
+    crash asked != null
+    return asked == member.name
+}
+
+# How many parameters the function that the member asks for takes, or -1 when the member is not a function.
+func function_parameters_of(member: AbstractSyntaxTree.Shapes.Types.TypeMember): Integer {
+    var result = member.result
+    if result and result.path.count == 1 and result.path.first == "Function" {
+        return result.arguments.count - 1
+    }
+    return -1
+}

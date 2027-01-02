@@ -146,6 +146,14 @@ func is_a_stored_member(written: String, member: String, written_in: String): Bo
     return answer
 }
 
+# ../../../documentation/cache.md#the-checked-entry
+func is_asked_by_a_type(name: String, parameter_count: Integer): Boolean {
+    var members = AskedMembers(symbols)
+    var answer = members.is_asked(name, parameter_count)
+    note("asked\t{name} {parameter_count}\tprogram", answer)
+    return answer
+}
+
 func has_a_getter_that_does_something(member: String): Boolean {
     var members = StoredMembers(symbols)
     var answer = members.has_a_getter_that_does_something(member)
@@ -220,6 +228,15 @@ func answer_now(question: String): String {
         crash parts_written.count == 2
         var stored = is_a_stored_member(parts_written[0], parts_written[1], written_in)
         return yes_or_no(stored)
+    }
+    if kind == "asked" {
+        var parts_asked = written.split(" ")
+        crash parts_asked.count == 2
+        var digits = parts_asked[1]
+        var count: Integer? = digits
+        crash count != null
+        var is_asked = is_asked_by_a_type(parts_asked[0], count)
+        return yes_or_no(is_asked)
     }
     if kind == "load rewrites" {
         var rewrites = rewrites_a_load(written_in, written)
