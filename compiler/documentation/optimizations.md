@@ -11404,8 +11404,8 @@ A light call between two heavy ones is such a declaration as well, if it can't h
 
 **When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`proofs/work_weights.spite`:
 each statement 1, a loop's body times its bound, the literal it is counted to, the number a named constant nothing
-writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
-band they start. Otherwise the run stays in order, as written, unless
+writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least 100,000, the work the bands give
+each band ([measured](#a-call-beside-another-pays-from-100000)). Otherwise the run stays in order, as written, unless
 [its size can be asked for while the program runs](#a-size-known-only-while-the-program-runs-is-asked-for-first).
 
 **Why the output cannot change (mortaro/spite#222, D1747).** Quiet work shows nothing but its halt: it prints
@@ -11446,7 +11446,7 @@ right after it, before anything else happens. The pass is `high_optimization_pas
   the one [the bands ask of their items](proofs.md#passes-that-write-only-what-they-alone-reach).
 
 A call takes part when it is a statement of its own or gives a number to a new name, is called on the function's own object, an attribute of it
-or an object that the function made, is handed only what's already there, and weighs at least a million, as
+or an object that the function made, is handed only what's already there, and weighs at least 100,000, as
 [independent calls](#independent-calls-in-a-row-run-at-once) do. Between two of them only numbers may be worked out.
 
 **When it does not apply:** the work prints, reads a file or calls a library; it uses a singleton; it takes a `fallback` whose place a crash report would show;
@@ -11459,6 +11459,27 @@ stay in order, with the reason, under "Calls run one after the other", and each 
 Checked by `tests/optimizing/calls_that_write_apart_run_at_once`, `tests/optimizing/calls_that_may_meet_run_in_order` and
 `tests/optimizing/objects_shared_deep_down_are_written_in_order`, and `tests/optimizing/calls_at_once_keep_the_form_of_a_list` for the lists.
 
+### A call beside another pays from 100,000
+
+Two calls in a row ran at once from a weight of a million each (D5770), about 1.7 milliseconds of work on the computer below, where
+one step of `(value * 31 + step) % 1009` weighs about 3 and takes about 5 nanoseconds. That was measured against running them in order
+(mortaro/spite#221). Two calls of a fixed size, 100 million steps in each of them altogether, in seconds, on Linux with 4 processors
+at 2.1 GHz:
+
+| steps in a call | at once | in order |
+|---|---|---|
+| 300 | 0.99 (not split: below the weight of that build) | 1.00 |
+| 1,000 | 0.52 to 0.65 | 0.79 to 1.02 |
+| 3,000 | 0.51 to 0.55 | 0.99 to 1.04 |
+| 10,000 | 0.52 to 0.56 | 0.96 to 1.04 |
+| 100,000 | 0.50 to 0.53 | 1.00 to 1.03 |
+
+Calls that come again and again find a thread of the pool still [looking for work](#a-thread-looks-for-a-moment-before-it-sleeps), so even
+5 microseconds pay there. A pair that runs once wakes a thread that sleeps, which costs the system several microseconds. So a call
+runs beside another from a weight of 100,000, about 170 microseconds here: the work the bands give each band, ten times what a wake
+costs (`least_weight` in `calls_apart/pass.spite` and `overlapped_work/pass.spite`, and `size_asked.spite` for a size known while
+running). It hasn't been measured on Windows.
+
 ### A size known only while the program runs is asked for first
 
 ```gdscript piece
@@ -11470,8 +11491,8 @@ func walk_twice(rounds: Integer) {
 ```
 
 How much `walked(rounds)` does depends on a number that the compiler doesn't know (mortaro/spite#221). It knows what one round weighs, though. So it works
-out from how many rounds on a call weighs a million, and the program compares the number with that before the calls: with rounds of weight 12, `rounds` must be
-at least 83,334. If so, the calls run at once; otherwise they run as written (`calls_apart/size_asked.spite`).
+out from how many rounds on a call weighs 100,000, and the program compares the number with that before the calls: with rounds of weight 12, `rounds` must be
+at least 8,334. If so, the calls run at once; otherwise they run as written (`calls_apart/size_asked.spite`).
 
 The number may be handed over, be an attribute of the object, or be the count of a list whose items weigh 256 or more each. The loop that counts to it may stand in the
 called function or in one it calls, and inside a loop whose rounds are known. When several loops qualify, the one that needs the fewest rounds is asked about.
