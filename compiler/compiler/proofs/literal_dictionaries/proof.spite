@@ -20,6 +20,8 @@ var setter = Model.FunctionModel("", "", null, null, null, null, null, false, fa
 var constructor: Model.FunctionModel? = null
 var missed = 0
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     fallback high.collections_are_the_librarys
@@ -106,16 +108,15 @@ func record() {
     written.missed = missed
     program.literal_dictionaries.append(written)
     fallback missed > 0
-    var marking = HighOptimizationPasses.Rewriting(this)
-    marking.rewrite_block(current.body)
+    _visitor.read(current.body, this)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.Call and is_a_folded_read(value) {
-        mark_a_missing_key(value)
-    }
-    return value
+func shown_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and is_a_folded_read(value)
+    mark_a_missing_key(value)
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func mark_a_missing_key(call: HighIntermediaryRepresentation.Values.Call) {
     var position = asked_position(call)

@@ -1,0 +1,265 @@
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+
+generic $side
+
+var line = 0
+
+var _side: $side
+
+func Walk(starting_side: $side) {
+    _side = starting_side
+}
+
+func walk_or_none(statement: Compiler.Statement?) {
+    fallback statement
+    _walk_a_statement(statement)
+}
+
+func visited(value: Compiler.Value): Compiler.Value {
+    var replaced = _side.shown_or_rewritten(value)
+    walk_the_parts(replaced)
+    return replaced
+}
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func walk_the_parts(value: Compiler.Value) {
+    switch value {
+        Values.AttributeRead: _walk_an_attribute_read(value)
+        Values.Call: _walk_a_call(value)
+        Values.Conversion: _walk_a_conversion(value)
+        Values.ForeignCall: _walk_a_foreign_call(value)
+        Values.MachineOperation: _walk_an_operation(value)
+        Values.MakeObject: _walk_the_list(value.arguments)
+        Values.Negation: _walk_a_negation(value)
+        Values.NumberRoom: _walk_a_number_room(value)
+        Values.PresenceTest: _walk_a_presence_test(value)
+        Values.ShapeCall: _walk_a_shape_call(value)
+        Values.Class.OfValue: _walk_a_class_of_value(value)
+        Values.Class.Membership: _walk_a_class_test(value)
+        Values.Function.Value: _walk_a_function_value(value)
+        Values.Function.ValueCall: _walk_a_function_value_call(value)
+        Values.WholeNumber: return
+        Values.DecimalNumber: return
+        Values.TextConstant: return
+        Values.NullConstant: return
+        Values.LocalRead: return
+        Values.ThisRead: return
+        Values.Class.Object: return
+        Values.Function.Fact: return
+    }
+}
+
+func _walk_a_block(block: Statements.Block?) {
+    fallback block
+    block.statements.each(_walk_a_statement)
+}
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func _walk_a_statement(statement: Compiler.Statement) {
+    _show_a_statement(statement)
+    switch statement {
+        Statements.Declare: _walk_a_declaration(statement)
+        Statements.Assign: _walk_an_assignment(statement)
+        Statements.Assign.Attribute: _walk_an_attribute_write(statement)
+        Statements.Assign.ThroughShape: _walk_a_shape_write(statement)
+        Statements.Evaluate: _walk_an_evaluation(statement)
+        Statements.If: _walk_an_if(statement)
+        Statements.While: _walk_a_while(statement)
+        Statements.Return: _walk_a_return(statement)
+        Statements.Stop: _walk_a_stop(statement)
+        Statements.Block: _walk_a_block(statement)
+    }
+}
+
+func _show_a_statement(statement: Compiler.Statement) {
+    if statement.line > 0 {
+        line = statement.line
+    }
+    _side.show_a_statement(statement)
+}
+
+func _walk_a_declaration(declared: Statements.Declare) {
+    var value = _visited_or_none(declared.value)
+    _side.put_a_declared_value(declared, value)
+}
+
+func _walk_an_assignment(assigned: Statements.Assign) {
+    var value = _visited_or_none(assigned.value)
+    _side.put_an_assigned_value(assigned, value)
+}
+
+func _walk_an_attribute_write(written: Statements.Assign.Attribute) {
+    var object = _visited_or_none(written.object)
+    _side.put_a_written_object(written, object)
+    var value = _visited_or_none(written.value)
+    _side.put_a_written_value(written, value)
+}
+
+func _walk_a_shape_write(written: Statements.Assign.ThroughShape) {
+    var object = _visited_or_none(written.object)
+    _side.put_an_object_written_through_a_shape(written, object)
+    var value = _visited_or_none(written.value)
+    _side.put_a_value_written_through_a_shape(written, value)
+}
+
+func _walk_an_evaluation(evaluated: Statements.Evaluate) {
+    var value = _visited_or_none(evaluated.value)
+    _side.put_an_evaluated_value(evaluated, value)
+    var waited = _visited_or_none(evaluated.waited)
+    _side.put_a_waited_value(evaluated, waited)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func _walk_an_if(branch: Statements.If) {
+    var link: Statements.If? = branch
+    while link {
+        var current = link
+        var condition = _visited_or_none(current.condition)
+        _side.put_a_condition(current, condition)
+        var decided = _visited_or_none(current.decided_condition)
+        _side.put_a_decided_condition(current, decided)
+        _walk_a_block(current.then_branch)
+        link = current.else_if
+        if link {
+            var shown: Compiler.Statement = link
+            _show_a_statement(shown)
+        } else {
+            _walk_a_block(current.else_branch)
+        }
+    }
+}
+
+func _walk_a_while(loop: Statements.While) {
+    var condition = _visited_or_none(loop.condition)
+    _side.put_a_loop_condition(loop, condition)
+    _walk_a_block(loop.body)
+}
+
+func _walk_a_return(returned: Statements.Return) {
+    var value = _visited_or_none(returned.value)
+    _side.put_a_returned_value(returned, value)
+}
+
+func _walk_a_stop(stopped: Statements.Stop) {
+    _walk_the_list(stopped.shown)
+    var then = _visited_or_none(stopped.then)
+    _side.put_what_a_stop_runs(stopped, then)
+}
+
+func _visited_or_none(value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    return visited(value)
+}
+
+func _walk_the_list(values: List<Compiler.Value>) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        var replaced = visited(value)
+        _side.put_an_item(values, index, replaced)
+        index = index + 1
+    }
+}
+
+func _walk_an_attribute_read(attribute_read: Values.AttributeRead) {
+    var object = _visited_or_none(attribute_read.object)
+    _side.put_a_read_object(attribute_read, object)
+}
+
+func _walk_a_call(call: Values.Call) {
+    var receiver = _visited_or_none(call.receiver)
+    _side.put_a_receiver(call, receiver)
+    _walk_the_list(call.arguments)
+}
+
+func _walk_a_conversion(conversion: Values.Conversion) {
+    var converted = _visited_or_none(conversion.converted)
+    _side.put_a_converted_value(conversion, converted)
+}
+
+func _walk_a_foreign_call(call: Values.ForeignCall) {
+    var library = _visited_or_none(call.library)
+    _side.put_a_library(call, library)
+    _walk_the_list(call.arguments)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func _walk_an_operation(operation: Values.MachineOperation) {
+    var parents = [operation]
+    var bottom: Compiler.Value? = null
+    var next: Values.MachineOperation? = operation
+    while next {
+        var current = next
+        next = null
+        bottom = null
+        if current.left {
+            var replaced = _side.shown_or_rewritten(current.left)
+            next = _operation_of(replaced)
+            bottom = replaced
+        }
+        if next {
+            parents.append(next)
+        } else if bottom {
+            walk_the_parts(bottom)
+        }
+    }
+    var index = parents.count - 1
+    while index >= 0 {
+        var parent = parents[index]
+        crash parent
+        _side.put_a_left_operand(parent, bottom)
+        var right = _visited_or_none(parent.right)
+        _side.put_a_right_operand(parent, right)
+        bottom = parent
+        index = index - 1
+    }
+}
+
+func _operation_of(value: Compiler.Value): Values.MachineOperation? {
+    fallback value.class == Values.MachineOperation
+    return value
+}
+
+func _walk_a_negation(negation: Values.Negation) {
+    var negated = _visited_or_none(negation.negated)
+    _side.put_a_negated_value(negation, negated)
+}
+
+func _walk_a_number_room(room: Values.NumberRoom) {
+    var made = _visited_or_none(room.made)
+    _side.put_a_room_made(room, made)
+    var number = _visited_or_none(room.number)
+    _side.put_a_room_number(room, number)
+}
+
+func _walk_a_presence_test(test: Values.PresenceTest) {
+    var tested = _visited_or_none(test.tested)
+    _side.put_a_tested_presence(test, tested)
+}
+
+func _walk_a_shape_call(call: Values.ShapeCall) {
+    var receiver = _visited_or_none(call.receiver)
+    _side.put_a_receiver_of_a_shape(call, receiver)
+    _walk_the_list(call.arguments)
+}
+
+func _walk_a_class_of_value(class_read: Values.Class.OfValue) {
+    var described = _visited_or_none(class_read.described)
+    _side.put_a_described_value(class_read, described)
+}
+
+func _walk_a_class_test(test: Values.Class.Membership) {
+    var tested = _visited_or_none(test.tested)
+    _side.put_a_value_tested_for_its_class(test, tested)
+}
+
+func _walk_a_function_value(function_value: Values.Function.Value) {
+    var receiver = _visited_or_none(function_value.receiver)
+    _side.put_a_receiver_of_a_function(function_value, receiver)
+}
+
+func _walk_a_function_value_call(call: Values.Function.ValueCall) {
+    var called = _visited_or_none(call.called)
+    _side.put_a_called_value(call, called)
+    _walk_the_list(call.arguments)
+}

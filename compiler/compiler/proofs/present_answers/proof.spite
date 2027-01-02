@@ -11,6 +11,8 @@ var returned_in = List<Model.FunctionModel>()
 var function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var function_key = ""
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func gather(
     built_functions: List<HighIntermediaryRepresentation.HighFunction>,
     starting_model: Model.ProgramModel,
@@ -29,7 +31,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     fallback function.answer and function.answer.is_nullable and is_an_eligible_function(function)
     function_key = function.key
     candidates.append(function_key)
-    read_block(built.body)
+    _visitor.read(built.body, this)
 }
 
 func is_an_eligible_function(candidate: Model.FunctionModel): Boolean {
@@ -40,38 +42,13 @@ func is_an_eligible_function(candidate: Model.FunctionModel): Boolean {
     return not library.holds(owner.file.path)
 }
 
-func read_block(block: HighIntermediaryRepresentation.Statements.Block) {
-    block.statements.each(read_statement)
+# ../../../documentation/proofs.md#a-value-proven-present-is-a-t
+func shown_a_statement(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Return
+    read_a_return(statement)
 }
 
-func read_statement(statement: Compiler.Statement) {
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Return: read_a_return(statement)
-        HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
-        HighIntermediaryRepresentation.Statements.While: read_block(statement.body)
-        HighIntermediaryRepresentation.Statements.Block: read_block(statement)
-        HighIntermediaryRepresentation.Statements.Declare: return
-        HighIntermediaryRepresentation.Statements.Assign: return
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
-        HighIntermediaryRepresentation.Statements.Evaluate: return
-        HighIntermediaryRepresentation.Statements.Stop: return
-    }
-}
-
-# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func read_an_if(made: HighIntermediaryRepresentation.Statements.If) {
-    var link: HighIntermediaryRepresentation.Statements.If? = made
-    while link {
-        var current = link
-        read_block(current.then_branch)
-        fallback current.else_branch
-        link = current.else_if
-        if link == null {
-            read_block(current.else_branch)
-        }
-    }
-}
+func shown_a_value(_value: Compiler.Value) { }
 
 func read_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
     if returned.value == null {

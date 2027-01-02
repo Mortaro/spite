@@ -1,0 +1,67 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _shown = [
+    "uses console = Console()"
+    ""
+    "func Shown() \{"
+    "    var counts = [1, 2]"
+    "    var given = counts.count"
+    "    var score = scored(given)"
+    "    console.print(score)"
+    "}"
+    ""
+    "func scored(count: Integer): Integer \{"
+    "    var total = count + 2 * 3"
+    "    if total > 4 \{"
+    "        total = total - 5"
+    "    } else if total < 6 \{"
+    "        total = 7"
+    "    }"
+    "    while total < 8 \{"
+    "        total = total + 1"
+    "    }"
+    "    return total"
+    "}"
+]
+var _is_in_scored = false
+
+# ../../../../compiler/documentation/high_representation.md#one-visitor-walks-a-body
+func TheVisitorShowsABodyInTheOrderItRuns() {
+    var folder = build.program.joined("shown")
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    var path = folder.joined("shown.spite")
+    var file = File(path)
+    var text = _shown.join("\n")
+    crash file.write_string("{text}\n")
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--hot-reload=false", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "visited"
+    var code = building.run()
+    crash code == 0
+    var printed = building.read_output_as_string()
+    crash printed
+    var lines = printed.split("\n")
+    lines.each(_tell_a_visit)
+}
+
+func _tell_a_visit(line: String) {
+    fallback line.starts_with("visited: ")
+    var shown = line.replace("visited: ", "")
+    if shown.starts_with("function ") {
+        _is_in_scored = shown == "function scored"
+    }
+    fallback _is_in_scored
+    console.print(shown)
+}

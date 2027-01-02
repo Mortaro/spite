@@ -12,6 +12,8 @@ var line = 0
 var found_answers = List<Validators.Answer>()
 var found_functions = List<HighIntermediaryRepresentation.HighFunction>()
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     fallback high.preloads.holds_a_volume
@@ -88,16 +90,15 @@ func look_at_a_value(value: Compiler.Value?) {
 }
 
 func look_inside(statement: Compiler.Statement) {
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_statement(statement)
+    _visitor.read(statement, this)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner == "Volume" {
-        check_a_call(value)
-    }
-    return value
+func shown_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner == "Volume"
+    check_a_call(value)
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func check_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var kind = kind_asked(call.function.name)

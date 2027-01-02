@@ -21,6 +21,7 @@ var _names_found = List<String>()
 var _has_looked = false
 var _looked_through = 0
 var _most_looked_through = 4
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func KnownValues(high: HighIntermediaryRepresentation.HighProgram) {
     makings.model = high.model
@@ -153,17 +154,16 @@ func names_in(value: Compiler.Value): List<String> {
 
 func names_looked_at(statement: Compiler.Statement): List<String> {
     _names_found = List<String>()
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_statement(statement)
+    _visitor.read(statement, this)
     return _names_found
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead and not _names_found.contains(value.name) {
-        _names_found.append(value.name)
-    }
-    return value
+func shown_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead and not _names_found.contains(value.name)
+    _names_found.append(value.name)
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func know_the_locals_in(value: Compiler.Value) {
     var names = names_in(value)
@@ -179,17 +179,16 @@ func know_a_local(name: String) {
     }
     var declared = _declared[name]
     fallback declared and not _assigned.contains(name)
-    var given = declared.value
-    fallback given
-    know_the_locals_in(given)
+    fallback declared.value
+    know_the_locals_in(declared.value)
     var bytes_before = outside.preloaded_files.bytes_read
     var larger_before = outside.preloaded_files.larger_reads
-    var held = worked_out(given)
+    var held = worked_out(declared.value)
     fallback held.kind != 'unknown'
-    if outside.preloaded_files.larger_reads > larger_before or names_in(given).any(is_behind_a_larger) {
+    if outside.preloaded_files.larger_reads > larger_before or names_in(declared.value).any(is_behind_a_larger) {
         _behind_a_larger[name] = true
     }
-    _bytes_behind[name] = bytes_behind(given, bytes_before)
+    _bytes_behind[name] = bytes_behind(declared.value, bytes_before)
     _locals[name] = held
     fallback held.object and not held_texts.settle(held.object)
     held.object.freeze()

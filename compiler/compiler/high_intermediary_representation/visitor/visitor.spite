@@ -1,0 +1,64 @@
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+
+type Reading {
+    shown_a_statement: Function<Compiler.Statement, Nothing>
+    shown_a_value: Function<Compiler.Value, Nothing>
+}
+
+type Rule {
+    rewritten: Function<Compiler.Value, Compiler.Value>
+}
+
+var _showing = Showing()
+var _putting = Putting()
+var _reading_walk = Walk<Showing>(_showing)
+var _rewriting_walk = Walk<Putting>(_putting)
+var _has_read_last = true
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func get_line(): Integer {
+    if _has_read_last {
+        return _reading_walk.line
+    }
+    return _rewriting_walk.line
+}
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func read(statement: Compiler.Statement?, reading: Reading) {
+    var outer = _showing.reading
+    _showing.reading = reading
+    _has_read_last = true
+    _reading_walk.walk_or_none(statement)
+    _showing.reading = outer
+}
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func read_the_value(value: Compiler.Value?, reading: Reading) {
+    fallback value
+    var outer = _showing.reading
+    _showing.reading = reading
+    _has_read_last = true
+    reading.shown_a_value(value)
+    _reading_walk.walk_the_parts(value)
+    _showing.reading = outer
+}
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func rewrite(statement: Compiler.Statement?, rule: Rule) {
+    var outer = _putting.rule
+    _putting.rule = rule
+    _has_read_last = false
+    _rewriting_walk.walk_or_none(statement)
+    _putting.rule = outer
+}
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func rewritten(value: Compiler.Value?, rule: Rule): Compiler.Value? {
+    fallback value
+    var outer = _putting.rule
+    _putting.rule = rule
+    _has_read_last = false
+    var replaced = _rewriting_walk.visited(value)
+    _putting.rule = outer
+    return replaced
+}

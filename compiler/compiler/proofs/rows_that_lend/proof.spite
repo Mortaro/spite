@@ -10,6 +10,8 @@ var is_counted = false
 var mentions_by_name = Dictionary<String, Integer>()
 var current_body = HighIntermediaryRepresentation.Statements.Block(0)
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.waits and high.assignments
     model = high.model
@@ -117,8 +119,7 @@ func mentions_in_the_function(name: String): Integer {
         is_counted = true
         looked_for = ""
         mentions_by_name = Dictionary<String, Integer>()
-        var rewriting = HighOptimizationPasses.Rewriting(this)
-        rewriting.rewrite_block(current_body)
+        _visitor.read(current_body, this)
     }
     var found = mentions_by_name[name]
     fallback found != null
@@ -149,16 +150,15 @@ func read(statement: Compiler.Statement, name: String) {
     mentions = 0
     handed = 0
     read_through = 0
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_statement(statement)
+    _visitor.read(statement, this)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if looked_for.is_empty {
         if value.class == HighIntermediaryRepresentation.Values.LocalRead {
             count_a_mention(value.name)
         }
-        return value
+        return
     }
     if is_named(value, looked_for) {
         mentions = mentions + 1
@@ -167,8 +167,9 @@ func rewritten(value: Compiler.Value): Compiler.Value {
     } else if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
     }
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback readers

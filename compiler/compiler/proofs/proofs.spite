@@ -1,6 +1,7 @@
 # ../../documentation/proofs.md
 
 uses awaited = Diagnostics.Awaited()
+uses checks = CommandLine.AskedChecks()
 
 var proofs = List<Compiler.HighProof>()
 var line_proofs = List<Compiler.HighProof>()
@@ -22,6 +23,10 @@ func register_for_a_typed_line_too(proof: Compiler.HighProof) {
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
     running = true
     line_proofs = List<Compiler.HighProof>()
+    if checks.tells_what_is_visited {
+        var shown = HighIntermediaryRepresentation.Visitor.ShownNodes()
+        shown.tell(high)
+    }
     while not proofs.is_empty {
         var proof = proofs.remove_first()
         crash proof

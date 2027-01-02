@@ -19,6 +19,8 @@ var this_seen = 0
 var this_allowed = 0
 var walks: List<String> = ["each", "any", "all", "count_where", library_members.find, "remove_where"]
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 # ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
 func prove(starting_high: HighIntermediaryRepresentation.HighProgram) {
     fallback starting_high.is_optimized and starting_high.layout
@@ -36,8 +38,7 @@ func gather_in_a_function(found: HighIntermediaryRepresentation.HighFunction) {
     built[key] = true
     function = found.function
     fallback may_be_one_of_the_pair(function.owner)
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(found.body)
+    _visitor.read(found.body, this)
 }
 
 func may_be_one_of_the_pair(class_key: String): Boolean {
@@ -101,8 +102,7 @@ func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
     names = SteadyNames()
     names.read(found)
     read_a_block(found.body)
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(found.body)
+    _visitor.read(found.body, this)
     fallback is_a_drop and this_seen != this_allowed
     drops_that_do_more[function.owner] = true
 }
@@ -165,8 +165,7 @@ func read_an_evaluation(evaluation: HighIntermediaryRepresentation.Statements.Ev
     allow(evaluation.value)
     fallback evaluation.value and evaluation.waited
     is_started = true
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    evaluation.value = rewriting.rewritten_value(evaluation.value)
+    _visitor.read_the_value(evaluation.value, this)
     is_started = false
 }
 
@@ -228,17 +227,17 @@ func is_kept_by_its_maker(
     return plain.class == HighIntermediaryRepresentation.Values.MakeObject
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if is_gathering {
         gather(value)
-        return value
+        return
     }
     var helper = helper_in(value)
     if is_started {
         if helper {
             helper.leaves = true
         }
-        return value
+        return
     }
     if value.class == HighIntermediaryRepresentation.Values.ThisRead {
         this_seen = this_seen + 1
@@ -248,8 +247,9 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         judge_where_it_comes_from(helper, value)
     }
     allow_the_parts_of(value)
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 # ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
 func judge_where_it_comes_from(helper: Helper, value: Compiler.Value) {

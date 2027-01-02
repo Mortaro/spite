@@ -10,6 +10,7 @@ var changed = Dictionary<String, Boolean>()
 var writes_left = Dictionary<String, Integer>()
 
 var _statements_passed_over = 64
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func prove(checked: HighIntermediaryRepresentation.HighProgram) {
     fallback sharing.can_share_in(checked)
@@ -92,8 +93,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     }
     var left_over = writes_left.keys().filter(has_writes_left)
     left_over.each(note_a_change)
-    var reading = HighOptimizationPasses.Rewriting(this)
-    reading.rewrite_block(built.body)
+    _visitor.read(built.body, this)
 }
 
 func read_a_write(statement: Compiler.Statement) {
@@ -194,14 +194,15 @@ func read_what_is_made(
     }
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.Function.Value {
         note_what_goes_out_of_sight(value.receiver)
     } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
         value.arguments.each(note_what_goes_out_of_sight)
     }
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func note_what_goes_out_of_sight(value: Compiler.Value?) {
     fallback value and asked.contains(value.value_type.name)

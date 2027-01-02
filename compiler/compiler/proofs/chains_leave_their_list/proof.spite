@@ -9,6 +9,7 @@ var past_new_objects: HighIntermediaryRepresentation.Assignments? = null
 var _library_members = Symbols.LibraryMembers()
 var _found_reads = List<String>()
 var _reads_of = Dictionary<String, List<String>>()
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func Proof(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -163,17 +164,21 @@ func reads_of_a_function(key: String): List<String> {
 
 func reads_in(statements: List<Compiler.Statement>): List<String> {
     _found_reads = List<String>()
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    statements.each(rewriting.rewrite_statement)
+    statements.each(_read_a_statement)
     return _found_reads
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         _found_reads.append(value.attribute.key)
     } else if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == _library_members.list_read_value {
         _found_reads.append("[]{value.function.owner}")
         _found_reads.append("[+]{value.function.owner}")
     }
-    return value
+}
+
+func shown_a_statement(_statement: Compiler.Statement) { }
+
+func _read_a_statement(statement: Compiler.Statement) {
+    _visitor.read(statement, this)
 }
