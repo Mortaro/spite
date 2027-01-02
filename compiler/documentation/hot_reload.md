@@ -1111,9 +1111,10 @@ refused: the server answers `full`, the full compile finds the mistake, and the 
 be as before too. Otherwise the save that corrects the caller would look as if the function had not changed, and the new caller would call the old body with
 values of another type.
 
-So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes and defaults of each class that is
+So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes, defaults and enum values of each class that is
 read again, what was built and recorded, the walks and the digests of the files. Every answer `full` puts them back. The manifest needs nothing of this, since
-only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`.
+only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`,
+`tests/reloading/hot_reload_an_enum_value_of_a_refused_save_is_taken_later`.
 
 ### What a replaced function recorded goes with it
 

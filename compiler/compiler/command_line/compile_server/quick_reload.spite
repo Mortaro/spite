@@ -10,7 +10,6 @@ var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
 var lowered_keys = List<String>()
 var first_lowered_change = ""
-var differing_line = ""
 var file_digests = Dictionary<String, String>()
 var answer = List<String>()
 var changed_paths = List<String>()
@@ -244,15 +243,15 @@ func answered(address: String): List<String> {
     changed_default_names = List<String>()
     added_attribute_classes = List<String>()
     added_attribute_names = List<String>()
-    changed_enums.keys = List<String>()
     gone_attributes.start(
         kept_defaults,
         added_attribute_classes,
         added_attribute_names,
         changed_default_names,
         changed_default_classes,
+        changed_enums,
     )
-    differing_line = ""
+    class_skeletons.differing = ""
     answered_unchanged = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
@@ -781,10 +780,8 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
         fallback kept_skeleton != null
         var now_skeleton = class_skeletons.skeleton_of(now)
         var private_functions = "func {now.key}._"
-        differing_line = class_skeletons.differing_lines(kept_skeleton, now_skeleton)
         fallback kept_skeleton == now_skeleton or class_skeletons.only_adds_private_parts(kept_skeleton, now_skeleton, private_functions)
         fallback changed_enums.keep_their_numbers(high.model, now)
-        differing_line = ""
         index = index + 1
     }
     index = 0
@@ -1192,12 +1189,7 @@ func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation
     }
     var text = built_texts.raw_texts[built.function.key]
     fallback text != null
-    if changed_enums.names_one_of(text) {
-        var declared = built.function.declaration
-        var place_index_3 = tree_pairs.place_of(declared)
-        tree_pairs.replaced[place_index_3] = declared
-        return
-    }
+    fallback not changed_enums.rebuilds(built, text, tree_pairs)
     var index = 0
     while index < changed_default_names.count {
         var key = changed_default_names[index]
