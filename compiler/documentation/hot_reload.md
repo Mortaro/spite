@@ -138,10 +138,13 @@ that no function starts there.
 ### Started work finishes in the code it began in
 
 A [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) that waits keeps its registers in a frame of its own, and is stepped again
-when its wait is over. If the next step went through the slot, a save that changed the function would run the new body with the old frame: another
-numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). So each time a step
-stops to wait, it writes the address of its own body into its frame (`note_the_body_it_waits_in`, an address that `is_its_own_body` and never goes through
-the slot), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there.
+when its wait is over. If the next step went in at the function's start, a save that changed the function would run the new body with the old frame: another
+numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). The start is where a reload
+[writes its jump](#a-function-gets-its-jump-when-it-changes), so a step goes in by **its resuming entry** instead: a few bytes after the function's last
+instruction that do its first one, `push rbp`, and jump on to the instruction behind it (`write_the_resuming_entry`). Nothing writes into these bytes, and the
+reload library copies them with the function. So each time a step stops to wait, it writes the address of that entry into its frame (`note_the_body_it_waits_in`,
+an address that `is_its_own_body`), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there. A function that
+waits for its first call has no body yet and never stops to wait, so it has no such entry.
 
 - **Work that was waiting when the save came** finishes on the old code, as a loop that runs does. What it calls goes through the slots, so it gets the new code.
 - **Work started after the save** begins in the new code, since its first step goes through the slot.
@@ -241,9 +244,11 @@ stands. A value that the program wrote is left alone. Texts are compared by cont
 and so its settings in `Environment`.
 
 A default that makes an object, such as `var insets = Insets(4)`, has no value to keep in the manifest. So a quick reload keeps the statements of the old
-`_attribute_defaults` that made it (`OldObjectDefaults`), and the settling makes the old default afresh in each object and compares it with what the object holds,
-with `==` (`settle_the_objects`). Only where they are equal does the new default go in: an object whose attribute the program replaced, or whose default object
-it changed inside, keeps what it has. A reload compiled in full has no old statements, and leaves every object as it is.
+`_attribute_defaults` that made it (`OldObjectDefaults`). The settling makes the old default once for each class, at the first object of that class it finds
+(`the_old_default`, which keeps it for the walk), and compares every object with it, with `==` (`settle_the_objects`). So a constructor that prints or opens
+something runs once at a save, not once for each object, and the old default is let go when the walk is done. Only where they are equal does the new default
+go in: an object whose attribute the program replaced, or whose default object it changed inside, keeps what it has. A reload compiled in full has no old
+statements, and leaves every object as it is.
 
 Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
 class's constructors again with it (`QuickReload.starts_with_a_changed_default`).

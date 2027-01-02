@@ -54,6 +54,9 @@ var thread_identity_instruction = Instructions.ThreadIdentity(state)
 var _functions_ahead = 1024
 var _most_near_writings = 4
 var _called_from_c = "_called_from_c_"
+var _frame_push_prefix: Byte = 64
+var _frame_push: Byte = 85
+var _overwritten_by_a_jump = 2
 
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-build
 func Emitter(
@@ -241,6 +244,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     }
     var prologue_start = encoder.position - start + encoder.frame_push_prefix
     write_the_body(function, allocated_ahead)
+    write_the_resuming_entry()
     state.function_ends[key] = encoder.position
     end_the_marks()
     var allocated = 0
@@ -253,6 +257,26 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     state.resumable_starts.append(start)
     state.resumable_ends.append(end)
     state.resumable_rooms.append(state.current_outgoing)
+}
+
+# ../../../documentation/hot_reload.md#started-work-finishes-in-the-code-it-began-in
+func write_the_resuming_entry() {
+    fallback not state.resume_sites.is_empty
+    var start = state.current_body
+    var entry = encoder.position
+    var first = encoder.code[start]
+    var second = encoder.code[start + 1]
+    crash first != null and second != null
+    crash first == _frame_push_prefix and second == _frame_push
+    encoder.byte(first)
+    encoder.byte(second)
+    encoder.jump_to(start + _overwritten_by_a_jump)
+    var index = 0
+    while index < state.resume_sites.count {
+        var site = state.resume_sites[index]
+        encoder.patch_dword(site, entry - (site + 4))
+        index = index + 1
+    }
 }
 
 # ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
@@ -281,6 +305,7 @@ func write_the_body(function: LowIntermediaryRepresentation.LowFunction, allocat
 
 func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, allocation: Allocation) {
     state.block_fixups = List<Fixup>()
+    state.resume_sites = List<Integer>()
     state.allocation = allocation
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {

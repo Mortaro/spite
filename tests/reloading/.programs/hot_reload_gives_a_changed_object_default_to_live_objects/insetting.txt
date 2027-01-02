@@ -1,42 +1,53 @@
 uses console = Console()
 uses build = Build()
 uses program = Program()
+uses made = Made()
 
 var kept = Counter()
 var written = Counter()
 var changed_inside = Counter()
+var more = List<Counter>()
 
 var _most_rounds = 3000
 var _rounds_between = 5
 var _pause = 50
 var _saves = ["var step = 2"]
+var _more = 30
 
 func Insetting() {
     written.take_others()
     changed_inside.change_inside()
+    while more.count < _more {
+        more.append(Counter())
+    }
     var pause = Duration(_pause, 'milliseconds')
     var rounds = 0
     var since = 0
     var saved = 0
     var shown = 0
     var told = ""
+    var ones_at_the_save = 0
     while rounds < _most_rounds and shown <= _saves.count {
-        var fresh = Counter()
-        var now = "kept {kept.shown}, written {written.shown}, changed inside {changed_inside.shown}, new {fresh.shown}"
+        var now = "kept {kept.shown}, written {written.shown}, changed inside {changed_inside.shown}"
         if now != told {
-            console.print("sizes: {now}")
+            var fresh = Counter()
+            var last = more.last
+            crash last
+            console.print("sizes: {now}, more {last.shown}, new {fresh.shown}")
             told = now
             shown = shown + 1
             since = 0
         }
         since = since + 1
         if since == _rounds_between and saved < _saves.count {
+            ones_at_the_save = made.ones
             save(_saves[saved])
             saved = saved + 1
         }
         program.sleep(pause)
         rounds = rounds + 1
     }
+    console.print("old defaults made at the save: {made.ones - ones_at_the_save}")
     console.print("whole builds: {whole_builds()}")
 }
 
