@@ -21,8 +21,8 @@ func AServerListensAtAnyFreePort() {
     crash udp.listen_at_any_free_port()
     var udp_port = udp.port
     console.print("udp port chosen: {udp_port > 0}")
-    var sender = Udp.Client()
-    crash sender.open()
+    var sender = Udp.Server()
+    crash sender.listen_at_any_free_port()
     var bytes: Buffer = "hi"
     crash sender.send_to(here, udp_port, bytes)
     var datagram = udp.receive()
@@ -36,6 +36,8 @@ func AServerListensAtAnyFreePort() {
     console.print("http port chosen: {http.port > 0}")
     var web_socket = WebSocket.Server(http)
     console.print("web socket shows the same port: {web_socket.port == http.port}")
+    http.close()
+    console.print("http after close: {http.port}, its web socket: {web_socket.port}")
     var tls = Tls.Server()
     var without = tls.listen_at_any_free_port()
     console.print("tls without a certificate: {without}, port {tls.port}")

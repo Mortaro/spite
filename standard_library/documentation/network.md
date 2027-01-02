@@ -268,7 +268,7 @@ func SendAPacket() {
 x 12 y 7 from 127.0.0.1 true
 ```
 
-Open it first. Only a `Udp.Server` has the first three, only a `Udp.Client` the last.
+Open it first. Only a `Udp.Server` has the first four, only a `Udp.Client` the last.
 
 | Write | It does |
 |---|---|
