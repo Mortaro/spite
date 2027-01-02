@@ -74,13 +74,10 @@ var _stopped: List<Integer> = [15, 11]
 var _one_into_ecx: List<Integer> = [185, 1, 0, 0, 0]
 var _return_address_into_rdx: List<Integer> = [72, 139, 85, 8]
 var _subtract_extension = 5
-var _call_length = 11
+var _call_length = 5
 var _return_address = 8
-var _slot_distance_into_rax: List<Integer> = [72, 99, 66, 2]
-var _slot_address_into_rax: List<Integer> = [72, 141, 68, 2, 6]
-var _slot_into_rax: List<Integer> = [72, 139, 0]
-var _body_into_rdx: List<Integer> = [72, 131, 194, 6]
-var _rax_compared_to_rdx: List<Integer> = [72, 57, 208]
+var _start_into_eax: List<Integer> = [15, 183, 2]
+var _eax_compared_to_the_jump_back: List<Integer> = [61, 235, 249, 0, 0]
 var _rax_into_the_lock: List<Integer> = [72, 137, 5]
 
 func FirstCalls(starting_state: EmitterState, starting_system: SystemEmitting) {
@@ -131,7 +128,7 @@ func emit_the_stub() {
     var at = encoder.call_relative()
     var fixup = Fixup(at, state.program.first_call_answer, 0)
     state.call_fixups.append(fixup)
-    check_the_slot()
+    check_the_jump()
     emit(_eax_cleared)
     emit(_rax_into_the_lock)
     lock_reference()
@@ -175,14 +172,11 @@ func call_a_stop_routine(key: String) {
 }
 
 # ../../../documentation/development_builds.md#a-function-waits-for-its-first-call
-func check_the_slot() {
+func check_the_jump() {
     emit(_return_address_into_rdx)
-    emit(_slot_distance_into_rax)
-    emit(_slot_address_into_rax)
-    emit(_slot_into_rax)
-    emit(_body_into_rdx)
-    emit(_rax_compared_to_rdx)
-    var written = encoder.jump_if(_jump_if_not_equal)
+    emit(_start_into_eax)
+    emit(_eax_compared_to_the_jump_back)
+    var written = encoder.jump_if(_jump_if_equal)
     emit(_stopped)
     fixups.patch_here(written)
 }

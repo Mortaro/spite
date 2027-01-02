@@ -38,6 +38,36 @@ func test_an_answer_keeps_the_name_it_is_declared_with() {
     crash found.class == given.class
 }
 
+func test_a_declared_answer_tells_its_members_through_a_switch() {
+    var shelf = Shelf()
+    var functions = shelf.class.functions
+    var shown = members_of(functions["shown"])
+    var titled = members_of(functions["titled"])
+    var found = members_of(functions["found"])
+    var given = members_of(functions["given"])
+    crash shown == "Shown of TwoTypesWithTheSameMembersKeepTheirNames: title, size"
+    crash titled == "Titled of Shelf: size, title"
+    crash found == "Found of TwoTypesWithTheSameMembersKeepTheirNames: Lamp, String"
+    crash given == "Given of Shelf: String, Lamp"
+}
+
+func members_of(declared: FunctionDeclaration?): String {
+    crash declared
+    var answer = declared.returns
+    switch answer {
+        Type: return told(answer)
+        Union: return told_of_a_union(answer)
+        Class: return answer.name
+    }
+}
+
+func told_of_a_union(described: Union): String {
+    var members = described.members.values()
+    var names = members.map_name()
+    var listed = names.join(", ")
+    return "{described.name} of {described.owner.name}: {listed}"
+}
+
 func answer_of(declared: FunctionDeclaration?): String {
     crash declared
     var answer = declared.returns

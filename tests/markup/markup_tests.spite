@@ -131,14 +131,8 @@ func test_branches_that_make_the_same_tag_become_one() {
 
 func test_call_in_hole_argument() {
     var program = Compiled("markup", "call_in_hole_argument")
-    crash program.is_healed([
-        "call_in_hole_argument.spite:5: fixed: 'count_words(text)' was called inside an argument of 'shout'; computed it first on a line of its own, 'var count_words_count = count_words(text)', and passed 'count_words_count'"
-    ])
-    crash program.is_changed("call_in_hole_argument.spite", [
-        "-     console.print(\"\{shout(count_words(text))} words\")"
-        "+     var count_words_count = count_words(text)"
-        "+     console.print(\"\{shout(count_words_count)} words\")"
-    ])
+    crash program.is_healed(["call_in_hole_argument.spite:5: fixed: 'count_words(text)' was called inside an argument of 'shout'; computed it first on a line of its own, 'var count_words_count = count_words(text)', and passed 'count_words_count'"])
+    crash program.is_changed("call_in_hole_argument.spite", ["-     console.print(\"\{shout(count_words(text))} words\")", "+     var count_words_count = count_words(text)", "+     console.print(\"\{shout(count_words_count)} words\")"])
 }
 
 func test_constructor_argument_in_hole() {
@@ -652,6 +646,16 @@ func test_a_getter_in_a_brace_becomes_a_call() {
         "shelf.spite:8: fixed: 'get_wanted' makes a new object, so it is the function 'wanted()': renamed it and wrote 1 of its reads as calls"
     ]
     crash program.answers(["2", "1"])
+}
+
+func test_a_list_in_a_class_with_a_generic() {
+    var program = Started("markup", "a_list_in_a_class_with_a_generic")
+    crash program.answers(["shelf append: moves 6 made 4 | head l1 l2 l3 l4 foot", "shelf insert: moves 1 made 1 | head l1 l2 l5 l3 l4 foot", "shelf remove: moves 1 made 0 | head l1 l2 l3 l4 foot", "shelf write an item: moves 2 made 1 | head l1 l6 l3 l4 foot", "shelf sort: moves 2 made 0 | head l1 l3 l4 l6 foot", "shelf clear: moves 4 made 0 | head foot", "shelf other grid: moves 1 made 1 | head l7 foot", "yard append: moves 5 made 4 | l8 l9 l10 l11 gate", "yard insert: moves 1 made 1 | l8 l9 l12 l10 l11 gate", "yard remove: moves 1 made 0 | l8 l9 l10 l11 gate", "yard write an item: moves 2 made 1 | l8 l13 l10 l11 gate", "yard sort: moves 4 made 0 | l10 l11 l13 l8 gate", "yard clear: moves 4 made 0 | gate", "yard stones append: moves 2 made 2 | gate s14 s15", "yard stones remove: moves 1 made 0 | gate s15", "nest append: moves 7 made 4 | top l16 l17 l18 l19 end", "nest insert: moves 1 made 1 | top l16 l17 l20 l18 l19 end", "nest remove: moves 1 made 0 | top l16 l17 l18 l19 end", "nest write an item: moves 2 made 1 | top l16 l21 l18 l19 end", "nest sort: moves 2 made 0 | top l16 l18 l19 l21 end", "nest clear: moves 4 made 0 | top end", "nest other inner: moves 1 made 1 | top l22 end", "nest other pair: moves 1 made 0 | top end"])
+}
+
+func test_numbers_in_a_class_with_a_generic() {
+    var program = Compiled("markup", "numbers_in_a_class_with_a_generic")
+    crash program.is_refused(["shelf.spite:5: error: an Integer cannot stand in a tree: a child is an object of a class your program writes (in NumbersInAClassWithAGeneric.Shelf)"])
 }
 
 func test_a_list_that_another_object_holds_is_followed() {

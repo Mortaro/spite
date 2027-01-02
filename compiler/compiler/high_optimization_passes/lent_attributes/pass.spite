@@ -35,6 +35,7 @@ var followed = ""
 var is_read_out_of_sight = false
 var in_the_defaults = false
 var library_members = Symbols.LibraryMembers()
+var moved_items = MovedItems()
 var reading_intrinsics: List<String> = [
     library_members.list_read_value
     "_item_size"
@@ -118,12 +119,14 @@ func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function.function.key
     current_owner = function.function.owner
     replaced_items.note_a_slot_write(function)
+    moved_items.study(function)
     depth = 0
     in_the_defaults = true
     look_in_a_block(function.defaults)
     in_the_defaults = false
     var rest = function.rest_after_the_defaults()
     look_in_a_block(rest)
+    moved_items.settle(replaced_items, current_owner)
 }
 
 func look_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -385,6 +388,7 @@ func note_what_may_let_an_item_go(
     }
     var receiver_key = this_attribute_key(receiver)
     var noted = ReplacingCall(function.owner, current, function.key, receiver, receiver_key, written_back, given)
+    fallback not moved_items.holds_back(noted, function, receiver, current_owner)
     replaced_items.note_a_call(noted, current_owner)
 }
 

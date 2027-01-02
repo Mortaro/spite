@@ -1,0 +1,38 @@
+union Toy {
+    Kite
+    Drum
+    Harp
+    Bell
+}
+
+var _told = List<String>()
+
+# ../../../documentation/control_flow.md#a-fallback-on-several-classes
+func test_a_guard_on_several_classes_proves_the_value_there() {
+    var kite = Kite()
+    var drum = Drum()
+    var harp = Harp()
+    var bell = Bell()
+    var toys = List<Toy?>()
+    toys.append(kite)
+    toys.append(null)
+    toys.append(bell)
+    toys.append(drum)
+    toys.each(name_the_light)
+    var played = List<Toy?>()
+    played.append(harp)
+    played.append(kite)
+    played.each(name_the_played)
+    crash _told == ["kite", "drum", "played harp", "played kite"]
+}
+
+func name_the_light(toy: Toy?) {
+    fallback toy.class == Kite or toy.class == Drum
+    _told.append(toy.name)
+}
+
+func name_the_played(toy: Toy?) {
+    crash toy.class == Kite or toy.class == Drum or toy.class == Harp
+    var name = toy.name
+    _told.append("played {name}")
+}

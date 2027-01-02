@@ -617,6 +617,17 @@ standard library can't tell when it is written, so the compiler notes it:
 shelf.spite: note: a brace reads through a 'Named', and the compiler cannot hear a write to a 'File' given to it: it does not run again when that object is written
 ```
 
+### A list in a class with a generic
+
+An object of a class with a `generic` is followed like any other. With `var grid = Grid<Lamp>()`, `{grid.items}` places the lamps of the grid and follows
+their list, and `{grid.items.first.name}` follows that name:
+
+```gdscript piece
+generic $item_type
+
+var items = List<$item_type>()
+```
+
 ### A list a brace reads
 
 `items.count`, `items[0]` and `prices["tea"]` follow the list or dictionary, whoever changes it. A list that is stored where the compiler can't follow it,

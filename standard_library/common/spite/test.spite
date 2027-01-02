@@ -16,7 +16,19 @@ var _programs = Dictionary<Integer, String>()
 var _program_beside = ""
 var _next = 0
 var _told = 0
-var _memory_for_one: Long = 1500
+var _first_guess: Long = 1500
+var _peaks = List<Long>()
+var _peaks_kept = 8
+var _reserve: Long = 0
+var _reserve_part: Long = 16
+var _largest_reserve: Long = 1024
+var _kills_at_start = Dictionary<Integer, Long>()
+var _again_alone = List<Integer>()
+var _ran_again = Dictionary<Integer, Boolean>()
+var _alone = -1
+var _killed = 137
+var _ran_again_alone = "ran again alone: the system stopped it when memory ran out beside other tests"
+var _stopped_alone = "the system stopped it when memory ran out, also when it ran alone"
 var _tested: Class?
 var _chosen: String?
 
@@ -230,11 +242,12 @@ func _run_the_waiting() {
     if not _waiting.is_empty {
         program._a_test_has_run = true
     }
+    _reserve = program._total_megabytes() / _reserve_part
+    if _reserve > _largest_reserve {
+        _reserve = _largest_reserve
+    }
     while _told < _waiting.count {
-        while _next < _waiting.count and _has_room(most) {
-            _start(_next)
-            _next = _next + 1
-        }
+        _start_what_has_room(most)
         var told_before = _told
         _collect()
         _tell_in_order()
@@ -242,12 +255,91 @@ func _run_the_waiting() {
             program.sleep(a_moment)
         }
     }
+    program._end_the_claim()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _start_what_has_room(most: Integer) {
+    fallback _alone < 0
+    if not _again_alone.is_empty {
+        fallback _running.is_empty
+        var again = _again_alone.remove_first()
+        crash again != null
+        _alone = again
+        _start(again)
+        return
+    }
+    while _next < _waiting.count and _has_room(most) {
+        _start(_next)
+        _next = _next + 1
+    }
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _has_room(most: Integer): Boolean {
     var beside = _running.count
-    return beside == 0 or beside < most and program._free_megabytes() > _memory_for_one
+    if beside == 0 {
+        return true
+    }
+    program._read_the_claims()
+    fallback beside + program._running_beside < most
+    var need = _need_of_one()
+    var promised = _promised(need)
+    var free = program._free_megabytes()
+    return free - promised - program._megabytes_beside - _reserve > need
+}
+
+func _need_of_one(): Long {
+    if _peaks.is_empty {
+        return _first_guess
+    }
+    var most: Long = 0
+    var index = 0
+    while index < _peaks.count {
+        var peak = _peaks[index]
+        crash peak != null
+        if peak > most {
+            most = peak
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func _promised(need: Long): Long {
+    var promised: Long = 0
+    var processes = _running.values()
+    var index = 0
+    while index < processes.count {
+        var process = processes[index]
+        crash process != null
+        var held = process._megabytes_held()
+        if held < need {
+            promised = promised + need - held
+        }
+        index = index + 1
+    }
+    return promised
+}
+
+func _tell_the_claim() {
+    var need = _need_of_one()
+    var promised = _promised(need)
+    var running = _running.count
+    program._claim(running, promised)
+}
+
+func _note_a_peak(megabytes: Long) {
+    var peak = megabytes
+    if peak < 0 {
+        peak = _first_guess
+    }
+    fallback peak > 0
+    _peaks.append(peak)
+    if _peaks.count > _peaks_kept {
+        var oldest = _peaks.remove_first()
+        crash oldest != null
+    }
 }
 
 func _start(place: Integer) {
@@ -258,8 +350,10 @@ func _start(place: Integer) {
     var process = Process(path, no_arguments)
     process.environment_variables["SPITE_TEST"] = named
     process.with_errors = true
-    crash process._begin_beside()
+    _kills_at_start[place] = program._memory_kills()
     _running[place] = process
+    _tell_the_claim()
+    crash process._begin_beside()
 }
 
 func _program_of(place: Integer): String {
@@ -280,11 +374,35 @@ func _collect() {
         var place = places[index]
         var process = _running[place]
         if process and process._has_ended_beside() {
-            _said[place] = _verdict(place, process)
             _running.remove_at(place)
+            _note_a_peak(process._peak_megabytes)
+            _end(place, process)
+            _tell_the_claim()
         }
         index = index + 1
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _end(place: Integer, process: Process) {
+    var was_alone = _alone == place
+    if was_alone {
+        _alone = -1
+    }
+    if _ran_out_of_memory(place, process) and not was_alone {
+        _ran_again[place] = true
+        _again_alone.append(place)
+        return
+    }
+    _said[place] = _verdict(place, process)
+}
+
+func _ran_out_of_memory(place: Integer, process: Process): Boolean {
+    fallback process._ended_with == _killed
+    var before = _kills_at_start[place]
+    fallback before != null
+    var after = program._memory_kills()
+    return after > before
 }
 
 func _verdict(place: Integer, process: Process): String {
@@ -294,6 +412,12 @@ func _verdict(place: Integer, process: Process): String {
     var output = process.read_output_as_string()
     if output != null {
         printed = output
+    }
+    if _ran_again.contains(place) {
+        printed = "{_ran_again_alone}\n{printed}"
+    }
+    if _ran_out_of_memory(place, process) {
+        printed = "{_stopped_alone}\n{printed}"
     }
     if process._ended_with == 0 {
         _passed = _passed + 1

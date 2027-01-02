@@ -1,5 +1,9 @@
 uses kernel = Windows.Kernel32()
 var _room_at: Long = 6442450944
+var _commit = 4096
+var _readable_writable = 4
+var _readable_runnable = 32
+var _writable_while_it_runs = 64
 
 func _reserved_at(wanted: Long, size: Long): Long {
     return _virtual_allocate(wanted, size, 8192, 64)
@@ -9,15 +13,55 @@ func _room_start(): Long {
     return _room_at
 }
 
-func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String {
-    var committed = _virtual_allocate(address, size, 4096, 64)
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-library-is-runnable-or-writable
+func _placed_runnable(bytes: Buffer, address: Long, size: Integer, code_size: Integer): String {
+    var committed = _virtual_allocate(address, size, _commit, _readable_writable)
     if committed != address {
         return "the room for the new code could not be committed (VirtualAlloc at {address} for {size} bytes)"
     }
-    var image = bytes.read_buffer_at(16, size)
+    var image = bytes.read_buffer_at(_library_header, size)
     crash image != null
     _move_memory(address, image, size)
+    if not _protected(address, code_size, _readable_runnable) {
+        return "the new code could not be made runnable (VirtualProtect at {address} for {code_size} bytes)"
+    }
     return ""
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func _write_code(at: Long, written: Buffer) {
+    var count = written.filled_bytes
+    crash _protected(at, count, _writable_while_it_runs)
+    _move_memory(at, written, count)
+    crash _protected(at, count, _readable_runnable)
+    var process = _current_process()
+    _flush_instruction_cache(process, at, count)
+}
+
+func _protected(address: Long, size: Integer, protection: Integer): Boolean {
+    var before = Buffer(4)
+    before.append_integer_little_endian(0)
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel32.dll")
+    crash opened
+    system.declarations["protect"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualProtect",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("protection", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("before", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var call = DynamicLibrary.Call(system.declarations["protect"])
+    call.arguments["address"] = address
+    var counted: Long = size
+    call.arguments["size"] = counted
+    call.arguments["protection"] = protection
+    call.arguments["before"] = before
+    var answer: Integer = call.call()
+    return answer != 0
 }
 
 func _settle_the_new_code(address: Long, size: Integer) {

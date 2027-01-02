@@ -231,7 +231,7 @@ tests becomes several programs of 200 tests each, and several of them are compil
 
 - **The first compile only plans.** It finds the tests, writes them with their parts into a folder beside its request file (`testing/plan.spite`) and
   tells [the compiler that was started](architecture.md#one-compiler-runs-the-restarts) `parts`. That one compiles them (`testing/parts_at_once.spite`): one always, and another
-  beside it while a quarter of the processors stays free and the computer has 1500 MB left. A compile knows its part from
+  beside it while a quarter of the processors stays free and the memory has room for one more part, as the [test runs share the computer](#test-runs-share-the-computer). A compile knows its part from
   `SPITE_TEST_PLAN` and `SPITE_TEST_PART` (`testing/part.spite`).
 - **The first part runs the tests and has none itself.** The run starts when every part is compiled, so a mistake in one of them is told before any test runs, as
   always. The program of the first part is `<program>_test`, the others are `<program>_test_2` and so on. It runs the constructor of the
@@ -254,6 +254,35 @@ needs only a few tests to have several parts.
 
 Two runs in one folder write the same executables, as before. A test process that finds no test of its name fails with `no test ran`, so a run
 whose programs were replaced by another run can't count such a test as passed.
+
+### Test runs share the computer
+
+A run decides before each start whether another test, or another part of its compile, has room (`Test._has_room` in the library,
+`PartsAtOnce.has_room` in the compiler). Nothing is set for it (D5672):
+
+- **What one takes is learned.** A process that ended tells the most memory it held (`Process._peak_megabytes`), with the programs it started,
+  such as a compiler a test starts: on Linux `wait4` answers it for the process and the children it waited for; on Windows each test and each
+  compile of a part is put into a job object of its own before it runs its first instruction, and the job answers `PeakJobMemoryUsed`. The job
+  only counts: it ends nothing, and jobs of the test's own nest inside it. The next one is expected to take the most of the last eight. Before
+  the first one ends the run guesses 1500 MB. One the system refuses a job counts as 1500 MB.
+- **What is promised counts.** A test that has just started holds little yet. So the run counts, for each one it runs, what is expected less what
+  its processes hold now (`Process._megabytes_held`, on Windows the job's `JobMemory`, which Windows 10 and newer tell), and starts another only when the free memory, less that, less what the other runs
+  promised and less a reserve of a sixteenth of the memory, at most 1 GB, still holds one more.
+- **The runs tell each other.** Each run writes how many it runs and what they promised, rounded up to steps of 256 MB, into a file named by
+  its process number, in
+  `/dev/shm/spite_runs` on Linux, which is memory, and `%TEMP%\spite_runs` on Windows (`Program._claim`, `Program._read_the_claims`). The
+  file of a process that is gone is removed by the next run that reads it. The file is written only when a test or a part starts or ends and the
+  text differs from the one written before, so a run that waits writes nothing. The others' files are read again when one of the run's own
+  starts or ends, and otherwise at most every 250 ms. All runs together keep a quarter of the processors free, and each
+  one always runs at least one.
+- **What the system allows is what counts.** On Linux the free memory and the processors are those of the run's memory group (cgroup v1 or v2,
+  up to the root) and the processors it may run on.
+- **A test the system stopped for memory runs again alone.** On Linux that is a test killed by signal 9 while the kernel's count of such kills
+  (`oom_kill` in `/proc/vmstat`) went up. The run starts nothing beside it, and tells `ran again alone: ...` under its line. Stopped once more,
+  it fails and says that too. A test that ran out of time fails as any other (D5674).
+
+- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take on Linux, tests/testing/a_test_run_counts_what_the_programs_of_a_test_hold
+  and tests/testing/a_test_run_writes_its_claim_only_when_a_test_starts_or_ends on Windows.
 
 ### A test jumps over its sleeps
 
@@ -309,6 +338,8 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
 | `program_growth` | [counts the functions and their size after each pass](architecture.md#counting-what-each-pass-adds) |
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
+| `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
+| `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
 
 A check changes no output, fix or executable, but for two: `counted_work` puts counters into the executable, because counting is what it's for, and `own_heap` changes
 a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
@@ -363,6 +394,7 @@ these lines when it ends, so a compile that starts again writes them twice:
 | `work: ranges asked 20511` | registers asked [for their bounds](proofs.md#a-round-looks-only-where-something-was-learned) |
 | `work: blocks walked 14` | blocks walked back through [to an earlier test](proofs.md#a-test-a-dominating-test-already-made-is-answered) |
 | `work: stretches compared 73020` | values asked for their register, and steps taken to see [whether two of them meet there](optimizations.md#a-stretch-is-looked-up-not-walked-to) |
+| `work: ways out looked up 824` | functions asked whether [a loop may leave or end through them](proofs.md#a-loop-that-can-never-end-is-an-error) |
 | `work: the compile ended` | one line for each compile |
 
 The numbers are the same each time for the same program, flags and compiler, when its cache starts empty. A test compares the numbers of a program with those

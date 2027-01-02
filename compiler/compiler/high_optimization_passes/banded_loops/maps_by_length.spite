@@ -14,11 +14,22 @@ func merged_in(statement: Compiler.Statement): HighIntermediaryRepresentation.Me
     while index < merged_maps.count {
         var known = merged_maps[index]
         if known.merged === statement.value {
+            note_it_was_tried(known)
             return known
         }
         index = index + 1
     }
     return null
+}
+
+# ../../../documentation/optimizations.md#a-chain-that-stays-in-order-is-in-the-report
+func note_it_was_tried(known: HighIntermediaryRepresentation.MergedMap) {
+    var index = 0
+    while index < loops.program.fused_chains.count {
+        var chain = loops.program.fused_chains[index]
+        chain.was_tried = chain.was_tried or chain.call === known.merged
+        index = index + 1
+    }
 }
 
 func walked_apart(

@@ -1,0 +1,53 @@
+uses console = Console()
+uses program = Program()
+
+var shop = OneShop(".spite/found_later")
+
+# ../../../../compiler/documentation/cache.md#a-class-found-later-is-read-in-a-turn-of-its-own
+func AClassFoundLaterIsReadInATurn() {
+    load "../../../.shared/cache_packs"
+    var role = program.environment("GUEST_OF_THE_CACHE")
+    if role != null {
+        be_the_guest(role)
+        return
+    }
+    shop.write()
+    shop.compile_it()
+    shop.keep_only_what_was_read_first()
+    var waited = is_told_by_a_guest("holds the turn")
+    console.print("the compile waits for its turn before it reads a class found later:", waited)
+    shop.keep_only_what_was_read_first()
+    var let_in = is_told_by_a_guest("waits for the turn")
+    console.print("somebody who waits is let in between two such classes:", let_in)
+    var made_again = shop.names_kept_twice()
+    console.print("entries kept twice:", made_again)
+}
+
+func is_told_by_a_guest(role: String): Boolean {
+    var executable = program.executable_path()
+    crash executable
+    var no_arguments = List<String>()
+    var guest = Process(executable, no_arguments)
+    guest.environment_variables["GUEST_OF_THE_CACHE"] = role
+    shop.forget_what_was_told()
+    crash guest.start()
+    while not shop.is_told("ready") {
+        shop.wait_a_moment()
+    }
+    shop.compile_it()
+    shop.tell("over")
+    while not shop.is_told("gone") {
+        shop.wait_a_moment()
+    }
+    return shop.is_told("seen")
+}
+
+func be_the_guest(role: String) {
+    var guest = Guest(shop)
+    if role == "holds the turn" {
+        guest.hold_the_turn_until_somebody_waits()
+    } else {
+        guest.wait_until_somebody_gives_way()
+    }
+    shop.tell("gone")
+}

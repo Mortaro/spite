@@ -1,0 +1,78 @@
+uses console = Console()
+uses program = Program()
+
+var _functions = 48
+var _folder: Path = ".spite/reaching"
+
+# ../../../../compiler/documentation/architecture.md#counting-the-searches
+func WhatAMakingReachesIsLookedUp() {
+    write_the_program()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", library])
+    building.working_directory = _folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "searches"
+    var code = building.run()
+    crash code != null
+    console.print("ended with {code}")
+    var printed = building.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(show_the_count)
+}
+
+func show_the_count(line: String) {
+    fallback line.starts_with("placed lookups: ")
+    var words = line.trimmed.split(" ")
+    var steps = number_at(words, 2)
+    var reached = number_at(words, 5)
+    console.print("every step reached:", reached >= _functions, "steps grow with the calls:", steps < reached * 8)
+}
+
+func number_at(words: List<String>, place: Integer): Integer {
+    var word = words[place]
+    crash word
+    var number: Integer? = word
+    crash number != null
+    return number
+}
+
+func write_the_program() {
+    var entry = ["func Reaching() \{", "    <Camera>", "        <Gun />", "    </Camera>", "}", ""]
+    write_a_file("reaching.spite", entry)
+    var camera = ["var children = List<Gun>()", "var zoom = 2", "", "func Camera() \{", "    \{children}", "}", ""]
+    write_a_file("camera.spite", camera)
+    var gun = ["var depth = 0", "", "func Gun() \{", "    step_0()", "}"]
+    var index = 0
+    while index < _functions {
+        gun.append("")
+        gun.append("func step_{index}() \{")
+        gun.append("    depth = depth + 1")
+        var next = index + 1
+        if next < _functions {
+            gun.append("    step_{next}()")
+        } else {
+            gun.append("    var sight = Sight()")
+            gun.append("    sight.aim(this)")
+        }
+        gun.append("}")
+        index = index + 1
+    }
+    gun.append("")
+    write_a_file("gun.spite", gun)
+    var sight = ["uses console = Console()", "", "func aim(gun: Gun) \{", "    var camera = gun.tree_node.find_first_parent(Camera)", "    fallback camera", "    console.print(\"zoom\", camera.zoom, gun.depth)", "}", ""]
+    write_a_file("sight.spite", sight)
+}
+
+func write_a_file(name: Path, lines: List<String>) {
+    var folder = Directory(_folder)
+    crash folder.exists() or folder.create()
+    var path = _folder.joined(name)
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string(text)
+}

@@ -42,10 +42,14 @@ func bands_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer): 
     var name = call.function.name
     var binding = call.function.binding_or_empty()
     fallback not binding.member.is_empty and call.arguments.is_empty
-    fallback shapes.is_a_member_each(call.function)
     var list_class = program.model.class_named(call.function.owner)
     fallback list_class
-    var pass = element_pass_of(list_class, shapes.member_called)
+    var pass: Model.FunctionModel? = null
+    if shapes.is_a_member_each(call.function) {
+        pass = element_pass_of(list_class, shapes.member_called)
+    } else if shapes.is_an_each_through_a_type(call.function) {
+        pass = pass_through_a_type(list_class, shapes.shape_called)
+    }
     fallback pass and pass.parameters.is_empty
     var key = "{list_class.key}.{pass.key}"
     var known = banded[key]
@@ -125,7 +129,11 @@ func written_loop(
     body.statements.append(taking)
     var no_values = List<Compiler.Value>()
     var receiver = read(_item, element)
-    var called = HighIntermediaryRepresentation.Values.Call(pass, receiver, no_values, "", "")
+    var called: Compiler.Value = HighIntermediaryRepresentation.Values.Call(pass, receiver, no_values, "", "")
+    if shapes.shape_called {
+        var shape = shapes.shape_called.shape
+        called = HighIntermediaryRepresentation.Values.ShapeCall(shape, pass, receiver, no_values)
+    }
     var calling = HighIntermediaryRepresentation.Statements.Evaluate(called, line)
     body.statements.append(calling)
     var reached = read(_index, integer)
@@ -152,6 +160,17 @@ func element_pass_of(list_class: Model.ClassModel, called: Model.FunctionModel?)
     fallback not library.holds(model.file.path) and not model.is_singleton
     fallback called.owner == model.key
     return called
+}
+
+# ../../../documentation/optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands
+func pass_through_a_type(
+    list_class: Model.ClassModel,
+    called: HighIntermediaryRepresentation.Values.ShapeCall?,
+): Model.FunctionModel? {
+    fallback follows_element_passes and called
+    var path = context.path
+    fallback not library.holds(path) and is_the_library_list(list_class)
+    return called.member
 }
 
 func is_the_library_list(list_class: Model.ClassModel): Boolean {

@@ -281,7 +281,7 @@ func Leaf(starting_value: Integer) {
     held_value = starting_value
 }
 
-func total(): Integer {
+func get_total(): Integer {
     return held_value
 }
 ```
@@ -294,7 +294,7 @@ func Branch(left_node: TreeBasics.TreeNode, right_node: TreeBasics.TreeNode) {
     right = right_node
 }
 
-func total(): Integer {
+func get_total(): Integer {
     var result = 0
     if left {
         result = result + left.total()
@@ -404,7 +404,7 @@ func Person(new_name: String) {
 }
 
 func get_partner_name(): String {
-    fallback partner != null
+    fallback partner
     return partner.name
 }
 ```
@@ -455,7 +455,7 @@ func Child(new_name: String, new_parent: Parent) {
     parent = new_parent
 }
 
-func describe(): String {
+func get_describe(): String {
     return "{name} of {parent.name}"
 }
 ```
@@ -475,7 +475,7 @@ func visit() {
 }
 
 func introduce(child: Child) {
-    var described = child.describe()
+    var described = child.describe
     console.print(described)
 }
 ```
@@ -635,7 +635,7 @@ func join(other: Person) {
 }
 
 func get_partner_name(): String {
-    fallback partner != null
+    fallback partner
     return partner.name
 }
 ```
@@ -663,8 +663,9 @@ the pair is gone
 The search costs about as much as the objects it looks at. In a program that keeps at most three objects of such cycles, a cycle is freed at the end of
 the statement that let it go, before the next one runs, so a `drop()` in it comes when you expect it: after `person = null`, after `people.clear()`, or after
 a call that did one of these. In a program with a larger structure of such objects the search runs less often as the structure grows, so a cycle and its
-`drop()`s wait for a later one, and at worst three times as much waits to be freed as is in use. At the end of the program everything is
-freed.
+`drop()`s wait for a later one, and at worst three times as much waits to be freed as is in use. A structure let go where nothing repeats,
+in a function the program calls from one place only and outside every loop, is searched right there, whatever its size. At the end of the
+program everything is freed.
 
 Objects that can't be part of a cycle pay nothing for this.
 Neither does a cycle of an object and a helper that it makes with itself and that never leaves it (`walk = Walk(this)`): it is freed when the object is let go,

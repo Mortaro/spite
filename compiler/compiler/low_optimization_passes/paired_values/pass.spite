@@ -1,0 +1,892 @@
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+
+var uses_threads = false
+var shared_owners = List<String>()
+var edges = LowOptimizationPasses.BlockEdges()
+var dominance = LowOptimizationPasses.Dominance()
+var operands = LowOptimizationPasses.Operands()
+var shared_regions = LowOptimizationPasses.PackedPairs.SharedRegions()
+var pairs = List<ValuePair>()
+var sinks = List<Sink>()
+var groups = List<Integer>()
+var pair_of_lane = Dictionary<Integer, Integer>()
+var side_of_lane = Dictionary<Integer, Integer>()
+var block_of = Dictionary<Integer, Integer>()
+var place_of = Dictionary<Integer, Integer>()
+var first_use_of = Dictionary<Integer, Integer>()
+var lines = Dictionary<Integer, LowOptimizationPasses.PackedPairs.StraightLine>()
+var consumed = Dictionary<Integer, Integer>()
+var removed_uses = Dictionary<Integer, Integer>()
+var gains = Dictionary<Integer, Integer>()
+var kept_groups = Dictionary<Integer, Boolean>()
+var broadcasts = Dictionary<String, Integer>()
+var broadcast_places = Dictionary<String, Integer>()
+var added = Dictionary<String, List<Compiler.Instruction>>()
+var removed = Dictionary<String, Boolean>()
+var replaced = Dictionary<String, Compiler.Instruction>()
+var touched = Dictionary<Integer, Boolean>()
+var next_register = 0
+var function: LowIntermediaryRepresentation.LowFunction
+var registers: LowOptimizationPasses.PackedPairs.Registers
+
+var _largest_function = 400
+var _partner_reach = 64
+var _least_saving = 2
+var _second_lane = 1
+var _low_half: Long = 4294967295
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+    registers = LowOptimizationPasses.PackedPairs.Registers(starting_function)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func transform() {
+    fallback not function.is_resumable and function.blocks.count <= _largest_function
+    fallback registers.calculates
+    edges.read_the_function(function)
+    fallback edges.is_regular
+    shared_regions.uses_threads = uses_threads
+    shared_regions.shared_owners = shared_owners
+    dominance.read_the_edges(edges.successors, edges.predecessors)
+    note_the_places()
+    note_the_first_uses()
+    dominance.order.each(find_the_pairs_in)
+    fallback not pairs.is_empty
+    dominance.order.each(find_the_sinks_in)
+    weigh_the_groups()
+    fallback not kept_groups.is_empty
+    next_register = function.register_count
+    sinks.each(name_by_a_beside)
+    write_the_pairs()
+    sinks.each(write_a_sink)
+    var touched_blocks = touched.keys()
+    touched_blocks.each(rebuild_the_block)
+    function.register_count = next_register
+}
+
+func note_the_places() {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            operands.read(block.instructions[index])
+            var defined = operands.defines.copy()
+            var place = 0
+            while place < defined.count {
+                var register = defined[place]
+                if registers.definitions_of(register) == 1 {
+                    block_of[register] = block_index
+                    place_of[register] = index
+                }
+                place = place + 1
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func find_the_pairs_in(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var line = LowOptimizationPasses.PackedPairs.StraightLine(registers)
+    line.add_a_block(block)
+    lines[block_index] = line
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+            try_a_read(block_index, line, index, instruction)
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+            try_a_calculation(block_index, block, index, instruction)
+        }
+        index = index + 1
+    }
+}
+
+func is_free(register: Integer): Boolean {
+    fallback registers.definitions_of(register) == 1 and block_of.contains(register)
+    return not pair_of_lane.contains(register)
+}
+
+func try_a_read(
+    block_index: Integer,
+    line: LowOptimizationPasses.PackedPairs.StraightLine,
+    index: Integer,
+    reading: LowIntermediaryRepresentation.Instructions.Load,
+) {
+    fallback is_a_plain_read(reading) and is_free(reading.target) and line.is_steady(reading.address)
+    var comes_first = reading.offset % 8 == 0
+    var wanted = reading.offset + 4
+    if not comes_first {
+        wanted = reading.offset - 4
+    }
+    var partner = partner_read(line, index, reading, wanted)
+    fallback partner > index
+    var other = line.instructions[partner]
+    crash other
+    crash other.class == LowIntermediaryRepresentation.Instructions.Load
+    fallback shared_regions.is_one_owners(reading.region, other.region)
+    fallback line.holds_until(other, index, partner, -1)
+    fallback not is_used_until(index, reading.target) and not is_used_until(partner, other.target)
+    var first = reading
+    var second = other
+    var first_place = index
+    var second_place = partner
+    if not comes_first {
+        first = other
+        second = reading
+        first_place = partner
+        second_place = index
+    }
+    fallback not line.was_written_singly(first, index)
+    var pair = ValuePair('read', first.target, second.target, block_index)
+    pair.first_place = first_place
+    pair.second_place = second_place
+    pair.at = index
+    add_a_pair(pair)
+}
+
+func is_a_plain_read(reading: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    fallback reading.width == 'bits_32' and not reading.is_swapped
+    return reading.offset >= 0 and reading.offset % 4 == 0
+}
+
+func partner_read(
+    line: LowOptimizationPasses.PackedPairs.StraightLine,
+    index: Integer,
+    reading: LowIntermediaryRepresentation.Instructions.Load,
+    wanted: Integer,
+): Integer {
+    var place = index + 1
+    var last = index + _partner_reach
+    while place < line.instructions.count and place <= last {
+        var other = line.instructions[place]
+        if other.class == LowIntermediaryRepresentation.Instructions.Load and is_a_plain_read(other) and (other.address == reading.address and other.offset == wanted and is_free(other.target)) {
+            return place
+        }
+        place = place + 1
+    }
+    return -1
+}
+
+func try_a_calculation(
+    block_index: Integer,
+    block: LowIntermediaryRepresentation.LowBlock,
+    index: Integer,
+    calculation: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+) {
+    fallback is_a_single_calculation(calculation) and is_free(calculation.target)
+    fallback not is_a_second_lane(calculation.left) and not is_a_second_lane(calculation.right)
+    fallback is_a_first_lane(calculation.left) or is_a_first_lane(calculation.right)
+    fallback may_be_an_operand(calculation.left) and may_be_an_operand(calculation.right)
+    var partner = partner_calculation(block, index, calculation)
+    fallback partner >= 0
+    var other = block.instructions[partner]
+    crash other
+    crash other.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
+    var pair = ValuePair('calculation', calculation.target, other.target, block_index)
+    pair.first_place = index
+    pair.second_place = partner
+    fallback take_the_left(pair, calculation.left, other.left) and take_the_right(pair, calculation.right, other.right)
+    fallback is_available(pair, block_index)
+    pair.at = place_after_the_operands(pair, block_index)
+    fallback not is_used_until(pair.at, pair.first) and not is_used_until(pair.at, pair.second)
+    add_a_pair(pair)
+}
+
+func is_a_single_calculation(calculation: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic): Boolean {
+    fallback not calculation.is_double and not calculation.is_packed
+    var adds = calculation.operator == 'add' or calculation.operator == 'subtract'
+    return adds or calculation.operator == 'multiply' or calculation.operator == 'divide'
+}
+
+func is_a_first_lane(register: Integer): Boolean {
+    var side = side_of_lane[register]
+    return side != null and side == 0
+}
+
+func is_a_second_lane(register: Integer): Boolean {
+    var side = side_of_lane[register]
+    return side != null and side == _second_lane
+}
+
+func may_be_an_operand(register: Integer): Boolean {
+    if is_a_first_lane(register) or registers.constant_of(register) != null {
+        return true
+    }
+    return registers.definitions_of(register) == 1
+}
+
+func partner_calculation(
+    block: LowIntermediaryRepresentation.LowBlock,
+    index: Integer,
+    calculation: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+): Integer {
+    var place = index - _partner_reach
+    if place < 0 {
+        place = 0
+    }
+    var last = index + _partner_reach
+    while place < block.instructions.count and place <= last {
+        var other = block.instructions[place]
+        if place != index and other.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and matches(calculation, other) {
+            return place
+        }
+        place = place + 1
+    }
+    return -1
+}
+
+func matches(
+    calculation: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+    other: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+): Boolean {
+    fallback is_a_single_calculation(other) and other.operator == calculation.operator
+    fallback other.target != calculation.target and is_free(other.target)
+    return is_the_other_half(calculation.left, other.left) and is_the_other_half(calculation.right, other.right)
+}
+
+func is_the_other_half(mine: Integer, theirs: Integer): Boolean {
+    var pair_index = pair_of_lane[mine]
+    if pair_index != null and is_a_first_lane(mine) {
+        var pair = pairs[pair_index]
+        crash pair
+        return theirs == pair.second
+    }
+    if registers.constant_of(mine) != null {
+        return registers.constant_of(theirs) != null
+    }
+    return theirs == mine
+}
+
+func take_the_left(pair: ValuePair, mine: Integer, theirs: Integer): Boolean {
+    var pair_index = pair_of_lane[mine]
+    if pair_index != null {
+        pair.left = pair_index
+        pair.left_side = 'pair'
+        return true
+    }
+    pair.left = mine
+    pair.left_second = theirs
+    if registers.constant_of(mine) != null {
+        pair.left_side = 'constant'
+        return true
+    }
+    pair.left_side = 'repeated'
+    return is_there_before(mine, pair.block)
+}
+
+func take_the_right(pair: ValuePair, mine: Integer, theirs: Integer): Boolean {
+    var pair_index = pair_of_lane[mine]
+    if pair_index != null {
+        pair.right = pair_index
+        pair.right_side = 'pair'
+        return true
+    }
+    pair.right = mine
+    pair.right_second = theirs
+    if registers.constant_of(mine) != null {
+        pair.right_side = 'constant'
+        return true
+    }
+    pair.right_side = 'repeated'
+    return is_there_before(mine, pair.block)
+}
+
+func is_there_before(register: Integer, block_index: Integer): Boolean {
+    var defined_in = block_of[register]
+    if defined_in == null {
+        return register < function.parameter_count
+    }
+    return dominance.dominates(defined_in, block_index)
+}
+
+func is_available(pair: ValuePair, block_index: Integer): Boolean {
+    if pair.left_side == 'pair' {
+        fallback is_a_pair_there(pair.left, block_index)
+    }
+    if pair.right_side == 'pair' {
+        fallback is_a_pair_there(pair.right, block_index)
+    }
+    return true
+}
+
+func is_a_pair_there(pair_index: Integer, block_index: Integer): Boolean {
+    var operand = pairs[pair_index]
+    crash operand
+    return dominance.dominates(operand.block, block_index)
+}
+
+func place_after_the_operands(pair: ValuePair, block_index: Integer): Integer {
+    var at = -1
+    var left_place = place_of_an_operand(pair.left_side, pair.left, block_index)
+    at = later_of(at, left_place)
+    var right_place = place_of_an_operand(pair.right_side, pair.right, block_index)
+    at = later_of(at, right_place)
+    if pair.left_side != 'pair' {
+        var left_second_place = place_in(pair.left_second, block_index)
+        at = later_of(at, left_second_place)
+    }
+    if pair.right_side != 'pair' {
+        var right_second_place = place_in(pair.right_second, block_index)
+        at = later_of(at, right_second_place)
+    }
+    return at
+}
+
+func later_of(at: Integer, other: Integer): Integer {
+    if other > at {
+        return other
+    }
+    return at
+}
+
+func place_of_an_operand(side: ValuePair.Side, operand: Integer, block_index: Integer): Integer {
+    if side == 'pair' {
+        var pair = pairs[operand]
+        crash pair
+        if pair.block != block_index {
+            return -1
+        }
+        return pair.at
+    }
+    return place_in(operand, block_index)
+}
+
+func place_in(register: Integer, block_index: Integer): Integer {
+    var defined_in = block_of[register]
+    if defined_in == null or defined_in != block_index {
+        return -1
+    }
+    var place = place_of[register]
+    crash place != null
+    var pair_index = pair_of_lane[register]
+    if pair_index == null {
+        return place
+    }
+    var pair = pairs[pair_index]
+    crash pair
+    if pair.at > place {
+        return pair.at
+    }
+    return place
+}
+
+func note_the_first_uses() {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            operands.read(block.instructions[index])
+            var used = operands.uses.copy()
+            var place = 0
+            while place < used.count {
+                note_a_use(used[place], block_index, index)
+                place = place + 1
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func note_a_use(register: Integer, block_index: Integer, index: Integer) {
+    var defined_in = block_of[register]
+    fallback defined_in != null and defined_in == block_index and not first_use_of.contains(register)
+    first_use_of[register] = index
+}
+
+# ../../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func is_used_until(at: Integer, register: Integer): Boolean {
+    var first_use = first_use_of[register]
+    fallback first_use != null
+    return first_use <= at
+}
+
+func add_a_pair(pair: ValuePair) {
+    pairs.append(pair)
+    var index = pairs.count - 1
+    groups.append(index)
+    pair_of_lane[pair.first] = index
+    side_of_lane[pair.first] = 0
+    pair_of_lane[pair.second] = index
+    side_of_lane[pair.second] = _second_lane
+    fallback pair.kind == 'calculation'
+    if pair.left_side == 'pair' {
+        join(index, pair.left)
+    }
+    fallback pair.right_side == 'pair'
+    join(index, pair.right)
+}
+
+func group_of(index: Integer): Integer {
+    var current = index
+    var above = groups[current]
+    crash above != null
+    while above != current {
+        current = above
+        above = groups[current]
+        crash above != null
+    }
+    return current
+}
+
+func join(first: Integer, second: Integer) {
+    var first_group = group_of(first)
+    var second_group = group_of(second)
+    fallback first_group != second_group
+    groups[first_group] = second_group
+}
+
+func find_the_sinks_in(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var line = lines[block_index]
+    crash line
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion {
+            try_a_beside(block_index, index, instruction)
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+            try_a_write(block_index, line, index, instruction)
+        }
+        index = index + 1
+    }
+}
+
+func try_a_beside(
+    block_index: Integer,
+    index: Integer,
+    conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion,
+) {
+    fallback conversion.beside >= 0 and conversion.beside != conversion.source
+    var pair_index = pair_of_lane[conversion.source]
+    fallback pair_index != null and is_a_first_lane(conversion.source)
+    var pair = pairs[pair_index]
+    crash pair
+    fallback pair.second == conversion.beside and is_there_at(pair, block_index, index)
+    var sink = Sink('beside', pair_index, block_index, index)
+    sinks.append(sink)
+}
+
+func is_there_at(pair: ValuePair, block_index: Integer, index: Integer): Boolean {
+    if pair.block == block_index {
+        return pair.at < index
+    }
+    return dominance.dominates(pair.block, block_index)
+}
+
+func try_a_write(
+    block_index: Integer,
+    line: LowOptimizationPasses.PackedPairs.StraightLine,
+    index: Integer,
+    store: LowIntermediaryRepresentation.Instructions.Store,
+) {
+    fallback store.width == 'bits_32' and not store.is_swapped and store.offset >= 0 and store.offset % 8 == 0
+    fallback line.is_steady(store.address) and shared_regions.is_one_threads(store.region)
+    fallback not line.is_removed(index)
+    var pair_index = pair_of_lane[store.source]
+    fallback pair_index != null and is_a_first_lane(store.source)
+    var pair = pairs[pair_index]
+    crash pair
+    fallback is_there_at(pair, block_index, index)
+    var neighbour_offset = store.offset + 4
+    var partner = line.place_of_the_neighbour(index, store, neighbour_offset)
+    fallback partner > index
+    var other = line.instructions[partner]
+    crash other
+    crash other.class == LowIntermediaryRepresentation.Instructions.Store
+    fallback other.source == pair.second and shared_regions.is_one_owners(store.region, other.region)
+    fallback keeps_the_moved_reads(block_index, line, index, partner, store)
+    line.remove(index)
+    line.remove(partner)
+    var sink = Sink('write', pair_index, block_index, index)
+    sink.second_place = partner
+    sinks.append(sink)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func keeps_the_moved_reads(
+    block_index: Integer,
+    line: LowOptimizationPasses.PackedPairs.StraightLine,
+    start: Integer,
+    end: Integer,
+    store: LowIntermediaryRepresentation.Instructions.Store,
+): Boolean {
+    var written = LowOptimizationPasses.PackedPairs.NumberPlace(store.address, store.offset, store.width, store.region)
+    var index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        if pair.kind == 'read' and pair.block == block_index and pair.at < end and later_read(pair) > start {
+            var later_place = later_read(pair)
+            var later = line.instructions[later_place]
+            crash later
+            crash later.class == LowIntermediaryRepresentation.Instructions.Load
+            var read = LowOptimizationPasses.PackedPairs.NumberPlace(
+                later.address,
+                later.offset,
+                later.width,
+                later.region,
+            )
+            fallback not line.overlaps(written, read)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func later_read(pair: ValuePair): Integer {
+    return later_of(pair.first_place, pair.second_place)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func weigh_the_groups() {
+    var index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        count_what_it_takes(pair)
+        var costs = costs_of_the_operands(pair)
+        add_to_the_gain(index, 1 - costs)
+        index = index + 1
+    }
+    sinks.each(count_a_sink)
+    index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        var taken = lanes_read_out(pair)
+        add_to_the_gain(index, 0 - taken)
+        index = index + 1
+    }
+    var weighed = gains.keys()
+    weighed.each(keep_if_it_pays)
+}
+
+func count_what_it_takes(pair: ValuePair) {
+    fallback pair.kind == 'calculation'
+    if pair.left_side == 'pair' {
+        take_both_halves(pair.left)
+    }
+    fallback pair.right_side == 'pair'
+    take_both_halves(pair.right)
+}
+
+func take_both_halves(pair_index: Integer) {
+    var pair = pairs[pair_index]
+    crash pair
+    take_a_use(pair.first)
+    take_a_use(pair.second)
+}
+
+func take_a_use(register: Integer) {
+    var taken = consumed[register]
+    if taken == null {
+        consumed[register] = 1
+        return
+    }
+    consumed[register] = taken + 1
+}
+
+func costs_of_the_operands(pair: ValuePair): Integer {
+    fallback pair.kind == 'calculation'
+    var costs = 0
+    if pair.left_side != 'pair' and not is_a_zero(pair.left_side, pair.left, pair.left_second) {
+        costs = costs + 1
+    }
+    if pair.right_side != 'pair' and not is_a_zero(pair.right_side, pair.right, pair.right_second) {
+        costs = costs + 1
+    }
+    return costs
+}
+
+func is_a_zero(side: ValuePair.Side, first: Integer, second: Integer): Boolean {
+    fallback side == 'constant'
+    return both_constants(first, second) == 0
+}
+
+func count_a_sink(sink: Sink) {
+    take_both_halves(sink.pair)
+    add_to_the_gain(sink.pair, 1)
+}
+
+func lanes_read_out(pair: ValuePair): Integer {
+    var taken = 0
+    if is_read_alone(pair.first) {
+        taken = taken + 1
+    }
+    if is_read_alone(pair.second) {
+        taken = taken + 1
+    }
+    return taken
+}
+
+func is_read_alone(register: Integer): Boolean {
+    var taken = consumed[register]
+    if taken == null {
+        return registers.uses_of(register) > 0
+    }
+    return registers.uses_of(register) > taken
+}
+
+func add_to_the_gain(pair_index: Integer, gain: Integer) {
+    var group = group_of(pair_index)
+    var known = gains[group]
+    if known == null {
+        gains[group] = gain
+        return
+    }
+    gains[group] = known + gain
+}
+
+func keep_if_it_pays(group: Integer) {
+    var gain = gains[group]
+    crash gain != null
+    fallback gain >= _least_saving
+    kept_groups[group] = true
+}
+
+func is_kept(pair_index: Integer): Boolean {
+    var group = group_of(pair_index)
+    return kept_groups.contains(group)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func write_the_pairs() {
+    var index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        if is_kept(index) {
+            write_a_pair(pair)
+        }
+        index = index + 1
+    }
+}
+
+func write_a_pair(pair: ValuePair) {
+    if pair.made < 0 {
+        pair.made = next_register
+        next_register = next_register + 1
+    }
+    var block = function.blocks[pair.block]
+    crash block
+    if pair.kind == 'read' {
+        var first = block.instructions[pair.first_place]
+        crash first
+        crash first.class == LowIntermediaryRepresentation.Instructions.Load
+        var both = LowIntermediaryRepresentation.Instructions.Load(
+            pair.made,
+            first.address,
+            first.offset,
+            'bits_64',
+            false,
+            "",
+            false,
+        )
+        add_at(pair.block, pair.at, both)
+    } else {
+        write_a_calculation(pair, block)
+    }
+    remove_at(pair.block, pair.first_place)
+    remove_at(pair.block, pair.second_place)
+    read_out(pair, pair.first, 0)
+    read_out(pair, pair.second, _second_lane)
+    function.packed_pairs = function.packed_pairs + 1
+    function.saved_by_pairs = function.saved_by_pairs + 1
+}
+
+func write_a_calculation(pair: ValuePair, block: LowIntermediaryRepresentation.LowBlock) {
+    var first = block.instructions[pair.first_place]
+    crash first
+    crash first.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
+    var left = operand_of(pair, pair.left_side, pair.left, pair.left_second)
+    var right = operand_of(pair, pair.right_side, pair.right, pair.right_second)
+    var calculated = LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic(
+        pair.made,
+        first.operator,
+        left,
+        right,
+        true,
+    )
+    calculated.is_packed = true
+    add_at(pair.block, pair.at, calculated)
+}
+
+func operand_of(pair: ValuePair, side: ValuePair.Side, operand: Integer, second: Integer): Integer {
+    switch side {
+        'pair': return made_of(operand)
+        'repeated': return broadcast_of(pair, operand)
+        'constant': return constant_pair_of(pair, operand, second)
+    }
+}
+
+func made_of(pair_index: Integer): Integer {
+    var pair = pairs[pair_index]
+    crash pair and pair.made >= 0
+    return pair.made
+}
+
+func broadcast_of(pair: ValuePair, register: Integer): Integer {
+    var key = "{register} {pair.block}"
+    var held = broadcasts[key]
+    var held_at = broadcast_places[key]
+    if held != null and held_at != null and held_at <= pair.at {
+        return held
+    }
+    var made = next_register
+    next_register = next_register + 1
+    var both = LowIntermediaryRepresentation.Instructions.Decimal.Conversion(made, register, 4, 8, true, 'bits_64')
+    both.beside = register
+    add_at(pair.block, pair.at, both)
+    broadcasts[key] = made
+    broadcast_places[key] = pair.at
+    return made
+}
+
+func constant_pair_of(pair: ValuePair, first: Integer, second: Integer): Integer {
+    leave_out_a_read(first)
+    leave_out_a_read(second)
+    var made = next_register
+    next_register = next_register + 1
+    var number = both_constants(first, second)
+    var constant = LowIntermediaryRepresentation.Instructions.Constant(made, number)
+    add_at(pair.block, pair.at, constant)
+    return made
+}
+
+func leave_out_a_read(constant: Integer) {
+    take_a_removed_use(constant)
+    var left_out = removed_uses[constant]
+    crash left_out != null
+    fallback left_out == registers.uses_of(constant)
+    var block_index = block_of[constant]
+    var place = place_of[constant]
+    fallback block_index != null and place != null
+    remove_at(block_index, place)
+}
+
+func take_a_removed_use(register: Integer) {
+    var taken = removed_uses[register]
+    if taken == null {
+        removed_uses[register] = 1
+        return
+    }
+    removed_uses[register] = taken + 1
+}
+
+func both_constants(first: Integer, second: Integer): Long {
+    var low = registers.constant_of(first)
+    var high = registers.constant_of(second)
+    crash low != null and high != null
+    var low_half = low.bits_and(_low_half)
+    var high_half = high.bits_and(_low_half)
+    var shifted = high_half.shifted_left(32)
+    return shifted.bits_or(low_half)
+}
+
+func read_out(pair: ValuePair, register: Integer, lane: Integer) {
+    fallback is_read_alone(register)
+    var half = LowIntermediaryRepresentation.Instructions.Decimal.Conversion(register, pair.made, 8, 4, true, 'bits_64')
+    half.lane = lane
+    add_at(pair.block, pair.at, half)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func name_by_a_beside(sink: Sink) {
+    fallback sink.kind == 'beside' and is_kept(sink.pair)
+    var pair = pairs[sink.pair]
+    crash pair
+    fallback pair.made < 0
+    var block = function.blocks[sink.block]
+    crash block
+    var instruction = block.instructions[sink.place]
+    crash instruction
+    crash instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
+    fallback registers.definitions_of(instruction.target) == 1
+    pair.made = instruction.target
+    sink.names_the_pair = true
+    remove_at(sink.block, sink.place)
+}
+
+func write_a_sink(sink: Sink) {
+    fallback is_kept(sink.pair) and not sink.names_the_pair
+    var made = made_of(sink.pair)
+    var block = function.blocks[sink.block]
+    crash block
+    var instruction = block.instructions[sink.place]
+    crash instruction
+    if sink.kind == 'beside' {
+        crash instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(instruction.target, made)
+        var key = key_of(sink.block, sink.place)
+        replaced[key] = copied
+        touched[sink.block] = true
+        return
+    }
+    crash instruction.class == LowIntermediaryRepresentation.Instructions.Store
+    var together = LowIntermediaryRepresentation.Instructions.Store(
+        instruction.address,
+        instruction.offset,
+        made,
+        'bits_64',
+        "",
+        false,
+    )
+    add_at(sink.block, sink.second_place, together)
+    remove_at(sink.block, sink.place)
+    remove_at(sink.block, sink.second_place)
+    function.saved_by_pairs = function.saved_by_pairs + 1
+}
+
+func key_of(block_index: Integer, place: Integer): String {
+    return "{block_index} {place}"
+}
+
+func add_at(block_index: Integer, place: Integer, instruction: Compiler.Instruction) {
+    touched[block_index] = true
+    var key = key_of(block_index, place)
+    var known = added[key]
+    if known != null {
+        known.append(instruction)
+        return
+    }
+    var first = List<Compiler.Instruction>()
+    first.append(instruction)
+    added[key] = first
+}
+
+func remove_at(block_index: Integer, place: Integer) {
+    touched[block_index] = true
+    var key = key_of(block_index, place)
+    removed[key] = true
+}
+
+func rebuild_the_block(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var kept = List<Compiler.Instruction>()
+    add_what_comes_after(kept, block_index, -1)
+    var index = 0
+    while index < block.instructions.count {
+        var key = key_of(block_index, index)
+        var instead = replaced[key]
+        if instead {
+            kept.append(instead)
+        } else if not removed.contains(key) {
+            kept.append(block.instructions[index])
+        }
+        add_what_comes_after(kept, block_index, index)
+        index = index + 1
+    }
+    block.instructions = kept
+}
+
+func add_what_comes_after(kept: List<Compiler.Instruction>, block_index: Integer, place: Integer) {
+    var key = key_of(block_index, place)
+    var following = added[key]
+    fallback following != null
+    following.each(kept.append)
+}

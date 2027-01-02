@@ -1,0 +1,42 @@
+var _shop: OneShop
+
+func Guest(starting_shop: OneShop) {
+    _shop = starting_shop
+}
+
+func hold_the_turn_until_somebody_waits() {
+    var turn_path = _shop.tree().joined("reading")
+    var turn = File(turn_path)
+    var held = turn.lock()
+    crash held
+    _shop.tell("ready")
+    while not _shop.somebody_waits() and not _shop.is_told("over") {
+        _shop.wait_a_moment()
+    }
+    if not _shop.is_told("over") {
+        _shop.tell("seen")
+    }
+    held.unlock()
+}
+
+func wait_until_somebody_gives_way() {
+    var mark_path = _shop.tree().joined("waiting/guest")
+    var mark = File(mark_path)
+    var marked = mark.lock()
+    crash marked
+    _shop.tell("ready")
+    while _shop.packs().count < 2 and not _shop.is_told("over") {
+        _shop.wait_a_moment()
+    }
+    var turn_path = _shop.tree().joined("reading")
+    var turn = File(turn_path)
+    var held = turn.lock()
+    crash held
+    held.unlock()
+    marked.unlock()
+    while not _shop.is_told("over") {
+        _shop.wait_a_moment()
+    }
+    fallback _shop.packs().count > 2
+    _shop.tell("seen")
+}

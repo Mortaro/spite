@@ -627,6 +627,16 @@ func settled_reload(): Lowered {
     return Lowered(-1, -1)
 }
 
+# ../../../documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func called_with_the_threads(key: String): Lowered {
+    if lowering.state.program.stop_label >= 0 {
+        var no_arguments = List<Integer>()
+        var called = LowIntermediaryRepresentation.Instructions.Call(-1, key, no_arguments, -1, false)
+        lowering.emit(called)
+    }
+    return Lowered(-1, -1)
+}
+
 # ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func crashed_calling(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var counting = Counting(lowering.state)
@@ -1001,6 +1011,12 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
     }
     if call.function.name == library_members.hot_reload_settle_the_reload {
         return settled_reload()
+    }
+    if call.function.name == library_members.hot_reload_stop_the_other_threads {
+        return called_with_the_threads("_reload_stop_the_threads")
+    }
+    if call.function.name == library_members.hot_reload_let_the_other_threads_go {
+        return called_with_the_threads("_reload_let_the_threads_go")
     }
     if call.function.name == library_members.read_evaluate_print_loop_crashed_calling {
         return crashed_calling(call)

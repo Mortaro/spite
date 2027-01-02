@@ -126,6 +126,7 @@ func pointer_read_by(loaded: LowIntermediaryRepresentation.Instructions.Load): I
 }
 
 func read_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    fallback block.instructions.any(reads_through_a_label)
     var made = List<Compiler.Instruction>()
     var index = 0
     while index < block.instructions.count {
@@ -136,6 +137,14 @@ func read_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
         index = index + 1
     }
     block.instructions = made
+}
+
+func reads_through_a_label(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return labels.contains(instruction.address)
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+    return labels.contains(instruction.left)
 }
 
 func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compiler.Instruction>): Boolean {
