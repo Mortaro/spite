@@ -2,12 +2,13 @@
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
-var keeping = DropsKeepNothingOfThis.Keeping(high)
+var keeping = DisposalsKeepNothingOfThis.Keeping(high)
 var seen = List<String>()
 var refused = Dictionary<String, String>()
 var library_members = Symbols.LibraryMembers()
 var text_buffer = "String.{library_members.buffer}"
 var text_owners = ["String", "Buffer"]
+var own_classes = Model.ProgramClasses()
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
 
 var _this = -1
@@ -16,7 +17,7 @@ func prove(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
     high.short_texts_in_their_object = List<String>()
     fallback high.is_optimized
-    keeping = DropsKeepNothingOfThis.Keeping(high)
+    keeping = DisposalsKeepNothingOfThis.Keeping(high)
     keeping.counts_what_it_cannot_see = true
     high.built_functions.each(walk_a_function)
     high.short_texts_apart = refused
@@ -36,7 +37,14 @@ func is_followed(attribute: Model.AttributeModel): Boolean {
     }
     var of_type = attribute.attribute_type
     var is_a_text = of_type.kind == 'object' and of_type.name == "String" and not of_type.is_nullable
-    return is_a_text and not text_owners.contains(attribute.owner)
+    return is_a_text and not text_owners.contains(attribute.owner) and is_the_programs(attribute.owner)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func is_the_programs(owner: String): Boolean {
+    var model = high.model.classes[owner]
+    fallback model
+    return own_classes.holds(model)
 }
 
 func note_seen(attribute: Model.AttributeModel) {

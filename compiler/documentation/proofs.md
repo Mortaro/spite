@@ -3190,7 +3190,7 @@ every build.
   ([techniques.md](techniques.md#short-text-inside-a-16-byte-string-measured-before-it-was-built)).
 - **Lives in**: the high proof `proofs/short_texts_in_their_object`, placed by
   `high_optimization_passes/proving/short_texts_in_their_object.spite`, which asks `Keeping`
-  (`proofs/drops_keep_nothing_of_this/keeping.spite`, `counts_what_it_cannot_see`) about each call. It records
+  (`proofs/disposals_keep_nothing_of_this/keeping.spite`, `counts_what_it_cannot_see`) about each call. It records
   `HighProgram.short_texts_in_their_object` and `HighProgram.short_texts_apart`, which `Outputs.short_texts_told`
   prints.
 - **Checked by**: tests/optimizing/short_texts_kept_in_their_object (a text only compared is found, one handed to a

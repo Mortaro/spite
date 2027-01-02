@@ -15,6 +15,10 @@ func ShortTextsKeptInTheirObject() {
     var shown = kept_and_reflected(count)
     crash found == (count + 6) / 10 and total == count * 5 and shown == count * 5
     console.print("answers are right")
+    var short_blocks = blocks_for_a_thousand("tag")
+    var long_blocks = blocks_for_a_thousand("a name longer than fifteen bytes")
+    console.print("a short name takes no block of its own:", long_blocks - short_blocks == 1000)
+    console.print("a name changed between both forms reads back:", changed_between_forms())
     var lines = _told_lines()
     var index = 0
     while index < _asked.count {
@@ -54,6 +58,44 @@ func kept_and_compared(count: Integer): Integer {
     first.next = other
     other.next = first
     return found
+}
+
+func blocks_for_a_thousand(start: String): Integer {
+    var made = List<Compared>()
+    var before = program.live_allocations()
+    var index = 0
+    while index < 1000 {
+        var digit = index % 10
+        var compared = Compared()
+        compared.name = "{start} {digit}"
+        made.append(compared)
+        index = index + 1
+    }
+    var blocks = program.live_allocations() - before
+    var found = 0
+    index = 0
+    while index < made.count {
+        var compared = made[index]
+        if compared.name == "{start} 3" {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash found == 100
+    return blocks
+}
+
+func changed_between_forms(): Boolean {
+    var changed = Compared()
+    changed.name = "short"
+    var was_short = changed.name == "short"
+    changed.name = "a name longer than fifteen bytes"
+    var was_long = changed.name == "a name longer than fifteen bytes"
+    changed.name = "exactly 15 byte"
+    var was_fifteen = changed.name == "exactly 15 byte" and changed.name.length == 15
+    changed.name = ""
+    var was_empty = changed.name == "" and changed.name.length == 0
+    return was_short and was_long and was_fifteen and was_empty
 }
 
 func kept_and_handed_on(count: Integer): Integer {

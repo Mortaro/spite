@@ -977,6 +977,33 @@ func store_the_first(object: Integer, attribute: Model.AttributeModel, value: Lo
 }
 
 func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    if state.layout.text_word_offset_of(attribute) < 0 {
+        store_a_word(object, attribute, value, region)
+        return
+    }
+    store_a_short_text(object, attribute, value, region)
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func store_a_short_text(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    var fits = two_words.fits_inside(value)
+    var inside = lowering.new_block()
+    var apart = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(fits, inside, apart)
+    lowering.emit(test)
+    lowering.switch_to(inside)
+    two_words.store_the_bytes_inside(object, attribute, value, region)
+    lowering.jump_to(after)
+    lowering.switch_to(apart)
+    store_a_word(object, attribute, value, region)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func store_a_word(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var offset = state.layout.offset_of(attribute)
