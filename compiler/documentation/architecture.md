@@ -341,7 +341,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    constructor argument. Then `unread_fills` hands each fill whose class object no function and no reached fill
    reads any more to the next ([optimizations.md](optimizations.md#a-class-object-nothing-reads-is-never-filled)),
    after leaving out of each fill the collections nothing reads (`unread_parts.spite`). Then `static_class_objects`
-   records each class object kept that no `drop()` at exit can see (`HighProgram.static_class_objects`): the lowering
+   records each class object kept (`HighProgram.static_class_objects`): the lowering
    writes it in the executable's data, whole when its fill only gives it constants and class objects, and otherwise
    runs its fill once before the entry ([optimizations.md](optimizations.md#a-class-object-is-static-data)).
 5. `unreached_functions`: a function only the calls those passes replaced reached is dropped.

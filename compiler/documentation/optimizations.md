@@ -3854,8 +3854,7 @@ known too: with `var held: Spite.Class = Monster` in `Keeper`, `keeper.held.name
 
 When it does not apply: an attribute that is a list or a dictionary (`attributes`, `functions`, `generics`), one the
 fill works out from a late answer (`is_stateful` of a program class), a class object read from a list, an
-attribute something else writes or a parameter of a function that is not a copy for one class, a class object a `drop()` can reach (which may run at exit after the object is let go,
-and must halt as it did, so the object is made where it was: `tests/lists/class_object_read_in_a_drop_at_exit`), and builds that keep everything
+attribute something else writes or a parameter of a function that is not a copy for one class, and builds that keep everything
 (every development build). What a moron can observe: nothing but the time; `--inspect=high-ir` shows the
 constants where the calls were (`tests/optimizing/class_object_reads_fold`).
 
@@ -3896,7 +3895,7 @@ is written: its class number and a count that never reaches zero. A read of it i
 is filled, no claim of it by a thread and no wait for another one. The fills run once each, one after the other,
 before the entry runs; a fill that names another class object stores its address and fills nothing itself, so no
 fill runs inside another and the start-up keeps no list of fills still to run
-([proofs.md](proofs.md#a-class-object-is-static-data-where-no-drop-at-exit-can-see-it)). A fill no longer makes the
+([proofs.md](proofs.md#a-class-object-is-static-data)). A fill no longer makes the
 collections of the reflection fields nothing reads, nor the class objects only those named
 ([proofs.md](proofs.md#a-fill-makes-nothing-but-its-objects)).
 
@@ -3916,9 +3915,9 @@ func Parts() {
 stores the address of `Parts`'s object as its owner; `Parts`'s fill no longer makes the dictionary of its attributes
 that nothing reads.
 
-**When it does not apply:** a class object a `drop()` run at exit can reach (it is filled on its first read and let
-go at exit in the order it was made, as before: `tests/lists/class_object_read_in_a_drop_at_exit`), every class object of a
-program with a `drop()` that asks the class of a value, and builds that keep everything (every development build).
+A class object a `drop()` reads is one of them too (`tests/classes/class_object_read_in_a_drop_is_static`).
+
+**When it does not apply:** builds that keep everything (every development build).
 
 **What a program can observe:** one allocation fewer under `--debug-memory` for each class object, and the
 collections a fill makes are made at start-up, so a class object the program reads only on a path that does not run
