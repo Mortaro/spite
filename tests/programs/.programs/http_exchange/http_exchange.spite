@@ -1,16 +1,13 @@
 uses console = Console()
-uses ports = FreePort()
 
 var server = Http.Server()
 var served = 0
 
-var _server_port = ports.take_for("first")
 var _created_status = 201
 var _not_found_status = 404
 
 func HttpExchange() {
-    load "../../../.shared/free_port"
-    crash server.listen_locally(_server_port)
+    crash server.listen_at_any_free_port()
     var hello = ask_hello()
     var echoed = ask_echo()
     var missing = ask_missing()
@@ -59,7 +56,7 @@ func ask(method: String, path: String, headers: String, body: String): String {
     var named: IpAddress? = "localhost"
     crash named
     var client = Tcp.Client()
-    crash client.connect(named, _server_port)
+    crash client.connect(named, server.port)
     var body_bytes: Buffer = body
     var body_length = body_bytes.filled_bytes
     var head = "{method} {path} HTTP/1.1\r\nhost: localhost\r\n{headers}content-length: {body_length}\r\n\r\n"

@@ -1,11 +1,9 @@
 uses console = Console()
 uses program = Program()
-uses ports = FreePort()
 
 var server = Http.Server()
 var silent = List<Tcp.Client>()
 
-var _port = ports.take_for("first")
 var _most_silent = 300
 var _long_path = 9000
 var _long_header = 40000
@@ -14,8 +12,7 @@ var _large_body = 50000000
 var _small_memory: Long = 2000000
 
 func AClientHoldsUpNobody() {
-    load "../../../.shared/free_port"
-    crash server.listen_locally(_port)
+    crash server.listen_at_any_free_port()
     half_a_request()
     lengths()
     limits()
@@ -125,7 +122,7 @@ func letters(count: Integer): String {
 
 func connected(text: String): Tcp.Client {
     var client = Tcp.Client()
-    crash client.connect_locally(_port)
+    crash client.connect_locally(server.port)
     crash client.write_string(text)
     return client
 }

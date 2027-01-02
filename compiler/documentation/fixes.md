@@ -84,6 +84,17 @@ When a union or a type moves to the class of its folder, the classes that declar
 the new name in the same fix, also where it is handed to a function (`is_one(shown, Tag.Named)`). When one of those files can't be rewritten, or the old name stands
 where no fix can rename it, the type doesn't move, and the compiler says so.
 
+### A moved union names its classes from where it lands
+
+The declaration that lands in the folder's class names each of its classes so that it is found from there. A name that
+means the same class from both places stays as written. Any other is written as the shortest name that reaches that class
+from the new place, also one that no name found in the old place, such as the program's `Cat` written bare in a loaded
+folder, which becomes `Shop.Cat` when only one class is called `Cat`. It is the same fix, so the new file is written once.
+
+### A union member is written with its name
+
+The fix for an unknown type that stands among a union's members changes the member's name together with its type.
+
 ### A union of one class
 
 A union with one member says nothing its member doesn't, so [the union goes](../../documentation/values_and_types.md#unions) and the member is written wherever it was
@@ -257,14 +268,14 @@ An attribute, a call, a getter and a text with a hole stay, because a called fun
 loop goes on out of the loop around it. What stays is asked in every pass. The machine code only works out some of its values once
 ([optimizations.md](optimizations.md#what-a-loop-does-not-change-is-computed-before-it)).
 
-### A line in `drop()` that only lets go
+### A line in `dispose_foreign_resources()` that only lets go
 
-`owner = null`, `items = List<Item>()` and `items.clear()` go out of a `drop()`, and so does an `if` of only such lines whose condition calls nothing. A
-`drop()` with nothing left in it goes as a whole:
+`owner = null`, `items = List<Item>()` and `items.clear()` go out of a `dispose_foreign_resources()`, and so does an `if` of only such lines whose condition calls nothing. A
+`dispose_foreign_resources()` with nothing left in it goes as a whole:
 
-    team.spite: fixed: this 'drop' gave nothing back to C, and what an object holds goes by itself; removed it
+    team.spite: fixed: this 'dispose_foreign_resources' gave nothing back to C, and what an object holds goes by itself; removed it
 
-`items.clear()` stays, and is [an error](proofs.md#a-drop-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
+`items.clear()` stays, and is [an error](proofs.md#a-dispose_foreign_resources-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
 So does a line whose attribute has a `set_` function of its own, which runs code.
 
 ### A comparison through a value that may be null

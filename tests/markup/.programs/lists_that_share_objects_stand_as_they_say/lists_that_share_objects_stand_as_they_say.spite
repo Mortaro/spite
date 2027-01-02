@@ -1,0 +1,211 @@
+type Piece {
+    name: String
+    tree_node: TreeNode<ListsThatShareObjectsStandAsTheySay.Piece>
+}
+
+uses console = Console()
+
+var twin = Twin()
+var passed = Passed()
+var lit = Lit()
+var pieces = List<ListsThatShareObjectsStandAsTheySay.Piece>()
+var braces = List<Brace>()
+var clock = 0
+var seed: Long = 7
+var faults = 0
+
+var _rounds = 3000
+var _factor: Long = 1103515245
+var _step: Long = 12345
+var _range: Long = 2147483648
+var _low_part: Long = 65536
+
+func ListsThatShareObjectsStandAsTheySay() {
+    var number = 0
+    while number < 5 {
+        var lamp = Lamp()
+        lamp.name = "l{number}"
+        pieces.append(lamp)
+        var pot = Pot()
+        pot.name = "p{number}"
+        pieces.append(pot)
+        number = number + 1
+    }
+    braces = [
+        Brace(twin.items, "twin")
+        Brace(twin.more, "twin")
+        Brace(passed.items, "board")
+        Brace(lit.items, "lit")
+    ]
+    var round = 0
+    while round < _rounds and faults < 5 {
+        step(round)
+        round = round + 1
+    }
+    console.print("rounds", round, "faults", faults)
+}
+
+func random(below: Integer): Integer {
+    seed = (seed * _factor + _step) % _range
+    var shifted = seed / _low_part
+    var wide: Long = below
+    return shifted % wide
+}
+
+func step(round: Integer) {
+    var chosen = random(4)
+    var brace = braces[chosen]
+    crash brace
+    var items = brace.items
+    var kind = random(12)
+    var place = random(items.count + 1)
+    var random_index = random(10)
+    var piece = pieces[random_index]
+    crash piece
+    var said = "{kind} at {place} {piece.name} in {chosen}"
+    if kind < 4 and items.count < 8 {
+        items.insert(place, piece)
+    } else if kind < 5 and items.count < 8 {
+        items.append(piece)
+    } else if kind < 8 {
+        if place < items.count {
+            items.remove_at(place)
+        }
+    } else if kind == 8 {
+        items.reverse()
+    } else if kind == 9 {
+        if place < items.count {
+            items[place] = piece
+        }
+    } else if kind == 10 {
+        var other = random(items.count + 1)
+        if place < items.count and other < items.count {
+            items.swap(place, other)
+        }
+    } else if random(4) == 0 {
+        items.clear()
+    } else {
+        replace(chosen, place, piece)
+    }
+    learn(brace)
+    compare(round, said)
+}
+
+func replace(chosen: Integer, place: Integer, piece: ListsThatShareObjectsStandAsTheySay.Piece) {
+    var brace = braces[chosen]
+    crash brace
+    var fresh = brace.items.copy()
+    if fresh.count > 1 {
+        fresh.remove_at(0)
+    }
+    fresh.insert(place, piece)
+    fresh.reverse()
+    brace.items = fresh
+    if chosen == 0 {
+        twin.items = fresh
+    } else if chosen == 1 {
+        twin.more = fresh
+    } else if chosen == 2 {
+        passed.items = fresh
+    } else {
+        lit.items = fresh
+    }
+}
+
+func learn(brace: Brace) {
+    var names = brace.names()
+    var index = 0
+    while index < pieces.count {
+        var name = pieces[index].name
+        if not names.contains(name) {
+            if brace.stamps.contains(name) {
+                brace.stamps.remove_at(name)
+            }
+        } else if not brace.stamps.contains(name) {
+            clock = clock + 1
+            brace.stamps[name] = clock
+        }
+        index = index + 1
+    }
+}
+
+func latest_of(name: String): Brace? {
+    var best = 0
+    var found: Brace? = null
+    var index = 0
+    while index < braces.count {
+        var brace = braces[index]
+        var stamp = brace.stamps[name]
+        if stamp != null and stamp > best {
+            best = stamp
+            found = brace
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func shown_in(chosen: Integer): String {
+    var brace = braces[chosen]
+    crash brace
+    var names = brace.names()
+    var shown = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if name.starts_with("l") or latest_of(name) === brace {
+            shown.append(name)
+        }
+        index = index + 1
+    }
+    return shown.join(" ")
+}
+
+func compare(round: Integer, said: String) {
+    var twin_names = twin.tree_node.find_direct_children(ListsThatShareObjectsStandAsTheySay.Piece).map_name()
+    var twin_shown = twin_names.join(" ")
+    var twin_wanted = "head {shown_in(0)} middle {shown_in(1)}".trimmed.replace("  ", " ")
+    tell(round, said, "twin", twin_shown, twin_wanted)
+    var board = passed.tree_node.find_first_child(Board)
+    crash board
+    var board_names = board.tree_node.find_direct_children(ListsThatShareObjectsStandAsTheySay.Piece).map_name()
+    var board_shown = board_names.join(" ")
+    var board_wanted = "top {shown_in(2)} end".replace("  ", " ")
+    tell(round, said, "board", board_shown, board_wanted)
+    var lit_names = lit.tree_node.find_direct_children(ListsThatShareObjectsStandAsTheySay.Piece).map_name()
+    var lit_shown = lit_names.join(" ")
+    var lit_wanted = "lit {shown_in(3)}".trimmed
+    tell(round, said, "lit", lit_shown, lit_wanted)
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        var latest = latest_of(piece.name)
+        var wanted = "nobody"
+        if latest {
+            wanted = latest.holder
+        }
+        var parent_shown = parent_of(piece)
+        tell(round, said, "parent of {piece.name}", parent_shown, wanted)
+        index = index + 1
+    }
+}
+
+func parent_of(piece: ListsThatShareObjectsStandAsTheySay.Piece): String {
+    var parent = piece.tree_node.parent
+    if parent.class == Twin {
+        return "twin"
+    }
+    if parent.class == Board {
+        return "board"
+    }
+    if parent.class == Lit {
+        return "lit"
+    }
+    return "nobody"
+}
+
+func tell(round: Integer, said: String, what: String, shown: String, wanted: String) {
+    fallback shown != wanted
+    faults = faults + 1
+    console.print("round {round}, {said}: {what} is '{shown}', not '{wanted}'")
+}

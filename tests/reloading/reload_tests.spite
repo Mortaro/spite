@@ -1018,7 +1018,7 @@ func test_hot_reload_an_error_in_another_file_is_void_again() {
 func test_hot_reload_refuses_a_drop_that_does_more() {
     var program = Started("reloading", "hot_reload_refuses_a_drop_that_does_more")
     program.flags = ["--hot-reload"]
-    crash program.answers(["a crate 0", "spite: ...box.spite:10: error: 'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: void: ...box.spite:10", "...box.spite:10: error: 'drop' only gives things back to C, but this changes 'taken' of another object: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: unchanged", "void: ...box.spite:10", "no errors", "a crate 0"])
+    crash program.answers(["a crate 0", "spite: ...box.spite:10: error: 'dispose_foreign_resources' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.dispose_foreign_resources)", "1 error", "spite: void: ...box.spite:10", "...box.spite:10: error: 'dispose_foreign_resources' only gives things back to C, but this changes 'taken' of another object: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.dispose_foreign_resources)", "1 error", "spite: unchanged", "void: ...box.spite:10", "no errors", "a crate 0"])
 }
 
 func test_hot_reload_answers_a_refused_line() {
@@ -1296,6 +1296,12 @@ func test_hot_reload_run_it_starts_leaves_it_the_repl_port() {
     var program = Started("reloading", "hot_reload_run_it_starts_leaves_it_the_repl_port")
     program.flags = ["--hot-reload", "--repl-port={program.port}"]
     crash program.answers(["spite: another run of this program serves 127.0.0.1:{program.port}, so lines sent there reach that run, not this one", "the run apart reads its own socket: hello", "the run apart ended with 0", "this run answers its port: \{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"}"])
+}
+
+func test_hot_reload_a_save_refused_while_read_keeps_the_server() {
+    var program = Started("reloading", "hot_reload_a_save_refused_while_read_keeps_the_server")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["hello", "spite: greeter.spite:1: error: 'Greeter.get_greeting' has no body, and only a function whose body the compiler supplies is written without one: give it a body", "1 error", "hello", "spite: void: greeter.spite:1", "greeter.spite:2: error: this text never closes: a text is written on one line, and a line break inside it is written as a backslash and n", "1 error", "hello", "spite: void: greeter.spite:2", "rebuilt HotReloadASaveRefusedWhileReadKeepsTheServer.Greeter", "no errors", "goodbye", "the compile server ended: false"])
 }
 
 func test_hot_reload_a_refused_save_leaves_nothing_behind() {
@@ -1708,4 +1714,10 @@ func test_a_keeper_whose_run_is_over_says_nothing() {
 func test_hot_reload_lets_started_work_finish_in_its_old_code() {
     var program = Started("reloading", "hot_reload_lets_started_work_finish_in_its_old_code")
     crash program.answers(["started work: version 1, worker old, ended 0", "started work: version 2, worker old, ended 0", "started work: version 2, worker new, ended 1", "started work: done, version 2, worker new, ended 2", "exit 0"])
+}
+
+func test_a_reload_keeps_an_object_in_two_lists() {
+    var program = Started("reloading", "a_reload_keeps_an_object_in_two_lists")
+    program.flags = ["--hot-reload", "--debug-memory"]
+    crash program.answers(["at first: desk divider lamp bowl / store divider lamp pot", "spite: rebuilt AReloadKeepsAnObjectInTwoLists.Desk", "the desk is reloaded: desk divider divider lamp bowl / store divider lamp pot", "spite: rebuilt AReloadKeepsAnObjectInTwoLists.Store", "the store is reloaded: desk divider divider lamp bowl / store divider divider lamp pot", "the bowl goes back: desk divider divider lamp bowl / store divider divider lamp pot", "the store is empty: desk divider divider lamp pot bowl / store divider divider", "changed again: desk divider divider bowl / store divider divider pot", "allocations: A frees: A"])
 }
