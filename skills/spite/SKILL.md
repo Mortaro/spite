@@ -376,8 +376,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
   class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
-  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it. Naming the item or its value first, or reaching the list through attributes (`team.ages`), changes nothing; a loop stays when a call in it could assign another list to that attribute. Add up
-  a list of numbers with `var total: Integer = prices.sum()`.
+  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it. Naming the item or its value first, or reaching the list through attributes (`team.ages`), changes nothing; a loop stays when a call in it could assign another list to that attribute. `prices.sum()`
+  is `null` for an empty list: narrow it before it goes where a number is needed.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. A union asks
   the member it holds (`0` in an `Integer | String` is false). Presence
   alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`. For a value that can't be false (a class with no

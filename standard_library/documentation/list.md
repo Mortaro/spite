@@ -225,7 +225,7 @@ false true
 
 | Write | You get |
 |---|---|
-| `prices.sum()` | all of them added with `+`: numbers, texts or anything else that has a `+`. `null` for an empty list, so `var total: Integer = prices.sum()` is 0 for one |
+| `prices.sum()` | all of them added with `+`: numbers, texts or anything else that has a `+`. `null` for an empty list, so narrow it before it goes where a number is needed |
 | `orders.sum_by(price_of)` | the numbers that `price_of(order)` answers, added up. 0 for an empty list |
 | `orders.sort_by(price_of)` | a new list with the smallest number first. Equal ones keep their order |
 

@@ -714,10 +714,8 @@ func check_a_sum(
     var start = opening.length
     var added = value.slice(start, length)
     crash added != null
-    if added == element {
-        check_a_sum_of_the_items(context, total, total_type)
-        return
-    }
+    # ../../../../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null
+    fallback added != element
     var member = member_read(context, added)
     if not member.is_empty {
         var member_type = member_type_of(context, member)
@@ -732,22 +730,6 @@ func check_a_sum(
     var measure = context.current_class.function_named(function)
     fallback measure and measure.answer and measure.answer.is_the_same_as(total_type)
     refuse(context, "add up what '{function}' answers for each", "var {total} = {listed}.sum_by({function})")
-}
-
-# ../../../../../standard_library/documentation/list.md#add-up-and-sort
-func check_a_sum_of_the_items(
-    context: HighIntermediaryRepresentation.Building.Context,
-    total: String,
-    total_type: Model.Type,
-) {
-    fallback may_be_rewritten(context)
-    var collection = collection_of(context)
-    fallback collection and collection.file.namespace == "List"
-    var element_type = collection.bound_types["$element_type"]
-    fallback element_type and element_type.is_the_same_as(total_type)
-    _calls_the_program = false
-    var shown = context.shown(total_type)
-    refuse(context, "add its items up", "var {total}: {shown} = {listed}.sum()")
 }
 
 # ../../../../../standard_library/documentation/list.md#add-up-and-sort
