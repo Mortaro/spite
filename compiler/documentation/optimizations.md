@@ -5285,12 +5285,13 @@ An attribute nothing writes has no slot and is [rebuilt where it is read](#attri
 When its default is an empty list and every read only reads, each read is the one empty list in the data, as for
 [a list of constants](#a-list-of-constants-nothing-changes-is-made-once), instead of a new list.
 
-**What a program can observe:** fewer allocations (`--debug-memory`), one test more on each statement that may change
-such a list, and the memory. Reading, walking or comparing a list that stayed empty makes nothing
+**What a program can observe:** fewer allocations (`--debug-memory`), a compare and a branch in front of each
+statement that may change such a list, one call the first time an object changes its list, and the memory. Reading, walking or comparing a list that stayed empty makes nothing
 (`tests/memory/empty_list_defaults_take_no_room`).
 
 **Where:** the pass `high_optimization_passes/shared_empty_lists` marks the default (`MakeObject.is_shared_while_empty`)
-and writes the tests as calls of `_is_the_shared_empty_list()`. The lowering writes the list once into the data as an
+and writes the tests as calls of `_is_the_shared_empty_list()` and of `_own_<attribute>$shared()`, whose store says
+`replaces_a_shared_list`; `read_parameters.spite` decides whether a function only reads the list it is handed. The lowering writes the list once into the data as an
 [empty constant table](#a-list-of-constants-nothing-changes-is-made-once) (`lowering/shared_empty_lists.spite`); when the
 layout can't write the list whole, the default is an ordinary list and the test answers no.
 
