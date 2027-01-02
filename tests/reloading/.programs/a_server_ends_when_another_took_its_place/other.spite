@@ -1,0 +1,60 @@
+uses build = Build()
+uses program = Program()
+
+var request_name = "TAKES_THE_PLACE_OF_A_SERVER"
+var note = "1 SECOND"
+
+var _most_looks = 3000
+
+func is_asked(): Boolean {
+    return program.environment(request_name) == "yes"
+}
+
+func child_folder(): Path {
+    return build.program.joined("served")
+}
+
+func take_the_place() {
+    var child = child_folder()
+    var port_path = child.joined(".spite/build/served.compile_server")
+    var pause = Duration(10, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not names_the_first(port_path) {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    fallback names_the_first(port_path)
+    write_a_text(port_path, note)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var watching_words = words()
+    watching_words.append("--watches-the-program=FIRST")
+    var watching = Process(compiler, watching_words)
+    watching.working_directory = child
+    var code = watching.run()
+    crash code == 0
+}
+
+func names_the_first(port_path: Path): Boolean {
+    var told = File(port_path).read_as_string()
+    fallback told
+    return told.ends_with(" FIRST")
+}
+
+func words(): List<String> {
+    var here = program.working_directory()
+    crash here
+    var child = child_folder()
+    return [
+        "--development"
+        "--hot-reload"
+        "--build"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/served.exe"
+    ]
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

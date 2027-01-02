@@ -78,11 +78,16 @@ func starts_through_a_server(): Boolean {
 func has_lost_its_keeper(id: String): Boolean {
     var mark_path = keeper_mark_of(id)
     var port: Integer? = text_of(mark_path)
-    fallback port != null and port > 0
+    fallback port != null and port > 0 and is_free(port)
+    return is_a_file(mark_path)
+}
+
+# ../../../documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
+func is_free(port: Integer): Boolean {
     var probe = Tcp.Server()
     fallback probe.listen_locally(port)
     probe.close()
-    return is_a_file(mark_path)
+    return true
 }
 
 # ../../../documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
@@ -218,15 +223,10 @@ func tell_to_stop(port: Integer, id: String) {
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func stop_the_server_of(id: String) {
-    var told = port_text()
-    fallback told.ends_with(" {id}")
-    var parts = told.split(" ")
-    fallback parts.count == 2
-    var port_part = parts[0]
-    var port: Integer? = port_part
+    var own_path = own_port_path_of(id)
+    var port: Integer? = text_of(own_path)
+    forget_the_port(id)
     fallback port != null
-    var port_path = command_line.beside_the_executable("compile_server")
-    remove_a_file(port_path)
     var socket = Tcp.Client()
     fallback socket.connect_locally(port) and socket.write_line("stop")
     socket.close()
@@ -317,10 +317,18 @@ func wait_until_the_start_is_written() {
 
 func write_the_port(port: Integer, id: String) {
     var port_path = command_line.beside_the_executable("compile_server")
+    var own_path = own_port_path_of(id)
+    write_a_file(own_path, port)
     write_a_file(port_path, "{port} {id}")
 }
 
+func own_port_path_of(id: String): Path {
+    return command_line.beside_the_executable("compile_server_port_{id}")
+}
+
 func forget_the_port(id: String) {
+    var own_path = own_port_path_of(id)
+    remove_a_file(own_path)
     var told = port_text()
     fallback told.ends_with(" {id}")
     var port_path = command_line.beside_the_executable("compile_server")
@@ -329,13 +337,22 @@ func forget_the_port(id: String) {
 
 # ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
 func write_a_file(path: Path, text: String) {
+    crash has_written(path, text)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func has_written(path: Path, text: String): Boolean {
     var holder = path.parent()
     var folders = Cache.Folders()
-    crash folders.holds(holder)
+    fallback folders.holds(holder)
     var file = Mapping.WrittenFile(path)
     var bytes: Buffer = text
-    var written = file.write(bytes)
-    crash written
+    return file.write(bytes)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func try_to_write(path: Path, text: String) {
+    fallback has_written(path, text)
 }
 
 func append_a_line(path: Path, line: String) {
