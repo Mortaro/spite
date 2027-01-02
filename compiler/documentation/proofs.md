@@ -3171,10 +3171,11 @@ every build.
 
 ### A short text kept in an attribute lies inside its object
 
-- **Status**: partly built (mortaro/spite#2101): the attributes are found and take 16 bytes in the pointer form
-  ([a short text attribute of two words](low_representation.md#a-short-text-attribute-of-two-words)); their bytes
-  are not kept inside yet, so nothing a program does changes but its objects' size.
-- **Rule**: a `String` attribute (not nullable, of any class but `String` and `Buffer`) whose every read is only
+- **Status**: partly built (mortaro/spite#2101): a text of up to 15 bytes stored into such an attribute lies in its
+  two words, and a read makes it in the frame
+  ([a short text attribute of two words](low_representation.md#a-short-text-attribute-of-two-words)). A join made
+  only to be stored there still allocates first.
+- **Rule**: a `String` attribute (not nullable, of a class the program declares, not the library) whose every read is only
   compared (`===`, a presence test), read or written through (an attribute of it), handed to a call or a
   constructor that keeps nothing of it (it stores,
   answers and retains none of it, by the walk of

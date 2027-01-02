@@ -131,15 +131,28 @@ so it is only ever an object, never such a union, and the lowering stops if that
 ## A short text attribute of two words
 
 A `String` attribute that [the proof `short_texts_in_their_object`](proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object)
-found takes 16 bytes: its pointer and, right behind it, a second word, `Layout.text_word_offsets`, which
+found takes 16 bytes: word 0 where its pointer is and, right behind it, a second word, `Layout.text_word_offsets`, which
 `Layout.text_word_offset_of` answers (-1 for every other attribute). A declared layout puts it after the pointer, a
-packed one places the two words together at a multiple of 16. So far the attribute is always in the pointer form: word 0
-is the text's pointer as before, and every store writes 0 into word 1 (`TwoWordValues.store_the_text_word`, called by
-`store_the_class_word`). Reads, counts, frees, copies and the cycle walk use word 0 only, so they answer as they did. A
-movable layout, which only a build that reloads has, gives no second word, and the proof finds nothing there anyway.
-`--inspect=high-ir` names each slot (`short text slot: Class.name: 16+24`).
+packed one places the two words together at a multiple of 16. `--inspect=high-ir` names each slot
+(`short text slot: Class.name: 16+24`).
 
-Keeping up to 15 bytes in the two words themselves is the next step (mortaro/spite#2101).
+The two words hold one of two forms, told apart by the lowest bit of word 0, which a pointer never has:
+
+- **the pointer form**: word 0 is the text's pointer and word 1 is 0. Every store the lowering doesn't know as a
+  plain store, a constructor's first store, a default, a static object and a clear writes this form, and it is
+  always right.
+- **the short form**: the lowest byte of word 0 is the length times two plus one, and the 15 bytes after it,
+  the rest of word 0 and all of word 1, hold the text's bytes. `Statements.store_an_attribute` writes it when the
+  text given has at most 15 bytes (`store_a_short_text`): it copies the bytes, and lets go of the text if the
+  store owned it. A longer text is stored in the pointer form, as before.
+
+A read (`Values.load_attribute_in`) tests the bit, and for the short form makes the text in a room of the frame
+(`TwoWordValues.open_a_short_text`, `TextJoins.framed_text_from`): the 120 bytes of [a text in the
+frame](optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame), marked 2, which nobody lets
+go. That is right because the proof lets no read be kept. Every place that lets go of the old word (a store, a
+clear, freeing the object) first makes a short form into the empty constant text, which is never freed
+(`TwoWordValues.clean_a_short_text`). A copy reads and stores, so it writes the short form again. A movable layout,
+which only a build that reloads has, gives no second word, and the proof finds nothing there anyway.
 
 ## A list item of two words
 

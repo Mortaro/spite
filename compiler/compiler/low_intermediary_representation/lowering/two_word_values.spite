@@ -1,6 +1,7 @@
 var state = FunctionLoweringState()
 
 var _most_bytes_inside = 15
+var _first_byte = 255
 
 func TwoWordValues(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -481,7 +482,7 @@ func open_a_short_text(object: Integer, attribute: Model.AttributeModel, word: I
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_short, opening, after)
     lowering.emit(test)
     lowering.switch_to(opening)
-    var low_byte = lowering.constant(255)
+    var low_byte = lowering.constant(_first_byte)
     var first_byte = lowering.new_register()
     var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
         first_byte,
@@ -505,7 +506,8 @@ func open_a_short_text(object: Integer, attribute: Model.AttributeModel, word: I
         false,
     )
     lowering.emit(shifted)
-    var bytes_at = lowering.constant(state.layout.offset_of(attribute) + 1)
+    var offset_number = state.layout.offset_of(attribute)
+    var bytes_at = lowering.constant(offset_number + 1)
     var address = lowering.address_plus(object, bytes_at)
     var joins = TextJoins(lowering)
     var made = joins.framed_text_from(address, length)
@@ -603,9 +605,8 @@ func store_the_bytes_inside(object: Integer, attribute: Model.AttributeModel, va
     var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(address, bytes, length, false)
     lowering.emit(copied)
     counting.release_overwritten(old, attribute.attribute_type, "the attribute `{attribute.name}`")
-    if value.owned {
-        counting.release(value.value)
-    }
+    fallback value.owned
+    counting.release(value.value)
 }
 
 # ../../../documentation/low_representation.md#an-attribute-of-two-words
