@@ -1,0 +1,39 @@
+# ../../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var reach: HighIntermediaryRepresentation.FunctionValueReach? = null
+
+func ReachedValues(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+func functions_of(
+    called: Compiler.Value?,
+    built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+): List<Model.FunctionModel>? {
+    fallback called
+    var followed = followed_reach()
+    var no_function = ""
+    var keys = followed.known_to_reach(called, no_function)
+    fallback not keys.is_empty
+    var functions = List<Model.FunctionModel>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var built = built_by_key[key]
+        fallback built
+        functions.append(built.function)
+        index = index + 1
+    }
+    return functions
+}
+
+func followed_reach(): HighIntermediaryRepresentation.FunctionValueReach {
+    if reach {
+        return reach
+    }
+    var made = HighIntermediaryRepresentation.FunctionValueReach(high)
+    reach = made
+    return made
+}

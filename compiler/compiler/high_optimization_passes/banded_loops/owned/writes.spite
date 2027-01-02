@@ -99,6 +99,7 @@ var settled_later = List<HighIntermediaryRepresentation.Values.Function.Value>()
 var settled_origins = List<Integer>()
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var exit_drops: ExitDrops
+var reached_values: ReachedValues
 
 var _copy_table = "Spite.CopyTable"
 var _copies_in_tables = "Spite.CopyTable.$copies"
@@ -110,6 +111,7 @@ func Writes(
     high = starting_high
     built_by_key = starting_built
     exit_drops = ExitDrops(starting_high, starting_built)
+    reached_values = ReachedValues(starting_high)
 }
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -1577,7 +1579,26 @@ func origin_of_a_value_call(current: Study, call: HighIntermediaryRepresentation
     if call.called and call.called.class == HighIntermediaryRepresentation.Values.LocalRead {
         return origin_of_a_bound_call(current, call, call.called.name)
     }
-    return given_up_origin("it calls a function value it cannot name")
+    return origin_of_a_reached_call(current, call)
+}
+
+# ../../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+func origin_of_a_reached_call(current: Study, call: HighIntermediaryRepresentation.Values.Function.ValueCall): Integer {
+    var functions = reached_values.functions_of(call.called, built_by_key)
+    if functions == null {
+        return given_up_origin("it calls a function value it cannot name")
+    }
+    fallback reads(current, call.called)
+    var argument_origins = origins_of(current, call.arguments)
+    var no_bindings = Bindings()
+    var answer = 0
+    var index = 0
+    while index < functions.count {
+        var answered = study(functions[index], shared, argument_origins, no_bindings)
+        answer = joined(answer, answered)
+        index = index + 1
+    }
+    return answer
 }
 
 func origin_of_a_bound_call(

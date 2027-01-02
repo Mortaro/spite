@@ -40,6 +40,7 @@ var rounds_name = "band$rounds"
 var walk_shown = ""
 var program_mentions = Dictionary<String, Owned.Mentions>()
 var mentioning: Owned.MentioningFunctions? = null
+var reached_values: Owned.ReachedValues? = null
 var walked_function: HighIntermediaryRepresentation.HighFunction? = null
 var mentioned_functions = 0
 var answer_slot: Compiler.Value? = null
@@ -587,6 +588,16 @@ func leave_where_it_stopped(block: HighIntermediaryRepresentation.Statements.Blo
     block.statements.append(choosing)
 }
 
+# ../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+func values_reached(): Owned.ReachedValues {
+    if reached_values {
+        return reached_values
+    }
+    var made = Owned.ReachedValues(program)
+    reached_values = made
+    return made
+}
+
 func functions_by_class(): Owned.MentioningFunctions {
     if mentioning {
         return mentioning
@@ -613,6 +624,7 @@ func proof_of(parted: PartedLists, holds_only_the_item: Boolean): Owned.Writes {
     forget_the_mentions_of_another_program()
     proof.program_mentions = program_mentions
     proof.mentioning = mentioning
+    proof.reached_values = values_reached()
     proof.answer_slot = answer_slot
     proof.guards_made_singletons = true
     proof.holds_only_the_item = holds_only_the_item
