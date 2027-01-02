@@ -44,6 +44,7 @@ var walked_function: HighIntermediaryRepresentation.HighFunction? = null
 var mentioned_functions = 0
 var answer_slot: Compiler.Value? = null
 var copies: OwnCopies? = null
+var held_chunks: HeldChunks? = null
 var guarded = List<String>()
 var appends: ChunkedAppends? = null
 var passed_instead = Dictionary<String, String>()
@@ -513,6 +514,13 @@ func banded_loop(
         appending.add_the_tables(free_names, free_types)
         appends = appending
     }
+    held_chunks = null
+    var checks_the_objects = element_written and not asks_each_item
+    if checks_the_objects and proof.own_written.is_empty and not asks_the_count {
+        var checking_chunks = HeldChunks(this)
+        checking_chunks.add_the_marks(index_name)
+        held_chunks = checking_chunks
+    }
     banded_count = banded_count + 1
     mentioned_functions = -1
     var stem = "{enclosing.name}$band{banded_count}"
@@ -527,16 +535,20 @@ func banded_loop(
         crash loop.condition
         claiming = made_asking(band_names, band, loop.condition)
     }
+    var held: Model.FunctionModel? = null
+    if checks_the_objects {
+        var checking = HeldChunks(this)
+        held = checking.made_check(band_names, list_place, list_class, element, walks, writes_only_the_item)
+        if held_chunks {
+            held_chunks.check = held
+        }
+    }
     var split = made_split(band_names, band, claiming)
     var split_key = split.key
     program.band_fresh_classes[split_key] = proof.fresh_classes
     program.band_held_types[split_key] = proof.held_types
     proof.keep_the_set_calls()
-    var held: Model.FunctionModel? = null
-    if element_written and not asks_each_item {
-        held = made_held_alone(band_names, list_place, list_class, element, walks, writes_only_the_item)
-    }
-    var driving = driver(split, band, held, list_place, list_class, index_name, least, walks)
+    var driving = driver(band_names, split, band, held, list_place, list_class, index_name, least, walks)
     var is_plain = held == null and not asks_each_item and not asks_the_count and not is_in_rounds
     if items_of_a_band > 0 and is_plain {
         var whole_start = read(index_name, integer)
@@ -1096,49 +1108,14 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     var made_log = intrinsic_call("_log_room$made")
     declare(block, "band$log", made_log)
     var taking = HighIntermediaryRepresentation.Statements.Block(0)
-    var chunk_start = read("band$chunk", integer)
-    var chunk_length = read("band$per", integer)
-    var chunk_end = operation('add', chunk_start, chunk_length, integer)
-    declare(taking, "band$chunk_end", chunk_end)
-    var whole_end = read("band$end", integer)
-    lower_to(taking, "band$chunk_end", whole_end)
-    var from = read("band$chunk", integer)
-    var to = read("band$chunk_end", integer)
+    end_the_chunk(taking)
     var logged = HighIntermediaryRepresentation.Statements.Block(0)
-    var opened_log = read("band$log", integer)
-    var opened = intrinsic_call("_log_open$made")
-    opened.arguments.append(opened_log)
-    var opening = HighIntermediaryRepresentation.Statements.Evaluate(opened, 0)
-    logged.statements.append(opening)
-    var band_arguments = List<Compiler.Value>()
-    band_arguments.append(from)
-    band_arguments.append(to)
-    if asks_each_item {
-        var lone = number(1)
-        band_arguments.append(lone)
-    }
-    if appends {
-        appends.make_the_parts(logged, passed_instead)
-    }
-    var running = call_passing_free_to(band, receiver, band_arguments)
-    passed_instead = Dictionary<String, String>()
-    if asks_each_item {
-        declare(logged, "band$passed", running)
-        note_the_left_out(logged)
+    run_a_chunk(logged, band, receiver)
+    if held_chunks {
+        held_chunks.run_when_held_alone(taking, logged)
     } else {
-        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
-        logged.statements.append(ran)
+        in_rounds(taking, logged)
     }
-    if appends {
-        keep_the_parts(logged, appends)
-    }
-    if copies {
-        var reached = read("band$chunk_end", integer)
-        var last = read("band$end", integer)
-        copies.copied_back_after(logged, reached, last)
-    }
-    close_the_log(logged)
-    in_rounds(taking, logged)
     var next = claimed_start()
     var stepped = HighIntermediaryRepresentation.Statements.Assign("band$chunk", next, 0)
     taking.statements.append(stepped)
@@ -1147,6 +1124,58 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     var more = operation('less', reached, end, boolean)
     var loop = HighIntermediaryRepresentation.Statements.While(more, taking, 0)
     block.statements.append(loop)
+}
+
+func end_the_chunk(block: HighIntermediaryRepresentation.Statements.Block) {
+    var chunk_start = read("band$chunk", integer)
+    var chunk_length = read("band$per", integer)
+    var chunk_end = operation('add', chunk_start, chunk_length, integer)
+    declare(block, "band$chunk_end", chunk_end)
+    var whole_end = read("band$end", integer)
+    lower_to(block, "band$chunk_end", whole_end)
+}
+
+# ../../../documentation/optimizations.md#a-band-that-finishes-early-takes-the-next-chunk
+func run_a_chunk(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    band: Model.FunctionModel,
+    receiver: Compiler.Value,
+) {
+    var from = read("band$chunk", integer)
+    var to = read("band$chunk_end", integer)
+    var opened_log = read("band$log", integer)
+    var opened = intrinsic_call("_log_open$made")
+    opened.arguments.append(opened_log)
+    var opening = HighIntermediaryRepresentation.Statements.Evaluate(opened, 0)
+    block.statements.append(opening)
+    var band_arguments = List<Compiler.Value>()
+    band_arguments.append(from)
+    band_arguments.append(to)
+    if asks_each_item {
+        var lone = number(1)
+        band_arguments.append(lone)
+    }
+    if appends {
+        appends.make_the_parts(block, passed_instead)
+    }
+    var running = call_passing_free_to(band, receiver, band_arguments)
+    passed_instead = Dictionary<String, String>()
+    if asks_each_item {
+        declare(block, "band$passed", running)
+        note_the_left_out(block)
+    } else {
+        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
+        block.statements.append(ran)
+    }
+    if appends {
+        keep_the_parts(block, appends)
+    }
+    if copies {
+        var reached = read("band$chunk_end", integer)
+        var last = read("band$end", integer)
+        copies.copied_back_after(block, reached, last)
+    }
+    close_the_log(block)
 }
 
 # ../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
@@ -1309,69 +1338,8 @@ func intrinsic(name: String): Model.FunctionModel {
     return made
 }
 
-func made_held_alone(
-    names: BandNames,
-    place: Compiler.Value,
-    list_class: Model.ClassModel,
-    element: Model.Type,
-    walks: Owned.Walks,
-    asks_only_the_items: Boolean,
-): Model.FunctionModel {
-    var made = function_named(names.held, boolean)
-    parameter(made, "band$start", integer)
-    parameter(made, "band$end", integer)
-    free_parameters_but_the_tables(made)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var start = read("band$start", integer)
-    declare(body, "band$index", start)
-    var passing = HighIntermediaryRepresentation.Statements.Block(0)
-    var asking = walks.intrinsic(list_class, "_item_held_once$made", boolean)
-    var asked = List<Compiler.Value>()
-    var position = read("band$index", integer)
-    asked.append(position)
-    var listed = rebuilt(place)
-    var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
-    walks.false_unless(passing, held)
-    if not asks_only_the_items {
-        walk_the_item(passing, place, list_class, element, walks)
-    }
-    var counted = read("band$index", integer)
-    var one = number(1)
-    var next = operation('add', counted, one, integer)
-    var stepped = HighIntermediaryRepresentation.Statements.Assign("band$index", next, 0)
-    passing.statements.append(stepped)
-    var reached = read("band$index", integer)
-    var end = read("band$end", integer)
-    var more = operation('less', reached, end, boolean)
-    var loop = HighIntermediaryRepresentation.Statements.While(more, passing, 0)
-    body.statements.append(loop)
-    var yes = walks.boolean_value(true)
-    var all_alone = HighIntermediaryRepresentation.Statements.Return(yes, 0)
-    body.statements.append(all_alone)
-    add(made, body)
-    return made
-}
-
-func walk_the_item(
-    passing: HighIntermediaryRepresentation.Statements.Block,
-    place: Compiler.Value,
-    list_class: Model.ClassModel,
-    element: Model.Type,
-    walks: Owned.Walks,
-) {
-    var library_members = Symbols.LibraryMembers()
-    var reading = list_class.function_named(library_members.list_read_value)
-    crash reading
-    var read_at = List<Compiler.Value>()
-    var read_position = read("band$index", integer)
-    read_at.append(read_position)
-    var read_list = rebuilt(place)
-    var item_value = HighIntermediaryRepresentation.Values.Call(reading, read_list, read_at, "", "")
-    declare(passing, "band$item", item_value)
-    walks.walk_an_item(passing, element, "band$item")
-}
-
 func driver(
+    names: BandNames,
     split: Model.FunctionModel,
     band: Model.FunctionModel,
     held: Model.FunctionModel?,
@@ -1398,6 +1366,9 @@ func driver(
     declare(block, span_name, span)
     var in_order = number(1)
     declare(block, bands_name, in_order)
+    if held_chunks {
+        held_chunks.start_without_marks(block)
+    }
     var processors = walks.intrinsic(owner, "_processor_count$made", integer)
     var own = this_value()
     var no_arguments = List<Compiler.Value>()
@@ -1439,7 +1410,7 @@ func driver(
         one_band_unless_made(block, bands_name, key)
         guard_index = guard_index + 1
     }
-    if held {
+    if held and held_chunks == null {
         var checked = HighIntermediaryRepresentation.Statements.Block(0)
         var held_start = read(index_name, integer)
         var held_end = read(length_name, integer)
@@ -1457,6 +1428,9 @@ func driver(
     chunk_size(block, bands_name, span_name, per_name)
     if appends {
         appends.make_the_tables(block, per_name, span_name)
+    }
+    if held_chunks {
+        held_chunks.make_the_marks(block, per_name, span_name)
     }
     var room = intrinsic("_claim_room$made")
     var no_room_values = List<Compiler.Value>()
@@ -1482,6 +1456,9 @@ func driver(
     } else {
         var running = HighIntermediaryRepresentation.Statements.Evaluate(splitting, 0)
         block.statements.append(running)
+    }
+    if held_chunks {
+        held_chunks.run_the_marked(block, names, band, index_name)
     }
     var replayed_claims = read(claims_name, integer)
     var replayed = intrinsic_call("_log_replay$made")
@@ -1622,6 +1599,9 @@ func free_parameters_but_the_tables(function: Model.FunctionModel) {
 }
 
 func is_a_table(name: String): Boolean {
+    if held_chunks and name == held_chunks.marks {
+        return true
+    }
     fallback appends
     return appends.parted.is_a_table(name)
 }

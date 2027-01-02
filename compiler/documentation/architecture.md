@@ -1674,7 +1674,7 @@ same way. When a change makes a number lower, the test says to lower the one it 
 
 ### What each system primitive answers
 
-Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted`, `kept_memory_given_back`, `highest_bit` and `bytes_cleared` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
+Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted`, `kept_memory_given_back`, `free_pages_left_alone`, `highest_bit` and `bytes_cleared` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
 
 What each takes and answers:
 
