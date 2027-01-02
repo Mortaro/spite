@@ -3914,6 +3914,46 @@ The compile-time evaluation's budget (`fits`, in `partial_evaluation.spite`) com
 `most_cells / blocks` rather than multiplying them, so a function too large for the evaluation is one it leaves alone, whatever its size,
 and never an `Integer` that does not fit.
 
+## A function looked up by name is not listed with the others
+
+`owner.functions["authorize_{function.name}"]`, asked of a class the compiler knows, is answered while the function is built
+([a walk over known classes](#a-walk-over-known-classes-makes-no-reflection-object)). The answer is the function of that name
+that the class lists, in [the order it lists them](#a-class-lists-its-functions-in-one-order): its own, then the getters and
+setters of its attributes, then what it is given. So the compiler asks for that one name in each group
+(`ListedFunctions.listed_named`) and never makes the whole list for it. A walk over every function of every class that looks
+up a second function for each one took the time of the functions times the functions times the attributes of a class; now it takes
+the functions times the functions and attributes.
+
+```gdscript piece
+uses console = Console()
+
+func Seat() {
+    Seat.functions.each(look)
+}
+
+func look(function: FunctionDeclaration) {
+    var owner = function.owner_class
+    if owner.functions["authorize_{function.name}"] {
+        console.print("guarded {function.name}")
+    }
+}
+
+func open(): Integer {
+    return 1
+}
+
+func authorize_open(): Boolean {
+    return true
+}
+```
+
+**When it does not apply:** a look-up of an attribute (`owner.attributes["name"]`) still reads the list of the class's
+attributes, which takes no more than its attributes. A walk over `functions` lists them once for each class it walks.
+
+**What a program can observe:** nothing but the time and memory of its build. `SPITE_COMPILER_CHECKS=listings` tells how
+often a whole list was made: as often for a class of 30 functions as for one of 10
+(`tests/reflection/a_function_looked_up_by_name_lists_no_other`), where each look-up made one before.
+
 ## A read of what a class object holds is its answer
 
 A class object is made at run time by the fill the compiler writes for it, the first time something reads it: each
