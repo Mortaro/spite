@@ -3084,7 +3084,8 @@ the side on the left in a local in front of that work, whatever the operator is.
 A number or a text written in the code, a local, `this`, and an attribute beside a side that calls nothing stay where they
 are, so an ordinary comparison gets no local. The holes of a text and the value a function is called on ask the same
 place: an earlier hole is held when a later one has work, and `stepped().shown(number)` holds the answer of `stepped()`
-when `number` has to become an enum first.
+when `number` has to become an enum first. A step of a chain is never held: in `lamps.filter_active().among_size([5, 7])`
+the list is made before the first item, and each item goes through both steps before the next one starts.
 
 ### A fold keeps the calls it was asked of
 
