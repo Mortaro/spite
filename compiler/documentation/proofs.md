@@ -5668,7 +5668,7 @@ console.print(ledger.total)
 - **Checked by**: tests/memory/a_copy_stays_apart_when_c_writes_the_list, tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
   tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
   only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object,
-  tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
+  tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes and tests/memory/a_copy_read_before_a_print_makes_no_object (the allocations), tests/classes/shared_copies (output only),
   tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
   the list they walk is copied; read from the high representation).
 

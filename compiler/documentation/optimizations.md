@@ -7315,7 +7315,8 @@ Lives in `high_optimization_passes/repeated_calls` (`after_shared_copies.spite`,
 **When it does not apply:** where the copy is made, and where [a repeated call is made again](#a-call-that-is-repeated-is-made-once). A copy changed
 before either call, or between them, keeps both calls.
 **What a program can observe:** the time, and fewer allocations under `--debug-memory`. Checked by
-`tests/optimizing/a_call_given_an_untouched_copy_is_made_once`.
+`tests/optimizing/a_call_given_an_untouched_copy_is_made_once` (the calls and the copies, read from the high representation) and
+`tests/memory/a_copy_read_before_a_print_makes_no_object` (the allocations).
 
 ## A call that does nothing is left out
 
