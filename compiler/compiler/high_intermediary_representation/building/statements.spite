@@ -1539,6 +1539,8 @@ func read_a_fact(condition: Compiler.Expression?) {
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         var type_tests = TypeTests(state.values.context, state.values)
         type_tests.note_a_satisfied_type(condition, state.facts_paths, state.facts_types)
+        var narrowed_classes = NarrowedClasses(state.values.context, state.values)
+        narrowed_classes.note_a_satisfied_class(condition, state.facts_paths, state.facts_types)
         return
     }
     var is_a_path = condition.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
@@ -1594,6 +1596,8 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         read_a_count_fact(binary, binary.left)
         return
     }
+    var narrowed_classes = NarrowedClasses(state.values.context, state.values)
+    narrowed_classes.note_a_compared_class(binary, state.facts_paths, state.facts_types)
     var loop_tests = LoopTests(state.context)
     var outer_path = loop_tests.start_asking(binary)
     read_a_class_fact(binary)

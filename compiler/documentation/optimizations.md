@@ -4667,6 +4667,33 @@ before the uses are studied every register points straight at it (`PlacedObjects
 `shorten_every_way`, and `KeptParameters.root_of`). A chain of n copies used to be walked in full at every question, n
 times n steps (mortaro/spite#1160). Which register stands for a group is the same as before.
 
+### The parts of an object kept in registers are let go as its free function lets them go
+
+When an object lives in registers, its free function is not called: the pass that places it lets go of each part the
+free function would have let go of. It lets go of a part with the same count, plain or locked, that the free function
+uses for it, and the free function decided that by the part's class
+([plain counts where no other thread counts a class](#plain-counts-where-no-other-thread-counts-a-class)). Before,
+every such part was let go with a locked subtraction in a program with threads.
+
+```gdscript piece
+func labelled(seed: Integer): Integer {
+    var note = Note(seed)
+    notes.append(note)
+    var label = Label(note)
+    return label.note.seed + 1
+}
+```
+
+When bands run somewhere else in the program and no other thread counts a `Note`, `label` lives in registers and lets
+go of its note with a plain subtraction. A part whose class another thread counts, such as a `String` the bands make,
+keeps its lock.
+
+**Why it is right.** The free function is written for the class, and its counts hold wherever an object of the class
+is let go. A part the free function lets go through a call of its own, or takes apart in a way the pass does not read,
+keeps its lock (`InlinedFree.counts_plainly`, `PlacedObjects.plain_children`).
+
+**What a program can observe:** the time. Checked by `tests/optimizing/parts_of_a_placed_object_count_as_their_class`.
+
 ## A buffer that never leaves its function lives in the frame
 
 A `Buffer` that a function makes and that never leaves it (a local list's storage, a variadic list's, a list made
@@ -8958,6 +8985,12 @@ usual path doesn't make its target a loop's head, so no padding lands there.
 Development builds run no pass over the lowered program, so their code keeps its order. `--inspect=low-ir` shows `rarely runs` beside each such block.
 **What a program can observe:** nothing but time.
 
+**Why large functions are not cut further** (measured with a simulated 32 KB code cache, D5796): a small program's loop
+never misses. The compiler misses 0.55 % of its instructions, spread over 94,600 lines it touches, and those lines are
+already two thirds to four fifths full. Even the best order of whole functions, taken from the run itself, would touch 0.4 %
+fewer lines; an order the compiler can find from its calls, 0.1 %. What is left is which arms of a large function a run
+takes, and the code alone doesn't say that.
+
 ## A jump to a place already written takes two bytes when it is near
 
 x64 has two forms of a jump: a 2-byte one for a place up to 128 bytes back or 127 ahead, and one of 5 bytes (6 for a
@@ -10664,6 +10697,23 @@ attribute it cannot walk (a union, a function value, or a back reference that ho
 A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
 runs in order too.
 
+### A check walks only the ways its passes go
+
+The walk before the bands follows an attribute of the program's own classes only when a pass reads it from an object
+the pass owns, or writes through it (`Owned.Writes.owned_ways`, D5630, mortaro/spite#1569). Every object a pass writes
+is reached that way, so it is still walked and asked whether it is held once. An attribute no pass goes through is
+left alone, even when its class leads to a written one: each item of `orders.each_work()` may hold the one `catalog`
+all of them only read a name from, and the loop runs in bands. Should a written object also hang below such an
+attribute, its count says that two hold it, and the loop runs in order as before. Attributes of the library's classes
+are walked as the class rule says, since their functions are not read for this. Only the check of a loop over a list's
+positions goes by ways (`Walks.go_only_by`); any other walk, such as the one that asks whether an item is held once,
+keeps the class rule, since its proof notes no ways. A pass that writes through a `type` cannot be walked, so its loop
+runs in order, also when the shared catalog holds what it writes. Checked by
+tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands (and two orders that share a part, which the
+catalog holds too, answer as in order) and tests/optimizing/a_write_through_a_shared_object_keeps_its_walk (passes that
+write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order)
+and tests/optimizing/a_write_through_a_type_the_catalog_also_holds_answers_as_in_order.
+
 ### A list still empty is held by its owner alone
 
 A list never given an item holds the one [shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count
@@ -10684,6 +10734,15 @@ whose passes write only each pair's own weight (mortaro/spite#1308). Which class
 settled over all the classes an item reaches before any answer is kept, from the written ones back to those that hold
 them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
 about first.
+
+An item that may be of several classes (a union or a `type`) is asked as well, by the class it has. So one object that stands in two places
+is enough to run a whole loop on one thread, and nothing shows it but the time. That happened to the compiler itself: a list
+of six calls, read once after the lowering and kept until the end, held six instructions a second time, and 17 passes over all
+functions ran on one thread (a self-build took half as long again). The list is used up as it is read now.
+
+The same holds for a list two items share. Calls copied into their callers kept the list of frames of the first, and every
+address of one C library the places of its file name, so placing objects, static single assignment and two more loops ran on one
+thread, a quarter of a self-build. Each instruction has its own lists now (`CallFrames.joined`).
 
 A list without items [holds the one shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count is
 never 1. The walk takes it as held once, by its address, since nothing writes into it: the first item gives the list a
@@ -11957,6 +12016,69 @@ The pass keeps `counter * scale + shift` as a place in memory for as long as it 
 
 Checked by tests/optimizing/a_counter_used_as_a_number_runs_in_lanes.
 
+### A comparison without a sign runs in lanes
+
+```gdscript piece
+func mark_the_large(values: List<UnsignedInteger>, least: UnsignedInteger, marks: List<Integer>) {
+    var index = 0
+    while index < values.count {
+        var mark = 0
+        if values[index] > least {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+```
+
+An `UnsignedInteger`, an `UnsignedLong` and a `Byte` have no sign, so two of them are compared as numbers without one. The processor's vector
+comparison knows only numbers with a sign. So both sides have their top bit turned first: the smallest number without a sign becomes the
+smallest with one, and the order stays the same. That is
+one `xor` for each side, with a number set out once before the loop. `==` and `!=` need nothing.
+
+- **What a program can observe:** only time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A division runs in lanes
+
+```gdscript piece
+func sevenths(numbers: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        into[index] = numbers[index] / 7
+        index = index + 1
+    }
+}
+```
+
+The processor divides no whole numbers in its vector registers, but it divides decimals. An `Integer` fits a `Double` exactly, and the quotient of two
+of them, cut to a whole number, is the quotient of the `Integer`s: the `Double` misses the true quotient by less than the distance to the next whole
+number. So both sides become `Double`s, are divided, and the quotient is cut. `%` takes that quotient times the divisor from the number.
+
+- **When it applies:** to `/` and `%` of two `Integer`s where the loop as written tests nothing before it divides: by a number the compiler knows
+  isn't 0.
+- **When it does not:** a `Long`, whose quotient a `Double` can't always hold, and a division that tests its divisor in every pass.
+- **What a program can observe:** only time. Since a `Double` takes 64 bits, the loop runs four at a time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A read through the place an item holds stays in order
+
+A sum over objects, and a read of objects kept inside their list, were tried in lanes with the gather instruction of AVX2 (mortaro/spite#154):
+both counted fewer instructions and ran slower than the loop as written, and many Intel processors gather more slowly still since the repair of a
+security fault in it. Measured with a small C program that does what each form does, the best of nine rounds, in nanoseconds an item:
+
+| Loop | Ryzen 4800H, in order | in lanes | Ryzen 5950X, in order | in lanes |
+|---|---|---|---|---|
+| divide by 7 (4,000 numbers) | 0.80 | 0.29 | 1.07 | 0.30 |
+| remainder by 7 | 1.01 | 0.29 | 1.42 | 0.35 |
+| sum over objects | 0.43 | 0.59 | 0.68 | 0.95 |
+| objects inside their list | 0.44 | 0.59 | 0.56 | 0.88 |
+| sum over objects (1,000,000) | 2.45 | 2.83 | 2.31 | 2.84 |
+| objects inside their list (1,000,000) | 2.12 | 2.66 | 1.69 | 2.03 |
+
 ## A call that writes back what the slot already holds is not made
 
 ```gdscript piece
@@ -12475,17 +12597,23 @@ has the same two operands as before, and a `Double` rounds as it did.
 - The inner loop starts at a written number, and so does its sum. It only reads and computes, with at most one `if`: the one that compares a
   number worked out for the item with the outer counter. The sum changes only where they are equal. That `if` may be a jump or
   [no branch any more](#an-if-that-only-adds-or-picks-a-value-has-no-branch).
+- That `if` may ask one more question about the item, before or after the key: `if sale.region == region and sale.quarter == 3`. The walk
+  then adds an item only where the second answer holds. The second question doesn't read the outer counter or the sum, both ways past the
+  two questions lead to the same place, and every attribute it, or the sum after it, reads belongs to an object the loop read before its
+  first question, or lies in another column of the same list at the same place.
 - Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
+  Working out a value, such as the best sum so far (`best = best.maximum(profit)`), changes nothing the inner loop reads.
   A `console.print` in the outer loop is enough to refuse: once it is built in, it writes its text to memory the pass can't name.
   What calls write is told by the proof [a loop keeps what its calls cannot write](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
 - Nothing leaves the outer loop early, and nothing stands in front of the inner one that calls, writes or may stop.
 
-**When it does not:** everything above that isn't so, two sums in one inner loop, a `Long` sum that needs its overflow check, and a function that may
+**When it does not:** everything above that isn't so, two sums in one inner loop, a third question, a second question that compares with the outer
+counter or reads through another object (`sale.shop.quarter`), a `Long` sum that needs its overflow check, and a function that may
 call itself, since the table takes up to 4 KB of its frame.
 
 **What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by
-`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before` and
-`a_sum_per_key_sees_what_a_started_call_changed`.
+`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before`,
+`a_sum_per_key_sees_what_a_started_call_changed` and `a_sum_per_key_passes_a_pick_and_a_second_test`.
 
 ## A decimal total is tested while it runs in lanes
 

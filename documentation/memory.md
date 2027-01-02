@@ -281,7 +281,7 @@ func Leaf(starting_value: Integer) {
     held_value = starting_value
 }
 
-func total(): Integer {
+func get_total(): Integer {
     return held_value
 }
 ```
@@ -294,7 +294,7 @@ func Branch(left_node: TreeBasics.TreeNode, right_node: TreeBasics.TreeNode) {
     right = right_node
 }
 
-func total(): Integer {
+func get_total(): Integer {
     var result = 0
     if left {
         result = result + left.total()
@@ -404,7 +404,7 @@ func Person(new_name: String) {
 }
 
 func get_partner_name(): String {
-    fallback partner != null
+    fallback partner
     return partner.name
 }
 ```
@@ -455,7 +455,7 @@ func Child(new_name: String, new_parent: Parent) {
     parent = new_parent
 }
 
-func describe(): String {
+func get_describe(): String {
     return "{name} of {parent.name}"
 }
 ```
@@ -475,7 +475,7 @@ func visit() {
 }
 
 func introduce(child: Child) {
-    var described = child.describe()
+    var described = child.describe
     console.print(described)
 }
 ```
@@ -635,7 +635,7 @@ func join(other: Person) {
 }
 
 func get_partner_name(): String {
-    fallback partner != null
+    fallback partner
     return partner.name
 }
 ```

@@ -347,6 +347,7 @@ What proves an index:
 |---|---|
 | `while index < names.count` | `names[index]` in the loop |
 | `while at + 2 < spans.count` | `spans[at]`, `spans[at + 1]` and `spans[at + 2]` |
+| `var place = 1`, only ever grown, then `while place < names.count` | `names[place - 1]` and `names[place]` in the loop |
 | `crash names.count == 3`, or `>= 3` | `names[0]` to `names[2]` |
 | `crash not names.is_empty` | `names[0]` |
 | `var sizes = [3, 5, 8]` | `sizes[0]` to `sizes[2]` |
@@ -729,11 +730,11 @@ uses console = Console()
 var names = List<String>()
 
 func DefaultGuardFixed() {
-    var first = first_name()
+    var first = first_name
     console.print(first == "ada")
 }
 
-func first_name(): String? {
+func get_first_name(): String? {
     fallback not names.is_empty
     return names.first
 }
@@ -774,13 +775,13 @@ func TerminalIfFixed() {
     announce()
 }
 
-func try_get_name(): String? {
+func get_try_get_name(): String? {
     var names = ["Aria"]
     return names.first
 }
 
 func announce() {
-    var name = try_get_name()
+    var name = try_get_name
     fallback name != null
     console.print(name)
 }

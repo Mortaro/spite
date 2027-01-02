@@ -1,0 +1,220 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var loops = Loops()
+var counts = [0, 1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 33, 64, 100, 1003]
+
+var _largest_byte = 256
+var _large: Long = 3000000000
+var _spread = 7919
+var _darkest: Byte = 100
+var _detected_bytes = [246, 195, 32, 116, 4, 176, 2]
+var _copy = "_copy"
+
+# ../../../../compiler/documentation/optimizations.md#a-comparison-without-a-sign-runs-in-lanes
+func LoopsOfEveryKindRunInLanes() {
+    load "../../../.shared/written_code"
+    var start = program.command_line().split("#").count - 1
+    var right = true
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        var agrees = is_right(count, start)
+        right = right and agrees
+        index = index + 1
+    }
+    console.print("every count is right:", right)
+    var path = program.executable_path()
+    crash path
+    if not path.name.contains(_copy) {
+        tell_what_runs_in_lanes()
+    }
+}
+
+func tell_what_runs_in_lanes() {
+    var without_avx2 = said_without_avx2()
+    console.print("without AVX2 too:", without_avx2 == "every count is right: true")
+    var lines = code.low_of_every("LoopsOfEveryKindRunInLanes")
+    var compared = without_a_sign(lines)
+    console.print("loops that compare without a sign in lanes:", compared)
+    var divided = with_a_mark(lines, " double v")
+    console.print("loops that divide in lanes:", divided)
+}
+
+func is_right(count: Integer, start: Integer): Boolean {
+    var values = List<UnsignedInteger>()
+    var marks = List<Integer>()
+    var first = Buffer()
+    var numbers = List<Integer>()
+    var divided = List<Integer>()
+    var place = 0
+    while place < count {
+        var spread: Long = place * _spread + start
+        var value: UnsignedInteger? = spread * _spread % _large
+        crash value != null
+        values.append(value)
+        marks.append(0)
+        var low: Byte? = spread % _largest_byte
+        var high: Byte? = spread * 3 % _largest_byte
+        crash low != null and high != null
+        first.append(low)
+        var number: Integer? = spread % _large - _large / 2
+        crash number != null
+        numbers.append(number)
+        divided.append(0)
+        place = place + 1
+    }
+    var least: UnsignedInteger? = _large / 2
+    crash least != null
+    var right = true
+    loops.mark_the_large(values, least, marks)
+    place = count - 1
+    while place >= 0 {
+        var value = values[place]
+        crash value != null
+        var expected = 0
+        if value > least {
+            expected = 1
+        }
+        right = right and marks[place] == expected
+        place = place - 1
+    }
+    loops.mark_the_darker(first, _darkest, marks)
+    place = count - 1
+    while place >= 0 {
+        var low = first[place]
+        crash low != null
+        var expected = 0
+        if low < _darkest {
+            expected = 1
+        }
+        right = right and marks[place] == expected
+        place = place - 1
+    }
+    loops.sevenths(numbers, divided)
+    right = right and is_divided(numbers, divided, false)
+    loops.left_by_seven(numbers, divided)
+    right = right and is_divided(numbers, divided, true)
+    if not right {
+        console.print("wrong with a count of {count}")
+    }
+    return right
+}
+
+func is_divided(numbers: List<Integer>, divided: List<Integer>, is_the_rest: Boolean): Boolean {
+    var place = numbers.count - 1
+    while place >= 0 {
+        var number = numbers[place]
+        crash number != null
+        var expected = number / 7
+        if is_the_rest {
+            expected = number % 7
+        }
+        fallback divided[place] == expected
+        place = place - 1
+    }
+    return true
+}
+
+func without_a_sign(lines: List<String>): Integer {
+    var found = 0
+    var loop = vector_loops_in(lines)
+    var index = 0
+    while index < loop.count {
+        var text = loop[index]
+        var turns_the_sign = text.contains("(2147483648)") or text.contains("(-9223372036854775808)")
+        if text.contains(" compare ") and turns_the_sign {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func with_a_mark(lines: List<String>, mark: String): Integer {
+    var found = 0
+    var loop = vector_loops_in(lines)
+    var index = 0
+    while index < loop.count {
+        var text = loop[index]
+        if text.contains(mark) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func vector_loops_in(lines: List<String>): List<String> {
+    var loops_found = List<String>()
+    var current = ""
+    var inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = vector loop of ") {
+            if inside {
+                loops_found.append(current)
+            }
+            inside = true
+            current = line
+        } else if inside and line.starts_with("      ") {
+            current = "{current}\n{line}"
+        } else if inside {
+            loops_found.append(current)
+            inside = false
+        }
+        index = index + 1
+    }
+    if inside {
+        loops_found.append(current)
+    }
+    return loops_found
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func said_without_avx2(): String {
+    var own_path = program.executable_path()
+    crash own_path
+    var written = File(own_path).read_as_buffer()
+    crash written
+    var place = place_of_the_answer(written)
+    written[place] = 1
+    var copy_name = program.executable_file_name("loops_of_every_kind_run_in_lanes_copy")
+    var copy_file: Path? = copy_name
+    crash copy_file
+    var copy_path = own_path.parent().joined(copy_file)
+    crash copy_path != own_path
+    var copied = File(copy_path)
+    crash copied.write_buffer(written)
+    copied.is_executable = true
+    var process = Process(copy_path, [])
+    crash process.run() == 0
+    var answer = process.read_output_as_string()
+    crash answer != null and copied.remove()
+    return answer.replace("\r", "").trimmed
+}
+
+func place_of_the_answer(written: Buffer): Integer {
+    var at = 0
+    var found = -1
+    while at + _detected_bytes.count <= written.filled_bytes {
+        if is_the_answer_at(written, at) {
+            crash found == -1
+            found = at + _detected_bytes.count - 1
+        }
+        at = at + 1
+    }
+    crash found >= 0
+    return found
+}
+
+func is_the_answer_at(written: Buffer, at: Integer): Boolean {
+    var index = 0
+    while index < _detected_bytes.count {
+        fallback _detected_bytes[index] == written[at + index]
+        index = index + 1
+    }
+    return true
+}

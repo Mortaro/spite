@@ -374,7 +374,7 @@ loop it would also stop a program whose loop never runs. So does a `fallback` wi
 A `switch` chooses by the class of a value. In each case the value is known to be of that class:
 
 ```gdscript title=switch_cases/cat.spite
-func sound(): String {
+func get_sound(): String {
     return "meow"
 }
 ```
@@ -383,7 +383,7 @@ func sound(): String {
     return "woof"
 }
 
-func fetch(): String {
+func get_fetch(): String {
     return "fetches the stick"
 }
 ```
@@ -417,12 +417,12 @@ func describe(creature: Creature) {
 }
 
 func show_trick(dog: Dog) {
-    var trick = dog.fetch()
+    var trick = dog.fetch
     console.print("a dog that", trick)
 }
 
 func show_sound(cat: Cat) {
-    var sound = cat.sound()
+    var sound = cat.sound
     console.print("something that says", sound)
 }
 ```

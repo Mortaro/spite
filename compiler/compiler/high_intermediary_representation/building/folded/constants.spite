@@ -1167,6 +1167,9 @@ func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     var is_an_equality = operator == 'equal_equal' or operator == 'not_equal'
     var is_an_order = operator == 'less' or operator == 'less_or_equal' or operator == 'greater' or operator == 'greater_or_equal'
     fallback is_an_equality or is_an_order
+    if is_an_equality and values.names_the_walked_class(binary.left) {
+        return known_class_compared(binary)
+    }
     var left = known_of(binary.left)
     fallback left
     var right = known_of(binary.right)
@@ -1175,6 +1178,20 @@ func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback compared
     compared.is_reflected = left.is_reflected or right.is_reflected
     return compared
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func known_class_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
+    var narrowing = NarrowedClasses(values.context, values)
+    var compared = narrowing.class_compared_with(binary.right)
+    fallback compared != null
+    var binding = context.current_function.binding_or_empty()
+    fallback binding.member_type
+    var same = binding.member_type.name == compared
+    if binary.operator == 'not_equal' {
+        same = not same
+    }
+    return truth(same, true)
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling

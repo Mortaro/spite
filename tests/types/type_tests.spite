@@ -98,18 +98,8 @@ func test_unknown_type_in_shape() {
 
 func test_unknown_type_plain_suggestion() {
     var program = Compiled("types", "unknown_type_plain_suggestion")
-    crash program.is_healed([
-        "unknown_type_plain_suggestion.spite:8: fixed: unknown type 'Eye'; wrote 'UnknownTypePlainSuggestion.Component.Eye'"
-        "unknown_type_plain_suggestion.spite:8: fixed: 'UnknownTypePlainSuggestion.Component.Eye' is written inside the class 'UnknownTypePlainSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye'"
-        "unknown_type_plain_suggestion.spite:9: fixed: 'looking.look()' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var look_value = looking.look()', and passed 'look_value'"
-    ])
-    crash program.is_changed("unknown_type_plain_suggestion.spite", [
-        "- func look_at(looking: Eye) \{"
-        "-     console.print(looking.look())"
-        "+ func look_at(looking: Component.Eye) \{"
-        "+     var look_value = looking.look()"
-        "+     console.print(look_value)"
-    ])
+    crash program.is_healed(["unknown_type_plain_suggestion.spite:8: fixed: unknown type 'Eye'; wrote 'UnknownTypePlainSuggestion.Component.Eye'", "unknown_type_plain_suggestion.spite:8: fixed: 'UnknownTypePlainSuggestion.Component.Eye' is written inside the class 'UnknownTypePlainSuggestion', where 'Component.Eye' already names it; wrote 'Component.Eye'", "unknown_type_plain_suggestion.spite:9: fixed: 'looking.look()' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var look_value = looking.look()', and passed 'look_value'"])
+    crash program.is_changed("unknown_type_plain_suggestion.spite", ["- func look_at(looking: Eye) \{", "-     console.print(looking.look())", "+ func look_at(looking: Component.Eye) \{", "+     var look_value = looking.look()", "+     console.print(look_value)"])
 }
 
 func test_unknown_type_suggestion() {

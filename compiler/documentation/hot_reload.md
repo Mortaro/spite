@@ -433,6 +433,13 @@ session and returns, and each later check point asks `answered_line` whether the
 
 A program that was started alone waits for its line, as it does for a save.
 
+### A save leaves the last typed line alone
+
+The session file keeps the last typed line after it ran. Only a question that says `line` brings a line, so a save that comes later is answered for
+the saved files alone: the old line is neither built nor checked again, a save of the same bytes is `unchanged`, and a line the quick checks once refused
+doesn't send the save to a whole compile. Before, a save on Linux often came while the next server was still starting, so it was asked alone and counted
+as the line once more (`tests/reloading/.programs/repl_a_save_after_a_typed_line_leaves_the_line_alone`).
+
 ### A program used on another one does not watch
 
 A tool built as a development build, such as the compiler itself, carries the reloader too, and its sources may change while it works on something else. So a program
@@ -468,7 +475,10 @@ compile may read a file again, and what it finds then isn't what the build was m
 ### A program started alone starts its compile server
 
 When you start the executable by hand, or a test does, no run has started a server for it. The program then starts one itself the first time it
-needs it, with `Process.start()`, and that server ends with it.
+needs it, with `Process.start()`, and that server ends with it. Such a server starts its own watcher once it listens, and hands it its port
+(`--ends-the-server-at`), so the watcher can tell it to stop even when `<program>.compile_server` went with the rest of `.spite` before the program's
+end was noticed. A test removes that folder as soon as its program ends
+(`tests/reloading/.programs/hot_reload_a_server_started_alone_ends_without_its_port_file`).
 
 #### One reload waits at a time
 
@@ -1047,6 +1057,12 @@ The proofs judge the sites and the narrowed reads the builder recorded, and the 
 A function that is built again records its own, so what its body before recorded is let go first
 (`Building.RebuiltSites`): a mistake that a save repaired is not found again, and a proof that rested on a body nobody
 runs is not asked for.
+
+The count of its sites goes too. A site's number is a digest of its function, its condition and how many sites with the same
+condition came before it in the function, so a count that went on from the first body would give every `crash` of it another
+number, and a function nobody changed would look changed and be written again. A line that keeps a variable or types a function
+builds the whole session again, and a save builds its whole file again, so each `crash` of them was written anew before
+(`tests/reloading/repl_lines_among_many_files_build_nothing_whole`).
 
 ## Proofs and checks
 

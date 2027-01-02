@@ -24,6 +24,20 @@ func forget(high: HighIntermediaryRepresentation.HighProgram) {
     context.plain_calls = context.plain_calls.filter(is_read_by_a_kept_function)
     context.handed_on_calls = context.handed_on_calls.filter(is_read_by_a_kept_function)
     context.handed_on_needs = context.handed_on_needs.filter(is_read_by_a_kept_function)
+    rebuilt_functions.each(forget_the_ordinals)
+}
+
+# ../../../documentation/hot_reload.md#what-a-replaced-function-recorded-goes-with-it
+func forget_the_ordinals(function: Model.FunctionModel) {
+    forget_the_ordinals_named(function.owner, function.name)
+    fallback function.written_name != function.name
+    forget_the_ordinals_named(function.owner, function.written_name)
+}
+
+func forget_the_ordinals_named(owner: String, name: String) {
+    var place_key = "{owner}.{name}"
+    context.site_ordinals.remove_at(place_key)
+    context.site_ordinals.remove_at("{place_key}|crash")
 }
 
 # ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

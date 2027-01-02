@@ -845,6 +845,11 @@ func test_hot_reload_a_new_file_nothing_names_changes_nothing() {
     crash program.answers(["teller: two 1", "teller: three 1", "whole builds after a new unused file: 0", "greeter: Calm.Game.Clock 1", "whole compiles after the file is used: 1", "exit 0"])
 }
 
+func test_hot_reload_a_new_text_among_many_files_writes_only_its_own() {
+    var program = Started("reloading", "hot_reload_a_new_text_among_many_files_writes_only_its_own")
+    crash program.answers(["ready 104", "the compile server listens", "saved", "rebuilt Rooms.RoomAa", "written: Rooms.RoomAa.get_word, of more than 100 functions: true", "new room aa", "the plaque of room az, read 0 times", "unchanged", "written: nothing"])
+}
+
 func test_hot_reload_a_new_text_rebuilds_only_its_own() {
     var program = Started("reloading", "hot_reload_a_new_text_rebuilds_only_its_own")
     program.flags = ["--repl", "--hot-reload=false"]
@@ -932,6 +937,11 @@ func test_hot_reload_a_saved_file_keeps_its_waiting_conversion() {
 func test_hot_reload_a_silent_asker_keeps_no_server() {
     var program = Started("reloading", "hot_reload_a_silent_asker_keeps_no_server")
     crash program.answers(["the program runs: true", "someone connects and says nothing: true", "the program ends: true", "its compile server ends: true"])
+}
+
+func test_hot_reload_a_server_started_alone_ends_without_its_port_file() {
+    var program = Started("reloading", "hot_reload_a_server_started_alone_ends_without_its_port_file")
+    crash program.answers(["the program told its server's port: true", "it took the port file away: true", "its compile server ends: true"])
 }
 
 func test_hot_reload_a_text_with_a_brace_stays_quick() {
@@ -1510,9 +1520,19 @@ func test_repl_lines_after_a_first_use_are_quick() {
     crash program.answers(["used", "ready", "3", "30", "4", "3", "6", "5", "saved", "300", "6", "whole builds: 0", "forgotten", "ready", "30", "3", "4", "saved", "5", "308", "6", "308", "whole builds: 2"])
 }
 
+func test_repl_lines_among_many_files_build_nothing_whole() {
+    var program = Started("reloading", "repl_lines_among_many_files_build_nothing_whole")
+    crash program.answers(["ready 104", "the compile server listens", "room bz", "6", "10", "the vault holds 900 coins", "room aa", "7", "42", "written again: nothing, of more than 100 functions: true", "saved", "new room aa", "written again: Rooms.RoomAa.get_word", "whole builds: 0"])
+}
+
 func test_repl_lines_after_a_refused_line_are_quick() {
     var program = Started("reloading", "repl_lines_after_a_refused_line_are_quick")
     crash program.answers(["refused", "ready", "3", "30", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "typed", "ready", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "3", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "mistaken", "ready", "func wrong(): Integer \{ return \"x\" }: error: the literal \"x\" does not convert: 'Integer(from: String)' answers null for it", "3", "4", "whole builds that refused: 1, that took a line: 0", "saved", "ready", "3", "var label: Json = Dragon().name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "saved", "300", "4", "whole builds that refused: 1, that took a line: 1"])
+}
+
+func test_repl_a_save_after_a_typed_line_leaves_the_line_alone() {
+    var program = Started("reloading", "repl_a_save_after_a_typed_line_leaves_the_line_alone")
+    crash program.answers(["a typed line: \{\"ok\":true,\"value\":\"30\",\"type\":\"Integer\"} 0", "a save after it is answered alone", "the line after it: \{\"ok\":true,\"value\":\"300\",\"type\":\"Integer\"} 0", "a save of the same bytes is answered unchanged", "whole builds: 0"])
 }
 
 func test_repl_line_keeps_the_names_of_foreign_calls() {
@@ -1539,7 +1559,7 @@ func test_repl_port_closes_a_web_request() {
 
 func test_repl_typed_functions_compile_nothing() {
     var program = Started("reloading", "repl_typed_functions_compile_nothing")
-    crash program.answers(["ready", "6", "9", "many 3", "spite: the program stopped at lines/.spite/build/spite/typed_lines.spite:8 in Spite.Session.checked, site 426851f8 (limit=9)", "the line crashed, and the program goes on", "many 4", "the typed functions changed"])
+    crash program.answers(["ready", "6", "9", "many 3", "spite: the program stopped at lines/.spite/build/spite/typed_lines.spite:8 in Spite.Session.checked, site c1dc7e48 (limit=9)", "the line crashed, and the program goes on", "many 4", "the typed functions changed"])
 }
 
 func test_repl_variable_and_function_are_answered_quickly() {

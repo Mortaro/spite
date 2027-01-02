@@ -191,6 +191,11 @@ func check_a_member_of_a_type(
     name: String,
 ): Validators.Answer {
     fallback member == null
+    var unnarrowed = Validators.HighIntermediaryRepresentation.UnnarrowedClass.Validator()
+    var unnarrowed_answer = unnarrowed.check(context, receiver_type, name)
+    if unnarrowed_answer.is_a_mistake {
+        return unnarrowed_answer
+    }
     if not receiver_type.made_by_the_class.is_empty {
         var unknown_advice = advice_for_an_unknown_class(context, receiver_type, name)
         return mistake(context, unknown_advice)
