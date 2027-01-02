@@ -5592,7 +5592,36 @@ holds the list, which stays as long as `box` does.
 A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
 write one of its items or change the way to it, the list holds pointers, as before.
 
-Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+A list that may itself lie in the slot of another list can't be held this way, because an object in a slot has no count that keeps it.
+Where an item read through such a list would need the hold (`var spot = rows[2][0]`, and then `rows` grows), the lists of such lists
+hold pointers instead, and the row's own count keeps it.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list and tests/optimizing/what_moved_into_a_list_outlives_it.
+
+### A name read through an object that moved into its list
+
+```gdscript piece
+var spot = row[0]
+rows.append(row)
+rows = List<List<Spot>>()
+total = total + spot.size
+```
+
+Before the `append`, `row` is an object of its own. After it, `row` lies in the storage of `rows`, or has left its items there, so `spot`
+lives only as long as `rows` does, though no line between its making and its reading names `row`. So the way to a list follows a local into
+every list the function appends it to (`inline_items/given_to_lists.spite`, and `lists_holding` in the lowering): a write of that list's items,
+or anything that may change which list it is, counts as a change of the way to `row`. An attribute of an object that moved
+(`holder.spots`) is followed the same way.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it.
+
+### A name for an item in its slot is never counted
+
+`var door = doors[1]` names an address inside the list's storage when the items lie there, or `null` past the end. Its count says nothing, so
+none is taken and none is given back. Giving one back would write into the storage, and a block lets go of its names in the order they
+were declared: `doors` first, and then `door`, whose storage is gone by then.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it.
 
 ### An object made from an item is made before the list grows
 

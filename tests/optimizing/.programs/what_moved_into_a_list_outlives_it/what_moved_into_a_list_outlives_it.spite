@@ -1,0 +1,347 @@
+# ../../../../compiler/documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+
+uses console = Console()
+
+var rows = List<List<Integer>>()
+var walls = List<List<Float>>()
+
+var _times = 50
+var _filler = 7000
+
+func WhatMovedIntoAListOutlivesIt() {
+    read_after_its_row_moved()
+    name_an_item_of_a_row_that_moves()
+    read_after_its_holder_moved()
+    name_an_item_of_a_holder_that_moves()
+    name_the_list_of_a_holder_that_moves()
+    read_an_item_after_its_moved_row_grew()
+    replace_the_list_between_making_and_append()
+    name_an_item_that_may_be_missing()
+    name_an_item_through_a_row()
+    change_rows_in_a_loop()
+    let_a_text_outlive_its_row()
+    grow_the_rows_while_one_is_walked()
+    throw_the_rows_away_while_one_is_walked()
+}
+
+func read_after_its_row_moved() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + size_after_the_move(index)
+        index = index + 1
+    }
+    console.print("read after its row moved:", total)
+}
+
+func size_after_the_move(index: Integer): Integer {
+    var grid = List<List<Spot>>()
+    var row = List<Spot>()
+    var spot = Spot(index, 2)
+    row.append(spot)
+    grid.append(row)
+    grid = List<List<Spot>>()
+    var others = List<Spot>()
+    var at = 0
+    while at < 4 {
+        var filler = Spot(_filler, _filler)
+        others.append(filler)
+        at = at + 1
+    }
+    return spot.size + others.count + grid.count
+}
+
+func name_an_item_of_a_row_that_moves() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + size_of_the_named(index)
+        index = index + 1
+    }
+    console.print("named before its row moved:", total)
+}
+
+func size_of_the_named(index: Integer): Integer {
+    var grid = List<List<Mark>>()
+    var row = List<Mark>()
+    var first = Mark(index, 2)
+    row.append(first)
+    crash row[0]
+    var mark = row[0]
+    grid.append(row)
+    grid = List<List<Mark>>()
+    var others = List<Mark>()
+    var at = 0
+    while at < 4 {
+        var filler = Mark(_filler, _filler)
+        others.append(filler)
+        at = at + 1
+    }
+    return mark.size + others.count + grid.count
+}
+
+func read_after_its_holder_moved() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + size_after_the_holder(index)
+        index = index + 1
+    }
+    console.print("read after its holder moved:", total)
+}
+
+func size_after_the_holder(index: Integer): Integer {
+    var bars = List<Bar>()
+    var bar = Bar(index)
+    var stool = Stool(index, 2)
+    bar.stools.append(stool)
+    bars.append(bar)
+    bars = List<Bar>()
+    var others = List<Stool>()
+    var at = 0
+    while at < 4 {
+        var filler = Stool(_filler, _filler)
+        others.append(filler)
+        at = at + 1
+    }
+    return stool.size + others.count + bars.count
+}
+
+func name_an_item_of_a_holder_that_moves() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + size_named_in_a_holder(index)
+        index = index + 1
+    }
+    console.print("named before its holder moved:", total)
+}
+
+func size_named_in_a_holder(index: Integer): Integer {
+    var shelves = List<Shelf>()
+    var shelf = Shelf(index)
+    var first = Cup(index, 2)
+    shelf.cups.append(first)
+    crash shelf.cups[0]
+    var cup = shelf.cups[0]
+    shelves.append(shelf)
+    shelves = List<Shelf>()
+    var others = List<Cup>()
+    var at = 0
+    while at < 4 {
+        var filler = Cup(_filler, _filler)
+        others.append(filler)
+        at = at + 1
+    }
+    return cup.size + others.count + shelves.count
+}
+
+func name_the_list_of_a_holder_that_moves() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + size_in_a_named_list(index)
+        index = index + 1
+    }
+    console.print("its list named before the holder moved:", total)
+}
+
+func size_in_a_named_list(index: Integer): Integer {
+    var posts = List<Post>()
+    var post = Post(index)
+    var first = Lamp(index, 2)
+    post.lamps.append(first)
+    var lamps = post.lamps
+    posts.append(post)
+    crash lamps[0]
+    var lamp = lamps[0]
+    posts = List<Post>()
+    var others = List<Lamp>()
+    var at = 0
+    while at < 4 {
+        var filler = Lamp(_filler, _filler)
+        others.append(filler)
+        at = at + 1
+    }
+    return lamp.size + others.count + posts.count
+}
+
+func read_an_item_after_its_moved_row_grew() {
+    var grid = List<List<Peg>>()
+    var total = 0
+    var index = 0
+    while index < _times {
+        var row = List<Peg>()
+        var peg = Peg(index, 1)
+        row.append(peg)
+        grid.append(row)
+        var at = 0
+        while at < 9 {
+            var next = Peg(at, index)
+            row.append(next)
+            at = at + 1
+        }
+        peg.across = peg.across + 1
+        total = total + peg.size + row.count
+        index = index + 1
+    }
+    var seen = 0
+    index = 0
+    while index < grid.count {
+        var row = grid[index]
+        crash row[0]
+        seen = seen + row[0].size
+        index = index + 1
+    }
+    console.print("read after its moved row grew:", total, seen)
+}
+
+func replace_the_list_between_making_and_append() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + sizes_in_the_second_list(index)
+        index = index + 1
+    }
+    console.print("its list replaced before the append:", total)
+}
+
+func sizes_in_the_second_list(index: Integer): Integer {
+    var tiles = List<Tile>()
+    var early = Tile(1, 1)
+    tiles.append(early)
+    var before = tiles.sum_size()
+    var tile = Tile(index, 2)
+    tiles = List<Tile>()
+    tiles.append(tile)
+    return tiles.sum_size() + before
+}
+
+func name_an_item_that_may_be_missing() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        total = total + size_of_a_door(index)
+        index = index + 1
+    }
+    console.print("an item that may be missing:", total)
+}
+
+func size_of_a_door(index: Integer): Integer {
+    var doors = List<Door>()
+    var first = Door(index, 1)
+    doors.append(first)
+    var second = Door(index, 2)
+    doors.append(second)
+    var door = doors[1]
+    var missing = doors[2]
+    fallback door and missing == null
+    return door.size + doors.count
+}
+
+func name_an_item_through_a_row() {
+    var grid = List<List<Coin>>()
+    var index = 0
+    while index < _times {
+        var row = List<Coin>()
+        var coin = Coin(index, 2)
+        row.append(coin)
+        grid.append(row)
+        index = index + 1
+    }
+    crash grid[7]
+    crash grid[7][0]
+    var named = grid[7][0]
+    index = 0
+    while index < _filler {
+        var row = List<Coin>()
+        grid.append(row)
+        index = index + 1
+    }
+    var grown = named.size
+    grid = List<List<Coin>>()
+    console.print("named through a row:", grown, named.size, grid.count)
+}
+
+func change_rows_in_a_loop() {
+    var grid = List<List<Tile>>()
+    var index = 0
+    while index < _times {
+        var row = List<Tile>()
+        var at = 0
+        while at < _times {
+            var tile = Tile(index, at)
+            row.append(tile)
+            at = at + 1
+        }
+        grid.append(row)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < grid.count {
+        var row = grid[index]
+        var at = 0
+        while at < row.count {
+            var tile = row[at]
+            tile.across = tile.across * 2 + tile.down
+            at = at + 1
+        }
+        total = total + row.sum_size()
+        index = index + 1
+    }
+    console.print("rows changed in a loop:", total)
+}
+
+func let_a_text_outlive_its_row() {
+    var grid = List<List<Tag>>()
+    var index = 0
+    while index < _times {
+        var row = List<Tag>()
+        var tag = Tag("tag number {index}")
+        row.append(tag)
+        var other = Tag("other number {index}")
+        row.append(other)
+        grid.append(row)
+        index = index + 1
+    }
+    crash grid[3]
+    crash grid[3][1]
+    var name = grid[3][1].name
+    grid = List<List<Tag>>()
+    console.print("a text of a row:", name, grid.count)
+}
+
+func grow_the_rows_while_one_is_walked() {
+    var row = [1, 2, 3]
+    rows.append(row)
+    crash rows[0]
+    rows[0].each(grow_the_rows)
+    crash rows[0]
+    var sum = rows[0].sum()
+    console.print("rows grown while one is walked:", rows.count, rows[0].count, sum)
+}
+
+func grow_the_rows(value: Integer) {
+    var index = 0
+    while index < 100 {
+        var row = [value, index]
+        rows.append(row)
+        index = index + 1
+    }
+}
+
+func throw_the_rows_away_while_one_is_walked() {
+    var wall = [1.5, 2.5, 3.5]
+    walls.append(wall)
+    crash walls[0]
+    walls[0].each(throw_the_walls_away)
+    var counts = walls.sum_count()
+    console.print("rows thrown away while one is walked:", walls.count, counts)
+}
+
+func throw_the_walls_away(value: Float) {
+    walls = List<List<Float>>()
+    var wall = [value]
+    walls.append(wall)
+}
