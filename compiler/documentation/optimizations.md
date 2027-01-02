@@ -5383,7 +5383,7 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
+**When it applies:** to such a list whose element's attributes are all numbers held in their own slots, decimals too, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
 a function member included). The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
@@ -5394,6 +5394,10 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
+
+A `Double` or a `Float` takes its array like a whole number, eight or four bytes an item. A walk over a million `Particle`s, each a `Double`,
+a `Float` and an `Integer`, that adds up the `Double`s took 850 to 900 µs while the objects lay whole in the storage, and takes 650 to 700 µs
+(tests/optimizing/items_with_decimals_lie_in_one_array_per_attribute).
 
 **What a program can observe:** only time and memory.
 

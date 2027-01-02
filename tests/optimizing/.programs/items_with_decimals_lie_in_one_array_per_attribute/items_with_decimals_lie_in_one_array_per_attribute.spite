@@ -1,0 +1,36 @@
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+
+uses console = Console()
+uses code = WrittenCode()
+
+var _count = 1000
+
+func ItemsWithDecimalsLieInOneArrayPerAttribute() {
+    load "../../../.shared/written_code"
+    var readings = List<Reading>()
+    var index = 0
+    while index < _count {
+        var value: Double = 0.5 * index
+        var spread = index % 4
+        var weight: Float = 0.25 * spread
+        var reading = Reading(value, weight, index % 7)
+        readings.append(reading)
+        index = index + 1
+    }
+    crash readings[3]
+    var third = readings[3]
+    third.weight = third.weight + 1.0
+    third.sensor = third.sensor + 10
+    var weighed: Double = 0.0
+    var sensors = 0
+    var position = 0
+    while position < readings.count {
+        var reading = readings[position]
+        weighed = weighed + reading.value * reading.weight
+        sensors = sensors + reading.sensor
+        position = position + 1
+    }
+    console.print("weighed {weighed}, sensors {sensors}")
+    var in_arrays = code.has_function("List_of_ItemsWithDecimalsLieInOneArrayPerAttribute_Reading._reserve")
+    console.print("in one array per attribute: {in_arrays}")
+}
