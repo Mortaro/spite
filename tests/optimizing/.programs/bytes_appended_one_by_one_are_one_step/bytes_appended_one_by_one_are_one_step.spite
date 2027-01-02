@@ -9,7 +9,7 @@ func BytesAppendedOneByOneAreOneStep() {
     load "../../../.shared/written_code"
     var distance = code.unknown(_distance)
     var length = code.unknown(_length)
-    var measured: List<Function<Integer, Integer, Integer>> = [repeated, every_second]
+    var measured: List<Function<Integer, Integer, Integer>> = [repeated, every_second, from_another]
     var index = 0
     while index < measured.count {
         var function = measured[index]
@@ -22,6 +22,8 @@ func BytesAppendedOneByOneAreOneStep() {
     code.tell("block copies that go forwards, of a run that repeats", repeating, "goes_forwards=true")
     var skipping = code.low("{name}.every_second")
     code.tell("of every second byte", skipping, "goes_forwards=true")
+    var taking = code.low("{name}.from_another")
+    code.tell("block copies of a run from another buffer", taking, "goes_forwards=true")
 }
 
 func repeated(distance: Integer, length: Integer): Integer {
@@ -52,6 +54,23 @@ func every_second(distance: Integer, length: Integer): Integer {
         crash copied != null
         output.append(copied)
         index = index + 2
+    }
+    return sum_of(output)
+}
+
+func from_another(distance: Integer, length: Integer): Integer {
+    var source = Buffer()
+    while source.filled_bytes < length + distance {
+        source.append(5)
+    }
+    var output = Buffer()
+    output.append(1)
+    var index = 0
+    while index < length {
+        var copied = source[distance + index]
+        crash copied != null
+        output.append(copied)
+        index = index + 1
     }
     return sum_of(output)
 }
