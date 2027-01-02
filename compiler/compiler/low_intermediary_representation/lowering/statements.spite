@@ -1,4 +1,5 @@
 var state = FunctionLoweringState()
+var followed = List<String>()
 
 func Statements(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -136,7 +137,8 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     if declare.steps_to_its_reader > 0 or not state.row_readers.is_empty {
         state.row_readers[declare.name] = state.statement_index + declare.steps_to_its_reader
     }
-    var borrowed = is_a_borrowed_local(declare, value)
+    var reads = ListReads(lowering)
+    var borrowed = reads.names_an_item_in_its_list(declare.value) or is_a_borrowed_local(declare, value)
     if not borrowed {
         counting.keep_in_a_local(register, value, declare.declared_type)
     } else if declare.value {
@@ -205,13 +207,18 @@ func lower_a_declared_value(declare: HighIntermediaryRepresentation.Statements.D
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var given = declare.value
-    if given.class == HighIntermediaryRepresentation.Values.Conversion and is_a_borrowed_item(declare, given) {
-        var reads = ListReads(lowering)
+    var reads = ListReads(lowering)
+    if given.class == HighIntermediaryRepresentation.Values.Conversion and reads.names_an_item_in_its_list(given) {
         return reads.held_item(given)
     }
+    if given.class == HighIntermediaryRepresentation.Values.Conversion and is_a_borrowed_item(declare, given) {
+        return reads.held_item(given)
+    }
+    if given.class == HighIntermediaryRepresentation.Values.Call and reads.may_miss_an_item_in_its_list(given) {
+        return reads.held_item_or_null(given)
+    }
     if given.class == HighIntermediaryRepresentation.Values.Call and is_a_borrowed_item_or_null(declare, given) {
-        var reads_or_null = ListReads(lowering)
-        return reads_or_null.held_item_or_null(given)
+        return reads.held_item_or_null(given)
     }
     var joins = TextJoins(lowering)
     var count = joins.first_fill_of(declare)
@@ -270,8 +277,18 @@ func is_held_apart(
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
     fallback not reads.holds_its_items_inside(read) and no_other_thread_writes()
+    fallback not is_reached_through_a_moved_object(read.receiver)
     var watched = List<String>()
     return gather_the_sources(read, watched)
+}
+
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+func is_reached_through_a_moved_object(place: Compiler.Value?): Boolean {
+    if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_reached_through_a_moved_object(place.object)
+    }
+    fallback place.class == HighIntermediaryRepresentation.Values.LocalRead
+    return state.lists_holding.contains(place.name)
 }
 
 func no_other_thread_writes(): Boolean {
@@ -546,6 +563,11 @@ func names_a_constant_table(given: Compiler.Value?): Boolean {
 }
 
 func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean {
+    followed = List<String>()
+    return gather_from(given, watched)
+}
+
+func gather_from(given: Compiler.Value?, watched: List<String>): Boolean {
     var lowering = FunctionLowering(state)
     crash given
     if lowering.is_a_singleton_type(given.value_type) {
@@ -553,7 +575,7 @@ func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean 
     }
     switch given {
         HighIntermediaryRepresentation.Values.ThisRead: return true
-        HighIntermediaryRepresentation.Values.LocalRead: return not state.reassigned_names.contains(given.name)
+        HighIntermediaryRepresentation.Values.LocalRead: return gather_through_a_local(given, watched)
         HighIntermediaryRepresentation.Values.Conversion: return gather_through_a_conversion(given, watched)
         HighIntermediaryRepresentation.Values.AttributeRead: return gather_through_an_attribute(given, watched)
         HighIntermediaryRepresentation.Values.Call: return gather_through_a_slot(given, watched)
@@ -577,12 +599,33 @@ func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean 
     }
 }
 
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+func gather_through_a_local(read: HighIntermediaryRepresentation.Values.LocalRead, watched: List<String>): Boolean {
+    fallback not state.reassigned_names.contains(read.name)
+    if followed.contains(read.name) {
+        return true
+    }
+    followed.append(read.name)
+    var holding = state.lists_holding[read.name]
+    if holding == null {
+        return true
+    }
+    var index = 0
+    while index < holding.count {
+        var list = holding[index]
+        watched.append("[]{list.value_type.name}")
+        fallback gather_from(list, watched)
+        index = index + 1
+    }
+    return true
+}
+
 func gather_through_a_conversion(
     conversion: HighIntermediaryRepresentation.Values.Conversion,
     watched: List<String>,
 ): Boolean {
     fallback conversion.kind != 'join' and conversion.kind != 'into_handle'
-    return gather_the_sources(conversion.converted, watched)
+    return gather_from(conversion.converted, watched)
 }
 
 func gather_through_an_attribute(
@@ -591,7 +634,7 @@ func gather_through_an_attribute(
 ): Boolean {
     fallback not state.layout.is_back(read.attribute)
     watched.append(read.attribute.key)
-    return gather_the_sources(read.object, watched)
+    return gather_from(read.object, watched)
 }
 
 func gather_through_a_slot(call: HighIntermediaryRepresentation.Values.Call, watched: List<String>): Boolean {
@@ -605,7 +648,7 @@ func gather_through_a_slot(call: HighIntermediaryRepresentation.Values.Call, wat
     if state.layout.inline_stride_of(list_key) > 0 or state.layout.columnar.contains(list_key) {
         watched.append("[+]{list_key}")
     }
-    return gather_the_sources(call.receiver, watched)
+    return gather_from(call.receiver, watched)
 }
 
 func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
@@ -686,7 +729,7 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         rows.lend(assign)
         return
     }
-    var fresh = is_a_fresh_slot(assign)
+    var fresh = is_a_fresh_slot(assign) or assign.replaces_a_shared_list
     var object = lowering.lower_value(assign.object)
     crash assign.object
     var region = values.region_of(assign.object.value_type, assign.attribute)

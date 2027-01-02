@@ -1,0 +1,51 @@
+uses program = Program()
+uses console = Console()
+
+var _the_signal_that_ends_a_process = "-9"
+
+# ../../../../documentation/testing.md#each-test-runs-on-its-own
+func test_a_run_does_not_repeat_a_test_that_was_killed_for_another_reason() {
+    if program.environment("SPITE_INNER") == null {
+        var executable = program.executable_path()
+        crash executable
+        var run = Process(executable, [])
+        run.environment_variables["SPITE_INNER"] = "yes"
+        run.environment_variables["SPITE_TEST"] = ""
+        run.with_errors = true
+        var ended = run.run()
+        var said = run.read_output_as_string()
+        crash said != null
+        crash ended == 1
+        crash said.contains("fail ATestTheSystemStoppedWithoutAnOutOfMemoryCountIsNotRepeated.test_it_is_killed_as_a_program_ends_it")
+        crash said.contains("2 tests, 1 passed, 1 failed")
+        crash not said.contains("ran again alone")
+        crash not said.contains("the system stopped it when memory ran out")
+        return
+    }
+    crash program.environment("SPITE_INNER") != ""
+}
+
+func test_it_is_killed_as_a_program_ends_it() {
+    if program.environment("SPITE_INNER") == null {
+        crash program.environment("SPITE_HOLD") == null
+        return
+    }
+    var number = own_number()
+    var killing = Process("/bin/kill", [_the_signal_that_ends_a_process, number])
+    crash killing.run() == 0
+    var a_while = Duration(10, 'seconds')
+    program.sleep(a_while)
+    console.print("it was not ended")
+    crash false
+}
+
+func own_number(): String {
+    var path: Path = "/proc/self/stat"
+    var status = File(path)
+    var text = status.read_as_string()
+    crash text != null
+    var fields = text.split(" ")
+    var number = fields[0]
+    crash number
+    return number
+}
