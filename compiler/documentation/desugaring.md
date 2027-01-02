@@ -157,30 +157,33 @@ its form gets its class.
 
 ## The words that were counted
 
-They are extended regular expressions for `git grep -E`, asked in the six folders above.
+They are extended regular expressions for `git grep -E`, asked in the six folders above. The last column is the count at most: the test
+`test_nothing_after_building_asks_more_than_its_list` counts again and fails when a form is asked about more often. So the numbers
+can only go down, and whoever takes a question away lowers its number here.
 
-| Form | Words |
-|---|---|
-| tags | `TreeNames\(`, `places_what_was_passed`, `may_drop_what_was_passed`, `passes_to`, `is_proven_placed`, `placed_steps` |
-| made members | `is_a_written_member` |
-| text templates | `is_a_join`, `TextJoins\(`, `string_sum` |
-| `fallback` | `asserts_failed`, `is_a_decided_fallback`, `tests_one_part`, `leaves_unless` |
-| `crash` | `crashes_unless` |
-| list forms | `sum_by`, `map_by` |
-| `switch` | `case_written`, `switch_line` |
-| index reads | `index_path`, `index_hint` |
-| operators | `WrittenOperation` |
-| wrappers | `\.wrapping\b` |
-| walks | `type_walk_of`, `walk_copy`, `walked_lists` |
-| function values compared | `function_comparer` |
-| values through a `type` | `ShapeCall`, `ThroughShape` |
-| null tests, class tests | `PresenceTest`, `Membership` |
-| `copy` and its table | `_copy_of_this`, `_deep_copy` |
-| the guard of `equals` | `_equals_unguarded` |
-| defaults | `is_its_defaults`, `runs_only_its_defaults`, `rest_after_the_defaults`, `defaults_blocks_of`, `\.defaults\b` |
-| singletons | `is_singleton` |
-| rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` |
-| C calls, kept values | `ForeignCall`, `Values.Conversion\b` |
+| Form | Words | At most, after building |
+|---|---|---|
+| tags | `TreeNames\(`, `places_what_was_passed`, `may_drop_what_was_passed`, `passes_to`, `is_proven_placed`, `placed_steps` | 5 / 21 |
+| made members | `is_a_written_member` | 4 / 6 |
+| text templates | `is_a_join`, `TextJoins\(`, `string_sum` | 15 / 29 |
+| `fallback` | `asserts_failed`, `is_a_decided_fallback`, `tests_one_part`, `leaves_unless` | 17 / 20 |
+| `crash` | `crashes_unless` | 10 / 17 |
+| list forms | `sum_by`, `map_by` | 4 / 5 |
+| `switch` | `case_written`, `switch_line` | 3 / 5 |
+| index reads | `index_path`, `index_hint` | 0 / 0 |
+| operators | `WrittenOperation` | 3 / 3 |
+| wrappers | `\.wrapping\b` | 1 / 2 |
+| walks | `type_walk_of`, `walk_copy`, `walked_lists` | 5 / 5 |
+| function values compared | `function_comparer` | 1 / 1 |
+| values through a `type` | `ShapeCall`, `ThroughShape` | 116 / 309 |
+| null tests, class tests | `PresenceTest`, `Membership` | 76 / 209 |
+| `copy` and its table | `_copy_of_this`, `_deep_copy` | 4 / 9 |
+| the guard of `equals` | `_equals_unguarded` | 2 / 2 |
+| defaults | `is_its_defaults`, `runs_only_its_defaults`, `rest_after_the_defaults`, `defaults_blocks_of`, `\.defaults\b` | 43 / 112 |
+| singletons | `is_singleton` | 50 / 70 |
+| rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` | 20 / 30 |
+| who wrote a function | `is_written_by_the_compiler` | 14 / 17 |
+| C calls, kept values | `ForeignCall`, `Values.Conversion\b` | 141 / 416 |
 
 ## Where to look
 
