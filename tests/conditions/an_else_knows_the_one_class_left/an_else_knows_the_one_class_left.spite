@@ -10,11 +10,11 @@ union Thing {
 }
 
 type Switchable {
-    switch_on: Function<String>
+    light: String
 }
 
 type Sounding {
-    sound: Function<String>
+    sound: String
 }
 
 var _told = List<String>()
@@ -26,8 +26,8 @@ func test_an_else_knows_the_one_class_left() {
     var dog = Dog()
     use(lamp)
     use(cat)
-    _told.append(leave(lamp))
-    _told.append(leave(cat))
+    leave(lamp)
+    leave(cat)
     name(lamp)
     name(cat)
     name(dog)
@@ -35,57 +35,51 @@ func test_an_else_knows_the_one_class_left() {
     fit(cat)
     fit_one_of_three(lamp)
     fit_one_of_three(dog)
-    not_fit(lamp)
-    not_fit(cat)
     both(cat)
     both(dog)
-    crash _told == ["on", "meow", "on", "meow", "lamp", "cat meow", "dog woof", "on", "meow", "on", "growl", "meow", "a lamp or a cat", "dog woof"]
+    wait_for_the_cat(lamp)
+    crash _told == ["on", "meow", "on", "meow", "lamp", "cat meow", "dog woof", "on", "meow", "on", "growl", "a lamp or a cat", "dog woof", "meow"]
 }
 
 func use(held: Held) {
     if held.class == Lamp {
-        _told.append(held.switch_on())
+        _told.append(held.light)
     } else {
-        _told.append(held.meow())
+        _told.append(held.meow)
     }
 }
 
-func leave(held: Held): String {
+func leave(held: Held) {
     if held.class == Lamp {
-        return held.switch_on()
+        _told.append(held.light)
+        return
     }
-    return held.meow()
+    _told.append(held.meow)
 }
 
 func name(thing: Thing) {
     if thing.class == Lamp {
         _told.append("lamp")
     } else if thing.class == Cat {
-        _told.append("cat {thing.meow()}")
+        _told.append("cat {thing.meow}")
     } else {
-        _told.append("dog {thing.bark()}")
+        _told.append("dog {thing.bark}")
     }
 }
 
 func fit(held: Held) {
     if held.class.satisfies_type(Switchable) {
-        _told.append(held.switch_on())
+        _told.append(held.light)
     } else {
-        _told.append(held.meow())
+        _told.append(held.meow)
     }
 }
 
 func fit_one_of_three(thing: Thing) {
     if thing.class.satisfies_type(Sounding) {
-        _told.append(thing.sound())
+        _told.append(thing.sound)
     } else {
-        _told.append(thing.switch_on())
-    }
-}
-
-func not_fit(held: Held) {
-    if not held.class.satisfies_type(Switchable) {
-        _told.append(held.meow())
+        _told.append(thing.light)
     }
 }
 
@@ -93,6 +87,14 @@ func both(thing: Thing) {
     if thing.class == Lamp or thing.class == Cat {
         _told.append("a lamp or a cat")
     } else {
-        _told.append("dog {thing.bark()}")
+        _told.append("dog {thing.bark}")
     }
+}
+
+func wait_for_the_cat(first: Held) {
+    var held = first
+    while held.class == Lamp {
+        held = Cat()
+    }
+    _told.append(held.meow)
 }
