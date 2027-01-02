@@ -11658,6 +11658,8 @@ a call that is passed it uses it. Storing it, answering it, freeing it or touchi
 every count. **What a program can observe:** only the time. The count of a singleton never reaches zero while the
 program runs, with or without these, so its `drop()` runs at the same moment.
 
+Checked by tests/optimizing/an_object_that_outlives_the_function_is_not_counted_in_it: a loop that only reads such an object takes no count up and none down, and a function that stores it takes one.
+
 ## A local that sometimes holds such an object counts only the others
 
 ```gdscript piece
