@@ -3,6 +3,7 @@ var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
 var assignments = HighIntermediaryRepresentation.Assignments(no_program)
 var has_read_the_program = false
 var writes = HighIntermediaryRepresentation.Writes()
+var keys: HighIntermediaryRepresentation.Path.KeyCalls? = null
 var lists = HighIntermediaryRepresentation.Building.ShrunkLists()
 var high: HighIntermediaryRepresentation.HighProgram?
 
@@ -63,8 +64,10 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     if not has_read_the_program {
         assignments.read_for_narrowings(high)
         has_read_the_program = true
+        keys = HighIntermediaryRepresentation.Path.KeyCalls(high)
     }
-    var changes = HighIntermediaryRepresentation.Path.Changes(read, assignments, high.model)
+    crash keys
+    var changes = HighIntermediaryRepresentation.Path.Changes(read, assignments, keys)
     if changes.effect or may_answer_through_a_type(read, changes.getters) {
         return true
     }

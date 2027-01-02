@@ -9,9 +9,11 @@ type FixedFiles {
 uses gathering = Diagnostics.Gathering()
 uses generated = Diagnostics.GeneratedLines()
 uses replacements = Printers.Spite.Replacements()
+uses after_building = AfterBuilding()
 uses error_lines = Diagnostics.ErrorLines()
 uses paths_from_here = Mapping.PathsFromHere()
 uses test_part = Testing.Part()
+uses written_reads = WrittenReads()
 var program = Program()
 
 var most_restarts = 8
@@ -738,6 +740,12 @@ func wrote_what_was_found(): Boolean {
     fallback not later_problems.is_empty
     leave_out_the_running_files()
     fallback not later_problems.is_empty
+    var met = written_reads.met_by_a_later_read()
+    if met.is_a_mistake {
+        later_problems = List<Diagnostics.Problem>()
+        met.tell()
+        return false
+    }
     wait_to_be_alone()
     var found = later_problems
     later_problems = List<Diagnostics.Problem>()
@@ -835,13 +843,17 @@ func remove_what_only_they_read(problems: List<Diagnostics.Problem>) {
         var tree = trees[index]
         var fixed_there = problems.find_by_file_path(tree.path)
         if fixed_there {
-            var locals = AfterBuilding.UnreadPlainLocal.Fix()
             replacements.start_a_file()
             var printed = printed_tree(tree)
             replacements.look_at_a_file(tree.path)
-            var removed = locals.fixed_after_a_fix(printed, fixed_there.class_name)
-            removed.each(problems.append)
-            removed.each(says_its_rewritings)
+            var locals = PlaceBeingFixed('worked_out_locals', null)
+            locals.tree = printed
+            locals.class_name = fixed_there.class_name
+            after_building.run_after_the_fixes(locals)
+            if locals.found {
+                locals.found.each(problems.append)
+                locals.found.each(says_its_rewritings)
+            }
         }
         index = index + 1
     }

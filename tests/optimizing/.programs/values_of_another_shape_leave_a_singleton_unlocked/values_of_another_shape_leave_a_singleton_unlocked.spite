@@ -1,0 +1,18 @@
+uses asker = Asker()
+uses console = Console()
+uses code = WrittenCode()
+uses ledger = Ledger()
+
+# ../../../../compiler/documentation/optimizations.md#a-singleton-only-function-values-of-another-shape-reach-takes-no-lock
+func ValuesOfAnotherShapeLeaveASingletonUnlocked() {
+    load "../../../.shared/written_code"
+    asker.prepare()
+    var asking = ForeignCallback(asker.ask, 'no_context')
+    var is_there = asking.address != 0
+    var amounts = [4, 12, 30, 7]
+    var large = amounts.filter(ledger.is_large)
+    var large_count = large.count
+    console.print(is_there, large_count, ledger.asked)
+    var locks = code.takes_a_lock("ValuesOfAnotherShapeLeaveASingletonUnlocked.Ledger")
+    console.print("a ledger only values of another shape reach takes a lock:", locks)
+}
