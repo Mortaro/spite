@@ -10,6 +10,16 @@ func runs_something(value: Compiler.Value): Boolean {
     return parts.any(runs_something)
 }
 
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func lets_something_run(value: Compiler.Value): Boolean {
+    var joins_a_started_call = value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'join'
+    if joins_a_started_call or runs_by_itself(value) {
+        return true
+    }
+    var parts = path_parts.of(value)
+    return parts.any(lets_something_run)
+}
+
 func runs_by_itself(value: Compiler.Value): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         return not reads_an_item(value) and not fills_a_made_list(value)
