@@ -1,0 +1,24 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _shape_count = 6000
+
+# ../../../../compiler/documentation/optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks
+func ACountInAPassAsksThePoolFirst() {
+    load "../../../.shared/written_code"
+    var shapes = List<Shape>()
+    var index = 0
+    while index < _shape_count {
+        var shape = Shape(index)
+        shapes.append(shape)
+        index = index + 1
+    }
+    var driver = Driver()
+    driver.reshape(shapes)
+    driver.reshape(shapes)
+    var total = shapes.sum_total()
+    console.print("total:", total)
+    var passes = code.machine("ACountInAPassAsksThePoolFirst.Driver.reshape$band1")
+    var asks = code.holds_bytes(passes, "retain ", "74 01 f0")
+    console.print("a count in the passes asks before it locks:", asks)
+}

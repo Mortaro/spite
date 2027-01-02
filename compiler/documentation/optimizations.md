@@ -1400,6 +1400,8 @@ a value. The compile-time evaluation does not fold a lookup that hashes an addre
 
 **What a program can observe:** the time. Every answer, order and text is the same.
 
+**Checked by:** tests/optimizing/texts_compared_by_address.
+
 ## A text split only to search it is scanned in place
 
 `key.split(" ").contains("r{register}")` reads as making a list of texts and searching it. Where the list is only
@@ -1827,6 +1829,8 @@ var note = Note()
 jump: it frees in the stack of one free, where `note`, declared last, would have made `next` a link that is not the last
 one.
 
+**Checked by:** tests/optimizing/a_link_never_seen_freed_goes_last.
+
 ## Freeing a deep structure takes no stack per level
 
 A class is freed onto a pending list when a link that is not its last one can hold a structure as deep as the one being
@@ -1892,6 +1896,8 @@ block when more than 16 links wait, and a call per link that is not a list's ite
 
 **What a program can observe:** nothing but the stack it needs: the same `dispose_foreign_resources()` calls in the same order, and the same
 `--debug-memory` counts.
+
+**Checked by:** tests/optimizing/a_freed_structure_waits_in_the_frame.
 
 ### A tree that keeps its children in a list keeps its pending list
 
@@ -1969,6 +1975,8 @@ its own component frees in the stack of one free, with no heap block for the pen
 class filling a `type` keeps the frees written before it; only a structure made deep through the new class then takes a
 frame per level.
 
+**Checked by:** tests/optimizing/a_link_that_reaches_no_other_waits_on_no_list.
+
 ## A cycle is freed by a count that knows it
 
 A cycle the compiler proves no simpler way (a back reference, a pair cleared where its names go, a parent that cannot
@@ -2043,6 +2051,8 @@ hot-reloaded build. A program with no closing store carries none of it.
 
 **What a program can observe:** a cycle's `dispose_foreign_resources()` calls run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
+
+**Checked by:** tests/memory/a_ring_of_many_links_is_freed.
 
 ## A goodbye in a cycle comes with its statement
 
@@ -2177,6 +2187,8 @@ a cycle that was held from outside, and any cycle its object held is checked at 
 
 **What a program can observe:** nothing but fewer suspects and drop points; a cycle is freed as before, at the
 latest at the next drop point.
+
+**Checked by:** tests/optimizing/a_tree_built_downward_marks_no_suspect.
 
 ## A question that runs in circles is walked once
 
@@ -2364,6 +2376,8 @@ walk in bands, pool work and overlapped calls count every class they name, as be
 an item stays locked: two items may share an object the passes only read, and the bands check only what they
 write is held once.
 
+**Checked by:** tests/optimizing/plain_counts_in_bands.
+
 ## A function only one thread runs counts plainly
 
 A program whose loops run in bands has other threads only while a band runs, and the code around the bands runs
@@ -2439,6 +2453,8 @@ its passes call, since a list too short for bands runs in order on the program's
 written twice, and in the compiler itself the second copies were a third of its code.
 
 **What a program can observe:** the time and the size of the executable.
+
+**Checked by:** tests/optimizing/a_count_in_a_pass_asks_the_pool_first.
 
 ## Registers are given out ahead of the writing
 
@@ -2541,6 +2557,8 @@ func Points() {
 
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
+
+**Checked by:** tests/optimizing/a_loop_finds_its_free_blocks_once.
 
 ## A free block is cut into smaller ones before a new chunk is taken
 
@@ -2858,6 +2876,8 @@ lists once to count and once to keep, so it waits until the thread has asked for
 
 **What a moron can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
 which is one walk of the free lists. A program that repeats itself keeps what one round needs.
+
+**Checked by:** tests/classes/many_objects_take_few_mappings_on_linux.
 
 ## A program that ends looks for no free pages
 
@@ -3947,6 +3967,8 @@ The compile-time evaluation's budget (`fits`, in `partial_evaluation.spite`) com
 `most_cells / blocks` rather than multiplying them, so a function too large for the evaluation is one it leaves alone, whatever its size,
 and never an `Integer` that does not fit.
 
+**Checked by:** tests/optimizing/reflection_list_first_folds.
+
 ## A function looked up by name is not listed with the others
 
 `owner.functions["authorize_{function.name}"]`, asked of a class the compiler knows, is answered while the function is built
@@ -4376,6 +4398,8 @@ build chose names the labels nothing writes (`CallShape.read_only_labels`): the 
 already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation reads as read-only),
 with the two tables.
 
+**Checked by:** tests/optimizing/what_nothing_writes_is_read_only_data.
+
 ## Each text a crash report reads is written once
 
 The read-only data holds each identical text once, and every place that reads it points at that one copy:
@@ -4437,6 +4461,8 @@ missing and writes no code that would show a present value. A condition asking a
 shows its values. Without it every such crash built the text of its list, and a fixed-point loop holding one was no
 longer proven (`tests/optimizing/fixpoint_loops_reported`). What a moron can observe: a smaller executable.
 
+**Checked by:** tests/optimizing/a_failed_presence_check_writes_no_value.
+
 ## A crash's condition lives beside the executable
 
 The text of a `crash` or `fallback` (its condition, `values[pick]`, `index >= 0 and index < _length`) is not in the
@@ -4457,6 +4483,8 @@ func half_of(value: Integer): Integer {
 holds no `value >= 0` in the executable; `grep` of the site's number in the `.crashes` file gives it. When it
 applies: every `crash` and `fallback` site, in every build. What a moron can observe: the report reads as it would
 with the text inside, and an executable moved without its `.crashes` file still prints the place and the values.
+
+**Checked by:** tests/optimizing/what_only_a_crash_needs_stands_apart.
 
 ## The fault handler is in every program
 
@@ -4662,6 +4690,8 @@ differ by more. Of the settings that keep to it, the smallest program wins:
 
 The last one shows what size alone can't tell: with less room a loop over a grid gains a quarter, and one that counts in
 a dictionary loses a sixth.
+
+**Checked by:** tests/functions/a_chain_of_small_functions_grows_in_a_line.
 
 ## The class of an object made in the function is known
 
@@ -4877,6 +4907,8 @@ its address after the call returns. A call that stores an address made from its 
 offset) into the parameter itself keeps nothing of it either: that is how a `Buffer` points at the room inside it,
 and the address lives exactly as long as the object.
 
+**Checked by:** tests/optimizing/a_function_that_calls_itself_keeps_a_small_frame.
+
 ### Joined registers stay one step from their root
 
 The [proof that places objects](proofs.md#objects-that-never-leave-their-function-live-in-the-frame) joins the registers
@@ -5008,6 +5040,8 @@ func squares(count: Integer): List<Integer> {
 **When it applies:** every count a buffer raises and every write at a list's end. Setting a count or a capacity to
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
+
+**Checked by:** tests/optimizing/a_buffer_and_a_list_move_only_as_they_double.
 
 ### A room that cannot double grows to the largest there is
 
@@ -5665,6 +5699,8 @@ read it, because no name can be given right before those.
 
 Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
 
+**Checked by:** tests/optimizing/an_object_read_after_its_list_grew_again.
+
 ### A name that outlives the place of its list
 
 ```gdscript piece
@@ -5963,6 +5999,8 @@ The loop is one lookup in the index, and `index` holds the count after it, as th
 the counter is set to 0 by the statement right before the loop, the loop's body is exactly the read, the test (either
 way round, of the item and a name the loop does not change) answering the counter, and the step by one, and the list
 is a name or an attribute of `this`.
+
+**Checked by:** tests/optimizing/a_written_out_search_is_the_library_lookup.
 
 
 ### Only the lists used as a set hold the index
@@ -6428,6 +6466,8 @@ func made(argument: Argument): argument.class {
 What a moron can observe: the filter's test still runs at run time, once per function, and the reflection objects
 are made as they would be; a walker that needs nothing known walks the list as an ordinary loop.
 
+**Checked by:** tests/templates/reflection_walks, tests/functions/argument_handed_on_per_argument.
+
 ## Calls on constants are run while compiling
 
 A call whose arguments are all known while compiling, and whose function touches nothing but its own memory, is run
@@ -6517,6 +6557,8 @@ will in the run (`tests/lists/a_constant_list_attribute_is_one_list_in_the_data`
 [walk through a function's paths](#what-the-evaluation-while-compiling-stops-at) doesn't read tables: each block would
 carry their words along.
 
+**Checked by:** tests/optimizing/a_call_that_lets_objects_go_is_worked_out_while_compiling.
+
 ## What a function knows is followed through all its paths
 
 After inlining, every function is evaluated once more, over all its paths at once: the compiler walks its blocks
@@ -6588,6 +6630,8 @@ appends each answer to the list it makes, a call the evaluation does not run, an
 closure too, so the call through it stayed a call through a pointer and no copy was kept
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),
 mortaro/spite#813).
+
+**Checked by:** tests/optimizing/a_walk_of_a_range_makes_no_function_value.
 
 ### A made function value never changes
 
@@ -6721,6 +6765,8 @@ closure is then only made, read and let go in its caller, so it is
 written as `(0..count - 1).each(visit)` or `items.map(shown)` with a function of the program allocates no more
 than the loop it replaces (mortaro/spite#813). It does not apply to a copy called from more than one place, or to
 a closure the copy hands on, stores, compares or counts. What a moron can observe: one allocation less per such walk.
+
+**Checked by:** tests/optimizing/a_walk_of_a_range_makes_no_function_value.
 
 ## A question the loop cannot change is asked before it
 
@@ -7279,6 +7325,9 @@ Making an object runs its constructor, and without one its defaults (`MakeObject
 aren't followed when the order of a started call is kept: they can't name a class of the program, and `Tls.Client()` only opens the system's own library
 there, for which no save has to hold the frame.
 
+**Checked by:** tests/optimizing/a_call_that_pauses_in_a_loop_does_not_hold_the_frame,
+tests/optimizing/three_calls_in_a_row_let_the_frames_go_on.
+
 ## A started call holds the object it is called on
 
 mortaro/spite#1464. `var request = Request("https")` and then `request.send()` is how anybody writes a request: make it, send it, forget it. The
@@ -7447,6 +7496,8 @@ there: lines in another order are what the rule accepts, and a frozen frame is n
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
 until no site is held (`Frame.Starts.hold_the_hazards`), and a site is never started before its hazards are checked.
 
+**Checked by:** tests/unused/a_caller_calls_up_reads_what_a_started_call_changed.
+
 ## What stands after a started call goes with it
 
 mortaro/spite#1319. `desk.give(job)` calls `store.lend(job)`, which starts `begin(job)`; then `give` reads what `begin`
@@ -7577,6 +7628,9 @@ Two tests used to expect the opposite, tests/constructors/frame_starts_past_an_o
 `visitor.arrived` after its wait, to see that the visitor on the next line had started beside it. In the order of the lines the visitor
 comes afterwards, so the answer is `false`. They now ask from the frame loop, whose own lines poll.
 
+**Checked by:** tests/unused/a_later_call_changes_what_a_running_call_still_reads,
+tests/unused/a_server_that_only_reads_never_holds_who_changes_it.
+
 ## What follows a call to an own function follows what it started
 
 mortaro/spite#1465. `step()` calls `start()`, which starts `writer.write(note)`, and then reads `note.words`. The rest of `start()` was looked at,
@@ -7591,6 +7645,9 @@ becomes a piece with everything after it in the block, and
   constructor (`Order.in_a_constructor`).
 - What such a line starts itself doesn't count (`Touches.leaves_out_the_started`): in `load_the_first()` and `load_the_second()` two loaders overlap.
 - Lines that can't move, because they return or set a name declared before them, make the started call wait in place.
+
+**Checked by:** tests/functions/own_functions_that_start_different_things_overlap,
+tests/functions/what_follows_an_own_function_sees_what_it_started.
 
 ## What follows a frame loop waits for what it started
 
@@ -7668,6 +7725,9 @@ What doesn't count:
 - **What the library writes inside its own functions.** A list or a text of the program counts through the attribute that holds it:
   `fallback names.is_empty`, a wait, `names.append(name)`.
 - **What is written to an object the function made itself.**
+
+**Checked by:** tests/functions/a_call_that_runs_in_one_frame_alone_holds_none,
+tests/settings/a_flag_set_after_a_started_call_starts_it_once.
 
 ## A loop whose only wait is started keeps it
 
@@ -7974,6 +8034,8 @@ compiling. The calls stay when the program
 replaces a function of `Tree.Place`, which may do more than tell, and in a build a later save or a prompt can add a listener
 to (every development build).
 
+**Checked by:** tests/optimizing/a_move_in_a_tree_nobody_hears_walks_nothing.
+
 ## A change is made only for an observer someone subscribed to
 
 ```gdscript piece
@@ -8062,6 +8124,8 @@ program that never subscribes: the hash and held-back functions are made only wh
 model reads the program's own stored function values only when a function attribute is assigned or a list of
 functions is appended to.
 
+**Checked by:** tests/functions/a_subscriber_is_found_in_a_few_steps_among_many.
+
 ## A placeholder default is no comparer candidate
 
 ```gdscript inside
@@ -8122,6 +8186,8 @@ a `Function.Fact`, a parameter of a function nobody calls or one handed to C), o
 reloaded, the comparer keeps every function of its type.
 
 **What a program can observe:** a smaller executable and a shorter build, and nothing else.
+
+**Checked by:** tests/optimizing/a_function_value_is_compared_only_with_what_flows_to_it.
 
 ## An operand the evaluation knows is written as a constant
 
@@ -8219,6 +8285,8 @@ through an address, and a library that may be missing (`icu.dll`, any other file
 loading, with no error until its first call. The fault site of the call and the error code it keeps are written as
 before, so a fault inside a system function reports the same. **What a moron can observe:** nothing but the time; a
 program whose system library is missing does not start, which Windows never does for these.
+
+**Checked by:** tests/compiling/a_system_library_call_is_an_import.
 
 ## A count taken and let go with nothing between is never taken
 
@@ -9451,6 +9519,8 @@ The text that says what `key` was is put together by such functions. **What a pr
 its file. The report has the same words. **When it does not apply:** a function that the program also calls while it runs,
 such as `List.append`, is built once, for speed. A development build runs no pass over the lowered program.
 
+**Checked by:** tests/optimizing/the_code_of_a_crash_is_small.
+
 ## What rarely runs is written after the function
 
 The processor's fastest memory for code is small and holds whole lines of 64 bytes. Code that almost never runs, in the
@@ -10164,6 +10234,8 @@ so whether one of those uses a slot says nothing about the running program, and 
 
 **What a program can observe:** the time.
 
+**Checked by:** tests/foreign/a_foreign_call_finds_its_threads_place_without_the_system.
+
 ## A rest and a prompt are system primitives
 
 The scheduler's rest and the sleep a `--repl` or `--hot-reload` prompt wakes say what they want, and each system
@@ -10207,6 +10279,8 @@ is made (`singletons_made_on_first_use_never_counted` went from 0.53 s to 0.016 
 **What a program can observe:** nothing but time. A singleton read through an attribute is made at its first read
 instead of when the object holding it is made, which nothing tells apart, since making it does nothing a program
 sees; `--debug-memory` counts the same allocations. A fault while making it reports as before.
+
+**Checked by:** tests/optimizing/a_program_of_one_thread_takes_no_lock.
 
 ## An object that holds nothing is static
 
@@ -10416,6 +10490,8 @@ func run(steps: List<Function<Integer>>): Integer {
 **What a program can observe:** only the time (SpiteSpec `tests/programs/unshared_ledger`). **Not built:** a call through a
 value is still followed into every function of its shape taken anywhere in the program, not only those that can flow
 to it.
+
+**Checked by:** tests/optimizing/values_of_another_shape_leave_a_singleton_unlocked.
 
 ## While no task runs, a singleton's lock is claimed with a plain store
 
@@ -10628,6 +10704,8 @@ its own class takes the lock only when two of those calls (or one inside a `whil
 state. With one such call, that call takes the lock for itself, so the function is as atomic as before and runs
 unlocked around it. A function that does make two such calls, or reads a changing attribute as well, holds the lock
 for its whole call as before, and so does any function that makes it.
+
+**Checked by:** tests/optimizing/a_singleton_call_made_once_takes_the_lock_itself.
 
 ## A function that only reads its singleton holds the lock only to read
 
@@ -10922,6 +11000,8 @@ halts the program with the same message, but the frames it reports are those of 
 runs), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in development builds.
 
+**Checked by:** tests/lists/own_walks_run_in_bands.
+
 ## A call through a type weighs what its heaviest class does
 
 A call on a value whose type is a `type` runs the function of whichever class fills it there. The
@@ -11099,6 +11179,8 @@ the items one band is worth, at most 256. As with
 [a first item](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item), a chunk that was very short is measured
 a second time, and the second answer counts.
 
+**Checked by:** tests/optimizing/a_light_pass_is_measured_in_chunks.
+
 ### A light guess is measured in growing chunks
 
 A weight that is [a guess](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item) started bands on every processor once
@@ -11120,6 +11202,8 @@ decides how many threads share the work.
 build, which measures nothing, so what it counts is the same in every run.
 
 **What a program can observe:** the time.
+
+**Checked by:** tests/optimizing/a_light_pass_is_measured_in_chunks.
 
 ## A stop in a band reads as in order
 
@@ -11446,6 +11530,8 @@ and of two calls that would crash either may be the one reported. A walk in band
 `_parallel_List_of_X._each_range_<function>$bands...` in `--inspect=low-ir`. A walk given a function value from any other local, a
 parameter or an attribute runs in order, since nobody knows what the function weighs. Not in development builds, and not in the standard library.
 
+**Checked by:** tests/lists/own_walks_run_in_bands, tests/lists/a_walk_given_a_function_runs_in_bands.
+
 ## A local that only ever holds one function is that function
 
 `var step = tend` and then `seedlings.each(step)` is `seedlings.each(tend)`. The high pass
@@ -11457,6 +11543,8 @@ passes after it see a named function: [a walk in bands](#a-walk-given-a-named-fu
 `gardener.tend`, whose object could be another one by the time it is read), and is never assigned again.
 
 **When it does not apply:** a build that holds the program for a reload. **What a program can observe:** the time.
+
+**Checked by:** tests/lists/a_walk_given_a_function_runs_in_bands.
 
 ## A walk of the program's own given a named function runs in bands
 
@@ -11487,6 +11575,8 @@ function given is named where the call is written, and takes and answers exactly
 `each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from an attribute, or from a local
 that [may hold more than one](#a-local-that-only-ever-holds-one-function-is-that-function), calls the function as written, whatever the walk weighs, since
 nobody knows what the function weighs. **What a program can observe:** the time.
+
+**Checked by:** tests/lists/own_walks_run_in_bands.
 
 ## A walk is known by its loop
 
@@ -11618,6 +11708,8 @@ func blend(seed: Integer): Double {
 `var left = mixer.blend(3)` then `var right = mixer.blend(5)` start `left` on a pool thread and run `right` on the
 calling thread.
 
+**Checked by:** tests/optimizing/calls_that_write_apart_run_at_once.
+
 ### Independent calls run at once wherever they stand
 
 The calls needn't stand side by side (mortaro/spite#218):
@@ -11656,6 +11748,8 @@ cannot show runs in order.
 
 **What a program can observe:** the time, threads the pool starts, and which of two crashing pieces of work
 reports. Not in development builds, and not in the standard library.
+
+**Checked by:** tests/optimizing/overlapped_work_wherever_it_stands.
 
 ## Calls in a row that write apart run at once
 
@@ -11727,6 +11821,8 @@ halt the compiler writes (`MachineWriting.halted`), and `Spite.Fault.crashed`, t
 before any of the report is written, in every program threads can enter
 ([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)). A
 program with no thread writes no gate and pays nothing.
+
+**Checked by:** tests/lists/every_band_stopping_at_once_ends_with_one_report.
 
 ## A singleton the entry class makes is never tested again
 
@@ -13044,6 +13140,8 @@ address of the items inside the object, and hands over the address of that `List
 to zero, so nothing frees them. The code of the reader is the code that reads any list. The header lasts as long as the
 function that wrote it, which is why the list must not be kept anywhere.
 
+**Checked by:** tests/memory/a_list_filled_by_its_constructor_lies_inside_its_object.
+
 ## A sum over a loop is kept in lanes
 
 A loop of the last section that keeps a running total (`total = total + term`, or a chain of such additions and
@@ -13214,6 +13312,9 @@ func scaled_sum(values: List<Float>, shift: Float): Float {
 
 With `values` filled by `(index % 64) * 0.25` and `shift` a whole number below 8, every term is a multiple of `0.125`
 no larger than `34.375`, so up to 61007 passes run in lanes and every partial total is exact.
+
+**Checked by:** tests/optimizing/decimal_totals_over_bytes_run_in_lanes,
+tests/functions/a_parameter_written_again_ends_the_exact_sums.
 
 ## A sum per key walks the list once
 
