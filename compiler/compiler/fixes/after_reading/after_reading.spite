@@ -1,13 +1,13 @@
 type ProgramFix {
     at_a_moment: Function<List<Fixes.ProgramBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.ProgramBeingFixed, Boolean>
     rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
 }
 
 type LateFix {
     after_a_late_read: Function<List<Fixes.ProgramBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.ProgramBeingFixed, Boolean>
     rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
 }
@@ -78,17 +78,17 @@ func add(part: Class) {
     var name = part.name_with_outer_classes
     if part.satisfies_type(ProgramFix) {
         var named = part()
-        var named_earlier = named.must_run_after()
-        var named_waits = named_earlier.map_name_with_outer_classes()
+        var named_earlier = named.runs_after()
+        var named_earlier_names = named_earlier.map_name_with_outer_classes()
         var moments = named.at_a_moment()
-        _at_a_moment.add(named, name, named_waits, moments)
+        _at_a_moment.add(named, name, named_earlier_names, moments)
     }
     if part.satisfies_type(LateFix) {
         var late = part()
-        var late_earlier = late.must_run_after()
-        var late_waits = late_earlier.map_name_with_outer_classes()
+        var late_earlier = late.runs_after()
+        var late_earlier_names = late_earlier.map_name_with_outer_classes()
         var late_moments = late.after_a_late_read()
-        _after_a_late_read.add(late, name, late_waits, late_moments)
+        _after_a_late_read.add(late, name, late_earlier_names, late_moments)
     }
 }
 

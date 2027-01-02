@@ -1,0 +1,117 @@
+uses console = Console()
+uses program = Program()
+
+var _made = 120000
+var _owners = 5
+var _voices = 48
+var _steps = 200000
+var _prime = 1000003
+
+# ../../../../compiler/documentation/optimizations.md#an-item-in-its-lists-storage-is-held-once
+func ItemsOfABandHoldSharedOwners() {
+    var before = program.live_allocations()
+    hand_over()
+    var live_allocations_value = program.live_allocations()
+    console.print("nothing is left behind:", live_allocations_value - before < _owners)
+    var heavy = some_voices()
+    var first = heavy[0]
+    crash first
+    sing(heavy, first)
+    var sung_value = sung(heavy)
+    console.print("sung:", sung_value, first.pitch)
+    var again = some_voices()
+    sing_alone(again)
+    var sung_value_2 = sung(again)
+    console.print("sung alone:", sung_value_2)
+}
+
+func hand_over() {
+    var owners = List<Owner>()
+    var index = 0
+    while index < _owners {
+        var owner = Owner(index)
+        owners.append(owner)
+        index = index + 1
+    }
+    var before = program.live_allocations()
+    var goods = List<Good>()
+    index = 0
+    while index < _made {
+        var owner = owners[index % _owners]
+        crash owner
+        var good = Good(index, owner)
+        goods.append(good)
+        index = index + 1
+    }
+    var made = program.live_allocations() - before
+    console.print("they sit in their list:", made < _made)
+    var spare = Owner(100)
+    give(goods, spare)
+    var total: Long = 0
+    index = 0
+    while index < goods.count {
+        total = total + goods[index].price * goods[index].owner.number
+        index = index + 1
+    }
+    var sum_number_value = owners.sum_number()
+    console.print("handed over:", total, spare.number, sum_number_value)
+}
+
+func give(goods: List<Good>, spare: Owner) {
+    var index = 0
+    while index < goods.count {
+        var good = goods[index]
+        good.price = good.price + good.owner.number
+        if good.price % 2 == 0 {
+            good.owner = spare
+        }
+        index = index + 1
+    }
+}
+
+func some_voices(): List<Voice> {
+    var voices = List<Voice>()
+    var index = 0
+    while index < _voices {
+        var voice = Voice(index)
+        voices.append(voice)
+        index = index + 1
+    }
+    return voices
+}
+
+func sing(voices: List<Voice>, first: Voice) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        var step = 0
+        while step < _steps {
+            voice.pitch = (voice.pitch * 31 + first.pitch + step) % _prime
+            step = step + 1
+        }
+        index = index + 1
+    }
+}
+
+func sing_alone(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        var step = 0
+        while step < _steps {
+            voice.pitch = (voice.pitch * 31 + step) % _prime
+            step = step + 1
+        }
+        index = index + 1
+    }
+}
+
+func sung(voices: List<Voice>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < voices.count {
+        total = total * 7 % _prime + voices[index].pitch
+        index = index + 1
+    }
+    return total
+}

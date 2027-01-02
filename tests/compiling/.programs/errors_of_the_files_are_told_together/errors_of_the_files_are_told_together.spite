@@ -1,0 +1,81 @@
+uses console = Console()
+uses build = Build()
+
+var _entry = [
+    "uses console = Console()"
+    ""
+    "func Together() \{"
+    "    var shelf = Shelf()"
+    "    var box = Box()"
+    "    console.print(shelf.count, box.size())"
+    "}"
+]
+var _shelf = [
+    "var count = 0"
+    ""
+    "func Shelf() \{"
+    "    if count is 3 \{"
+    "        count = 1"
+    "    }"
+    "}"
+]
+var _box = [
+    "var width: Integer"
+    ""
+    "func Box() \{"
+    "    width = 3"
+    "}"
+    ""
+    "func size(): Integer \{"
+    "    return width"
+    "}"
+    ""
+    "func size(): Integer \{"
+    "    return width * 2"
+    "}"
+]
+
+# ../../../../compiler/documentation/architecture.md#a-failure-stops-its-own-check
+func ErrorsOfTheFilesAreToldTogether() {
+    load "../../../.shared/compile_work"
+    var spite_folder = build.program.joined(".spite")
+    make_the_folder(spite_folder)
+    var folder = spite_folder.joined("together")
+    make_the_folder(folder)
+    var entry_path = folder.joined("together.spite")
+    write_a_file(entry_path, _entry)
+    var shelf_path = folder.joined("shelf.spite")
+    write_a_file(shelf_path, _shelf)
+    var box_path = folder.joined("box.spite")
+    write_a_file(box_path, _box)
+    var checking = CompileWork(folder)
+    checking.run()
+    var lines = checking.printed.split("\n")
+    var errors = lines.filter(is_an_error)
+    errors.each(show)
+    var built = checking.how_many("functions built")
+    console.print("code", checking.code, "compiles", checking.compiles, "functions built", built)
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func is_an_error(line: String): Boolean {
+    return line.contains(": error: ")
+}
+
+func make_the_folder(folder: Path) {
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_a_file(path: Path, lines: List<String>) {
+    var file = File(path)
+    if file.exists() {
+        crash file.remove()
+    }
+    var text = lines.join("\n")
+    crash file.write_string(text)
+}

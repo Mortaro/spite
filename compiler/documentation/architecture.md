@@ -141,35 +141,67 @@ proof and lets it prove.
 pass nobody lists still runs. A new pass says its place itself:
 
 ```gdscript piece
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return [HighOptimizationPasses.LayoutsByUse.Pass]
 }
 ```
 
-A low pass is named without `Pass`: `LowOptimizationPasses.LiveValues`. Name the pass whose work yours reads, and the fewest that hold its place. Where nothing it reads settles the place, name the pass
-that should stand in front of it. Passes that wait for nobody any more run in the order of their names. A pass without this function
-is a compile error that names the class: `it has no function 'must_run_after'`. So is a class
-in a pass's folder that only helps it and is called `optimized` or `should_run` like a pass: give its function another name. A name that is no pass of
-the folder, and passes that wait for each other, stop the compiler with a message that names them, the whole ring.
+**One entry is one run.** This pass runs once, right after `LayoutsByUse`. A pass with an empty list runs once too, at the start. A low pass is named without `Pass`:
+`LowOptimizationPasses.LiveValues`.
+
+Name the pass whose work yours reads. When it reads the work of several, name the one that runs last, since the others have run by then. When nothing says which of
+them is last, give those two an order first: one names the other.
+
+| Mistake | What the compiler says |
+|---|---|
+| a pass without this function | it names the class: `it has no function 'runs_after'`. So is a class in a pass's folder told that only helps it and is called `optimized` or `should_run` like a pass: give its function another name |
+| a name that is no pass of the folder | both names |
+| passes that wait for each other | the whole ring |
+| an entry for a run that never comes | the pass, the class it waits for and how often that one runs |
 
 [passes_in_order.spite](../compiler/passes_in_order.spite) finds them and
-[order_with_repeats.spite](../compiler/order_with_repeats.spite) places them. They keep names, never classes, for the reason the
+[running_order.spite](../compiler/running_order.spite) places them, as it places the fixes, the rules on the tree and the desugaring classes. They keep names, never classes, for the reason the
 [fixes](#a-fix-on-the-tree) do. `SPITE_COMPILER_CHECKS=pass_order` prints the order, one `pass:` line for each run, whatever `should_run`
 answers then. The test `the_passes_run_in_one_order` holds the whole order, so a new pass is added to it where it was meant to stand,
 and `a_pass_gets_its_place` tries the messages.
 
 ### A pass that runs more than once
 
-`runs_again_after(): List<Class>` is there only on a pass that runs again. Each time one of the classes it names has run, the pass runs right after
-it, and whatever runs again after the pass follows in its turn, before the order goes on. Several that follow the same class run
-by `must_run_after` among themselves, then by name. A pass whose `must_run_after` isn't met yet is skipped, and a first run may happen
-here too. It is the same object each time, so what it keeps starts again in `optimized`, and what it noted of the functions is let go at its end. Classes that would run
-again after each other without end stop the compiler and are named.
+It has more entries, in the order of its runs:
 
-The [low passes](#the-low-passes-in-order) use this for the placement and the cleaning. Those passes form a chain: each runs after the one before
-it and again after it, so the whole chain runs again when `inlining/late_inlining` or `held_by_placed` has changed functions. A new pass of the cleaning therefore names the same class
-in both functions. A place where the chain must not go on is a class of its own that runs the pass once more: `object_placement/placed_again`, which no cleaning follows, and
-`jump_threading/settled_jumps`.
+```gdscript piece
+func runs_after(): List<Class> {
+    return [
+        LowOptimizationPasses.FurtherRooms
+        LowOptimizationPasses.Inlining.LateInlining
+        LowOptimizationPasses.QuestionsBeforeLoops
+    ]
+}
+```
+
+After each run a pass waits for the class of its next entry to run, however often that class ran before. So a class that stands twice in a row means: after
+its first run, and after its second. Everything that follows a run comes before the order goes on. When several follow the same run, the one that ran last goes first. Those that
+haven't run yet come after them, in the order the folder is read: files by name, then folders by name.
+
+It is the same object each time, so what it keeps starts again in `optimized`, and what it noted of the functions is let go at its end.
+
+#### The cleaning gets another round
+
+The [low passes](#the-low-passes-in-order) from `table_reads` to `live_values` form a chain: each follows the one before it. The chain runs three times, because
+`TableReads`, where it begins, has the three entries above. Its followers have an entry for each round too:
+
+| Pass | Its entries in one round |
+|---|---|
+| `KnownHeaders` | `TableReads` |
+| `JumpThreading` | `ConstantFolding`, `ConstantFolding` |
+| `DeadCode` | `CopyPropagation`, `LoopInvariants`, `CopyCoalescing`, `ProvenBounds.SettledBounds` |
+
+So a fourth round is one more entry in `TableReads`, and in every pass of the chain its entries of one round once more, where the round comes. A pass you
+forget doesn't run in that round, and neither does what follows it. Where a later pass still waits for such a run, the compiler stops and names it. Otherwise
+only the test of the order shows it, so read its new line from the first to the last pass of the round.
+
+A new pass of the cleaning names the same class once for each round. A place where the chain must not go on is a class of its own that runs the pass once more:
+`object_placement/placed_again`, which no cleaning follows, and `jump_threading/settled_jumps`.
 
 ### A pass looks cheaply before it studies
 
@@ -1155,6 +1187,20 @@ program could write itself by what the member does, and a name stays only where 
   members whose handling of items no body can say.
 - **[A chain of loops over lists](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)** names the three members a
   step's loop is made of: the count, the item read and the append. Each step is known by its loop, not its name.
+
+### The slots the lowering writes are known by their declaration
+
+Some attributes of the library are written by the lowering as well as by Spite code: the storage and length of a
+`String` or a `List`, a `Buffer`'s `filled_bytes`, a `DynamicLibrary`'s `handle`, a `ForeignCallback`'s parts. A
+stage that must not take such an attribute for one nothing writes, or must not move it, asks the attribute
+(`is_a_slot_of_the_lowering`), never its name (D5833). Name resolution sets the mark once, where it reads the
+declaration (`NameResolution.LoweringSlots`): the class has to be the library's, and the attribute one the lowering
+fills in that class. A program that reopens `List` and gives `_length` its default again still declares that slot. An
+attribute of a program's own class named `_length` or `handle` is an attribute like all others, and so is a `handle`
+that a program adds to `String`. A generic copy (`List<Integer>`), a build from the cache and a reload get the mark the
+same way, since each reads the declaration again. The test `compiler_stages_know_the_slots_by_their_declaration` lists the
+places after name resolution that still compare a name with such a slot, or keep a list of their names, and don't ask the
+mark: the list only gets shorter.
 
 ### A getter with a wrapper is called
 
@@ -2335,6 +2381,10 @@ Since the caller goes on after a mistake it told, it never crashes on the value 
 call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
 would end the compile with the errors of the other functions untold.
 
+So the mistakes that need only the files are told together, before anything is built: a syntax mistake in one file and
+a name one file declares twice in another come from one compile that built no function
+(`tests/compiling/errors_of_the_files_are_told_together`).
+
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
 skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
@@ -2392,7 +2442,7 @@ its folder's type is an error that names it. A new fix is one folder with a `fix
 | Function | Answers or does |
 |---|---|
 | `at_a_moment(): List<Fixes.FileBeingFixed.Moment>` | the moments it runs at: `parsed`, `paths`, `declarations`, `checked`, `tagged`, `regrouped` or `built` |
-| `must_run_after(): List<Class>` | the fixes it follows. The `fixed:` lines are told in this order, so a fix names the one before it. A ring stops the compiler and is named |
+| `runs_after(): List<Class>` | the fix it follows, [one entry for each run](#how-a-pass-gets-its-place). The `fixed:` lines are told in this order, so a fix names the one before it. A ring stops the compiler and is named |
 | `should_run(being_fixed): Boolean` | asks its validator whether the file holds a place it answers fixable, and changes nothing |
 | `rewrite(being_fixed)` | asks its validator at each place, changes what it answers fixable and adds a problem for each change to `being_fixed.found` |
 
@@ -2414,8 +2464,8 @@ A fix of the first two folders names its moments in `at_a_moment` too, since the
 The types differ by one function so that the proofs keep them apart. A call through a type may run any class that fits it,
 so a parse that ran its fixes through `TreeFix` would be taken to run every fix, and every narrowing kept across a parse
 would be lost. A fix of the first two folders fits `TreeFix` too, so the run over all of them holds every fix.
-[running_order.spite](../compiler/running_order.spite) places each list; a fix named by `must_run_after` that the list doesn't
-hold counts as run. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
+[running_order.spite](../compiler/running_order.spite) places each list. It leaves out an entry for a fix that the list doesn't
+hold, so a fix without another entry starts it. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
 describe every class a program names, which made this compiler a tenth larger.
 
 The fixes that need names have the same three functions, and [fixes/after_reading/after_reading.spite](../compiler/fixes/after_reading/after_reading.spite)
@@ -2434,7 +2484,7 @@ compares the moment, and a fix nobody lists still runs at its moments.
 
 The two of the second folder have both functions. The types are apart for the reason above: a file that is read again would
 otherwise be taken to run every fix of the whole program, and a late read every fix of `named`. Each names the one before it in
-`must_run_after`, since the order of the `fixed:` lines and what one leaves for the next depend on it. They are made anew for each
+`runs_after`, since the order of the `fixed:` lines and what one leaves for the next depend on it. They are made anew for each
 moment. A class that only helps a fix stands in `fixes/`, outside the folders that are searched, such as `Fixes.FoundLoad`, a
 `load` that a validator answered fixable. `fix_the_doubled_paths` shortens the paths of each file before the moment `named`, since what
 it writes is read again at once: it asks `Fixes.DoubledPaths`, the class that the fix `doubled_path` asks too.
@@ -2448,7 +2498,7 @@ builder found.
 
 ### A fix after building
 
-The fixes that need types have `must_run_after`, `should_run` and `rewrite` too, and
+The fixes that need types have `runs_after`, `should_run` and `rewrite` too, and
 [fixes/after_building/after_building.spite](../compiler/fixes/after_building/after_building.spite) finds them in its folder. They don't wait for a moment: the
 builder, name resolution or a proof stands at one place of the program and hands it over, as a
 [`Fixes.PlaceBeingFixed`](../compiler/fixes/place_being_fixed.spite) with its kind (`comparison`, `check`, `local_type`) and what is known there. Whoever hands
@@ -2474,6 +2524,15 @@ When no fix rewrote the place, `being_fixed.tell_what_stays()` tells `being_fixe
 follows the other: `proven_check` after `known_if` at a `check`, and `unread_plain_local` after `ignored_parameter` at the
 `functions` of a file. A place whose fix rests on a narrowing (`rests_on_a_narrowing`) is noted as such where the fixes are run,
 never by the fix. A fix that writes the place anew leaves it in the same object (`written`, `read`, `walk`), where the caller reads it.
+
+#### A read a fix took out counts for nothing
+
+`unread_plain_local` runs over the built program before the proofs, and notes each line it takes out
+(`Fixes.note_a_removed_line`). `every_attribute_is_read` then passes over a read on such a line, in the built function and
+in the file, when the attribute is declared in the same file: an attribute whose only read was such a local is removed in
+the same start instead of the next one (`tests/compiling/an_attribute_read_only_by_a_removed_local_goes_in_the_same_start`).
+The same file, since a reload leaves out the fixes of a file the running program holds, and then both stay. In a session
+(a hot reload, the compile server) the proof keeps what it read for the next reload, so there every read counts as before.
 
 ### What a fix on the tree gets
 
@@ -2802,7 +2861,7 @@ one folder with a `validator.spite`, class `Validator`, with three functions:
 
 | Function | Answers |
 |---|---|
-| `must_run_after(): List<Class>` | the rules it follows |
+| `runs_after(): List<Class>` | the rule it follows, [one entry for each run](#how-a-pass-gets-its-place) |
 | `should_run(moment): Boolean` | whether this is its moment. It gets nothing else, so which rules a moment has is worked out once |
 | `check(being_checked): Validators.Answer` | what is wrong with the file |
 
@@ -2816,7 +2875,7 @@ hands it on to a later fix (`Validators.Answer.waits`), and then the cache doesn
 
 The errors of a file are told in the order of its rules, and each rule tells its own from top to bottom. Of two errors on one line only the
 first is told, so the order also decides which one somebody reads. That's why each rule names the one before it, and a changed
-`must_run_after` is a change of what the compiler says.
+`runs_after` is a change of what the compiler says.
 
 The rules are made anew for each file and let go after it. A rule keeps the walk and the questions it was given, and through them the
 symbol table, which has to go when the building is done.
