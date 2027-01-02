@@ -1,0 +1,32 @@
+uses console = Console()
+uses program = Program()
+uses reporter = Reporter()
+
+func ClassObjectReadInADropIsStatic() {
+    load "../../../.shared/witness"
+    reporter.start()
+    var before = program.live_allocations()
+    var kind: Class = Gear
+    if before < 0 {
+        kind = Wheel
+    }
+    var named = kind.attributes.count
+    var after = program.live_allocations()
+    var made = after - before
+    console.print("Gear has", named, "attribute, made while reading:", made)
+    var text = functions_text()
+    var gear_filling = text.contains("\tSpite.Class._fill_ClassObjectReadInADropIsStatic.Gear")
+    console.print("Gear has a fill:", gear_filling)
+}
+
+func functions_text(): String {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var functions_path = "{stem}.functions"
+    var text_path: Path? = functions_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
