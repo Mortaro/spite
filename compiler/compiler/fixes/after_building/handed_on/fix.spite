@@ -1,6 +1,7 @@
 uses writer = Fixes()
 uses replacements = Printers.Spite.Replacements()
 uses waiting = Fixes.HandedOnFunctions()
+uses written_reads = Fixes.WrittenReads()
 
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.HighIntermediaryRepresentation.HandedOn.Validator()
@@ -10,13 +11,37 @@ func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> {
     return ['handed_on_function']
 }
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return List<Class>()
 }
 
 func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
-    crash being_fixed.answer
-    return being_fixed.answer.is_fixable
+    crash being_fixed.context and being_fixed.answer
+    fallback being_fixed.answer.is_fixable
+    crash being_fixed.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return not meets_another_fix(being_fixed.context, being_fixed.declaration)
+}
+
+# ../../../../documentation/fixes.md#a-fix-waits-for-one-that-changed-its-name
+func meets_another_fix(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var accessors = Model.AccessorNames()
+    var read_name = accessors.name_as_read(declaration.name)
+    if written_reads.holds(declaration.name) or written_reads.holds(read_name) {
+        return true
+    }
+    var calls = rule.sites_of(context.handed_on_calls, declaration)
+    var index = 0
+    while index < calls.count {
+        var site = calls[index]
+        if replacements.replaces(site.expression) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func rewrite(being_fixed: Fixes.PlaceBeingFixed) {

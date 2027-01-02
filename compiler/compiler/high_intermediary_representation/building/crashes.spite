@@ -313,7 +313,13 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
         unheld = statements.folded_unheld_crash(statement)
         linked = condition_links.with_its_links(rewritten)
     }
+    var condition_start = state.context.logged_calls.count
     var condition = operators.condition_of(linked)
+    var condition_end = state.context.logged_calls.count
+    var logged_sides = LoggedSides(state.context)
+    if unheld {
+        logged_sides.take_the_places(linked, statement.condition, condition_start)
+    }
     state.context.removes_a_plain_check = false
     statements.note_a_check_that_always_holds(condition, "crash", written, build_reads_before)
     statements.note_a_check_of_a_proven_value(written, condition, "crash")
@@ -356,12 +362,11 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
         state.rest_is_folded_away = true
         return
     }
-    var condition_start = state.context.logged_calls.count
-    statements.log_a_condition_that_calls(written, condition, statement.line)
+    statements.log_a_condition_that_calls(condition, statement.line)
     statements.read_facts(statement.condition)
+    logged_sides.leave_the_second_log_behind(linked, condition_start, condition_end)
     statements.narrow_all(state.facts_paths, state.facts_types)
-    state.condition_start = condition_start
-    statements.stamp_the_facts_before_a_call()
+    statements.stamp_the_facts()
     statements.note_the_checks("crash", statement.condition, statement.line)
     var windows = Windows(state.context, state.values)
     windows.note_a_guard(statement.condition)
@@ -384,7 +389,6 @@ func prove_a_listed_function(statement: AbstractSyntaxTree.Shapes.Statements.Cra
     var printer = Printers.Spite.ExpressionPrinter(written)
     var path = printer.text()
     var declaration_type = reflection.writing.reflection_type("Spite.FunctionDeclaration")
-    state.condition_start = state.context.logged_calls.count
     state.facts_paths = [path]
     state.facts_types = [declaration_type]
     statements.narrow_all(state.facts_paths, state.facts_types)

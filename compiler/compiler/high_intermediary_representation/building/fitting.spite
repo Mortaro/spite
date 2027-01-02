@@ -129,12 +129,6 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
         var narrowing = NarrowedClasses(context, values)
         narrowing.judge_what_is_handed_on(given, wanted)
     }
-    if is_zeroed_on_its_own_line(given, wanted) {
-        note_a_key_that_is_never_there(value)
-        var present = given.present()
-        var zeroed = HighIntermediaryRepresentation.Values.Conversion(present, 'zero_when_null', value, "")
-        return fitted(zeroed, wanted)
-    }
     var copied = same_member_copy(value, wanted)
     if copied {
         return copied
@@ -166,6 +160,11 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
             fitted_present.answers_null_when_it_does_not_fit = may_not_fit
         }
         return HighIntermediaryRepresentation.Values.Conversion(wanted, 'nullable', fitted_present, "")
+    }
+    if casts_a_number and is_a_number_that_may_be_null_or_not_fit(given, wanted) {
+        values.note_a_maybe_null('narrower', value, "", wanted)
+        var known = values.as_present(value)
+        return fitted(known, wanted)
     }
     var null_fits = wanted.is_nullable or not given.is_nullable
     var given_present = given.present()
@@ -935,6 +934,8 @@ func need_a_filling_function(
         values.go_on_past_a_mistake()
         return
     }
+    var forms = PassedForms(context, values)
+    function = forms.under_the_types_name(filler, function, member, shape)
     judge_the_function_types(function, filler.key, member, shape, shown)
     context.need(function)
 }
@@ -1474,6 +1475,10 @@ func has_the_member(
         return is_read_by_name(held_type, asked) or fits_the_needed_type(held_type, asked)
     }
     var function = model.function_named(member.name)
+    var forms = PassedForms(context, values)
+    if function and forms.is_written_for_each_call(model, function) {
+        return forms.can_be_written(function, member.parameters)
+    }
     if function {
         return has_the_function_types(function, model.key, member, shape)
     }
@@ -1612,17 +1617,12 @@ func union_model_of(union_type: Model.Type): Model.UnionModel {
     return made
 }
 
-# ../../../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
-func is_zeroed_on_its_own_line(given: Model.Type, wanted: Model.Type): Boolean {
-    fallback is_on_its_own_line and given.is_nullable and not wanted.is_nullable
+# ../../../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null
+func is_a_number_that_may_be_null_or_not_fit(given: Model.Type, wanted: Model.Type): Boolean {
+    fallback given.is_nullable and not wanted.is_nullable
     var given_present = given.present()
-    return context.is_a_number(given_present) and context.is_a_number(wanted)
-}
-
-# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
-func note_a_key_that_is_never_there(value: Compiler.Value) {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and not value.missing_key.is_empty
-    values.note_a_maybe_null('value', value, "", value.value_type)
+    fallback context.is_a_number(given_present) and context.is_a_number(wanted)
+    return not is_wider(wanted, given)
 }
 
 func widened_into(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
