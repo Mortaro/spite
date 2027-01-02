@@ -728,6 +728,8 @@ is true of all it reaches.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. 1000 copies of one crate kept in a list went from 1009 allocations to 9 (mortaro/spite#98).
 
+**Checked by:** tests/memory/a_kept_copy_of_a_class_nothing_changes_is_the_original (allocations of the copies: 0).
+
 ## Arithmetic a range proves is not checked
 
 A `+`, `-` or `*` on whole numbers halts when its answer does not fit its type. Where the compiler proves while
@@ -1704,6 +1706,8 @@ registers or the answer of such a function, after every other pass and right bef
 counted as any text (a list that lets go of it takes its count down, which starts at 2^60 and never reaches zero);
 under `--hot-reload` no function is taken to answer only constants. What a moron can observe: the time.
 
+**Checked by:** tests/optimizing/data_constants_are_never_counted_in_the_low_ir (low IR: counted 0).
+
 ## Letting go of an object counts down in place
 
 A release of an object whose class is not known while compiling is written where it stands: the test for no
@@ -2378,6 +2382,8 @@ once, and [asks before it locks](#a-function-both-kinds-of-code-call-asks-before
 
 **What a program can observe:** the time. A count is still the read and write of one word,
 so the gain is the lock: about twenty cycles a count on Mortaro's machine.
+
+**Checked by:** tests/optimizing/a_function_only_one_thread_runs_counts_plainly (low IR: no locked count in the function after the join).
 
 ## A function both kinds of code call asks before it locks
 
@@ -3268,6 +3274,8 @@ itself, so it does not stop that, and it is [no comparer candidate](#a-placehold
 
 A program that reads no reflection makes none of these classes, so it is unchanged. Builds that keep everything
 (`Environment.optimizes_the_program` is false) keep the slots too.
+
+**Checked by:** tests/optimizing/reflection_unread_field_has_no_slot (high IR).
 
 ## A tree nobody asks about is not kept
 
@@ -4371,6 +4379,8 @@ The layout is `generators/windows_x64/portable_executable.spite` (`shared_text_o
 build lays them out in `generators/linux_x64/executable_and_linkable_format.spite`, since `Fault`'s readers in the
 library's common/ read both systems' tables.
 
+**Checked by:** tests/templates/each_crash_text_is_written_once (copies of the overflow words in the executable: 1).
+
 ## A reported call's answer is let go after its check
 
 A call in a `crash` condition is run once, into a hidden local the check and the report both read
@@ -4813,6 +4823,8 @@ address: its room is an address no other object has while it lives, and the grou
 there, so the comparison answers what it would on the heap. A loop that makes an object each pass and compares it
 with one made before the loop made one object per pass before (`compared_object_in_the_frame`: 1022 allocations
 for 1000 passes before, 20 after, the one less a written text in the frame). An ordering comparison of an address still makes the object leave.
+
+**Checked by:** tests/memory/compared_object_in_the_frame (allocations with --debug-memory).
 
 ### A row's count is followed while compiling
 
@@ -7136,7 +7148,7 @@ nothing could go on (mortaro/spite#1584). A later walk may forget that note, but
   that C called back wait in place, the upper one on the stack for the lower one: a standstill that is real, and told),
   tests/singletons/a_singleton_waits_for_a_call_that_waits_for_it (a constructor starts a call that waits for whoever waits for its singleton).
 
-- **Checked by**: tests/unused/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
+- **Checked by**: tests/functions/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
   such a thread beside the program's, whose own calls keep their order), tests/other_languages/a_started_call_waits_for_the_pool_and_goes_on
   (a started call beside work on the pool).
@@ -7211,8 +7223,8 @@ function values the way `Frame.Reach` does (`Facts.follows_values`, on for a fra
 Counted by the number of its arguments, as every value call outside a frame's study is, one waiting function handed to
 an `each` made every `each` of the program wait. A server whose loop also noted something with
 `tests.each(before.append)` then started none of its calls and stood in its first `accept` for ever
-(tests/failure/frame_starts_past_a_function_nothing_waits_in). And a handed function was not looked into, so a write it carried
-across its wait was lost (tests/json_texts/frame_waits_kept_through_a_function_value).
+(tests/functions/frame_starts_past_a_function_nothing_waits_in). And a handed function was not looked into, so a write it carried
+across its wait was lost (tests/functions/frame_waits_kept_through_a_function_value).
 
 ## A started call keeps the order of what follows it
 
@@ -7315,7 +7327,7 @@ assignments, arguments and answers. An attribute that keeps its object to itself
 lists of two loaders differ as soon as the loaders do. Two paths of a different number of steps
 are never the same object, and past eight steps a place is only `deep`. What a call makes for itself, and what happens inside the library's own
 singletons, counts for nothing. An attribute of a program's own class that a list function reads or writes, as `beds.sum_slept()` does, counts with
-the place `any` (tests/loops/a_sum_after_a_frame_loop_waits_for_what_it_started). Files are one place.
+the place `any` (tests/other_languages/a_sum_after_a_frame_loop_waits_for_what_it_started). Files are one place.
 
 An object that may be let go when the call ends counts with everything its `drop()` touches, and so does what the call lets go on
 its way. A singleton is never let go before the program ends, so its `drop()` doesn't count. An object taken out of a list while a
@@ -7375,7 +7387,7 @@ a client comes. So these late reads hold nobody (`Touches.may_be_changed_beside`
 - those of a call that runs until it is told, or that can't end;
 - those of a call that waits for a client.
 
-Two tests used to expect the opposite, tests/missing_values/frame_starts_past_an_object_a_call_makes and tests/failure/frame_starts_past_a_crash: a call read
+Two tests used to expect the opposite, tests/constructors/frame_starts_past_an_object_a_call_makes and tests/failure/frame_starts_past_a_crash: a call read
 `visitor.arrived` after its wait, to see that the visitor on the next line had started beside it. In the order of the lines the visitor
 comes afterwards, so the answer is `false`. They now ask from the frame loop, whose own lines poll.
 
@@ -7423,7 +7435,7 @@ frame loop around it is still looked at for what ends the call (`AfterLoops.foll
 gets a wait itself. The look at such a line ends where a loop begins that waits, as in `server.serve()`, since nothing behind that loop runs yet.
 Each branch of an `if` starts that look anew, so a first branch that starts the call doesn't hide the second one that ends it
 (`Touches.walk_an_if`). Without this the line after `server.serve()` waited in the first frame for a flag that only the fiftieth sets, and the program stood
-still (tests/functions/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/conditions/a_call_ended_in_a_later_frame_is_not_waited_for).
+still (tests/functions/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/other_languages/a_call_ended_in_a_later_frame_is_not_waited_for).
 
 ## A call that can't end is never waited for
 
@@ -7523,7 +7535,7 @@ hands it on to a function that does keeps the object, and so does a call through
 nobody follows. A function the compiler writes is read like any other (`Frame.Starts.body_of`): it joins the program
 after this study, and `Buffer._reserve`, called before each write of `filled_bytes`, taken for an unknown one made
 every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
-(tests/missing_values/frame_starts_past_an_object_a_call_makes).
+(tests/constructors/frame_starts_past_an_object_a_call_makes).
 
 Each function is read once for this, once for a `this` its caller made and once for any other, and gets a number
 (`Frame.Starts.read_a_step`, `Frame.ReachedStep`). What a call reaches is then a walk over numbers: the study asks it for
@@ -7701,6 +7713,8 @@ runs again when the tree changes. Only `find_first_parent` is folded; `find_all_
 as written. `TreeNode` keeps no index (no lookup table by class or key), so there is no unused index to leave out; its
 `Observer` is left out when no live piece listens ([below](#an-observer-nothing-subscribes-to-is-never-told)).
 
+**Checked by:** tests/optimizing/a_lookup_at_one_distance_reads_its_parents (low IR: lookups that walk their parents: 0).
+
 ## A setter's calls run once after a loop of writes
 
 A setter that stores its value and then calls functions of its object (a live piece's setter, mortaro/spite#483:
@@ -7713,6 +7727,8 @@ nothing it or another call of the loop writes; and the loop reads nothing those 
 again nowhere, and calls nothing else ([proofs.md](proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it)).
 A call that builds a text, makes an object, prints or may stop keeps running on every write. Not in an inspectable
 build. What a moron can observe: the time.
+
+**Checked by:** tests/optimizing/live_writes_in_a_loop_run_the_piece_once (low IR).
 
 ## An observer nothing subscribes to is never told
 
@@ -7888,6 +7904,8 @@ copy, a making with no constructor, a singleton, the entry, a class object), or 
 reloaded.
 
 **What a program can observe:** a smaller executable and a shorter build, and nothing else.
+
+**Checked by:** tests/optimizing/a_placeholder_default_is_never_compared (high IR).
 
 ## A function value is compared only with the functions that reach the comparison
 
@@ -9789,6 +9807,8 @@ the lock that guards the list of loops.
 writes `_scheduler_start` and `_scheduler_wait_for` for this program, and `Spite.Work_of_Integer._settled` for the
 join; `--inspect=low-ir` shows them.
 
+**Checked by:** tests/optimizing/plain_program_carries_no_scheduler (low IR: scheduler functions: 0).
+
 ## Pool work runs on a thread the program keeps
 
 Pool work (and each band of a banded loop, which the compiler starts with the same work node) is handed to the program's thread pool, which the lowering writes as low functions
@@ -10302,6 +10322,8 @@ once and adds with plain loads and stores (8.4 ms).
 
 A loop that is not counted [asks once whether a task runs](#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs).
 
+**Checked by:** tests/optimizing/a_loop_with_no_count_takes_its_singletons_lock_once (low IR).
+
 ## Any other loop of calls to one singleton asks once whether a task runs
 
 A `while` that calls one locked singleton as [a counted loop does](#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once),
@@ -10722,6 +10744,8 @@ arithmetic in each pass, bands take two thirds of the time running in order take
 **When it does not apply:** a pass whose own weight is a guess, which is [measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
 
 **What a program can observe:** the time.
+
+**Checked by:** tests/optimizing/a_pass_that_mostly_asks_a_cache_runs_in_order (low IR).
 
 ## A pass whose weight is a guess is measured on its first item
 
@@ -11584,7 +11608,7 @@ var total = lamps.filter_is_lit().sum_brightness()
 console.print(total)
 ```
 
-calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/bytes/list_chain_order`), and allocates no
+calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/lists/list_chain_order`), and allocates no
 list for the filtered lamps.
 
 The steps the fused call replaced are not compiled when nothing else calls them
@@ -12637,12 +12661,16 @@ through the holder instead, and the address is left out where nothing else uses 
 This is done for an object the function itself makes, when both addresses are written once. The address stays where something
 else takes it, such as a call that isn't inlined; that holder is made on the heap, in one allocation with its parts.
 
+**Checked by:** tests/style/a_part_handed_to_a_reader_stays_inside_its_holder (allocations for a card: 0).
+
 ### What a placed object held is placed next
 
 An object stored in another one seems to leave the function until the other one is placed itself. The cleaning after a placement
 takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
 `low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
 made on the heap, and those alone are placed and cleaned once more.
+
+**Checked by:** tests/optimizing/parts_of_a_placed_object_count_as_their_class (low IR).
 
 ### What a counted object waits for
 
