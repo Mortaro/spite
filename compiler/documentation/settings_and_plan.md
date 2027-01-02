@@ -360,10 +360,11 @@ only when each of those objects is held once. It asks that before the bands star
 in order. The answers are the same and the processor time too, only the wait is longer, so nothing else shows it. With the word `lone_loops` the
 executable says it on its error stream, two lines each time such a loop runs in order:
 
-    spite: lone loop: a Instructions.Call is held twice
-    spite: lone loop: Passes.optimized, line 42 runs in order
+    spite: lone loop: one Shop.Part is held twice, in Shop.Order.parts
+    spite: lone loop: shop.spite:42: a loop in Shop.optimized runs in order
 
-The first names the class of the first object found held twice, the second the function and the line of the loop; for a walk given a named function, the walk.
+The first names the class of the first object found held twice and the attribute it was reached through, or the list it is an item of; the
+second the file and line of the loop and the function it stands in, or the walk for a walk given a named function (`` an `each_placed` over a `List<Function>` ``).
 A build without the word has none of this code. The lines are written by the thread that asks, before the bands start.
 
 Build the compiler with the word and let it build a program, and it names its own loops that lost their threads. A compiler is timed as it was built by itself:

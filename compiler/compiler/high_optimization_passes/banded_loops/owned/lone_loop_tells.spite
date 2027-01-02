@@ -27,10 +27,11 @@ func false_unless_held_once(
     block: HighIntermediaryRepresentation.Statements.Block,
     held_once: Compiler.Value,
     held_class: String,
+    way: String,
     teller: Model.ClassModel,
 ) {
     var answering_false = HighIntermediaryRepresentation.Statements.Block(0)
-    tell(answering_false, "lone loop: one {held_class} is held twice", teller)
+    tell(answering_false, "lone loop: one {held_class} is held twice, in {way}", teller)
     answer_false_unless(block, held_once, answering_false)
 }
 
@@ -39,12 +40,13 @@ func false_unless_the_item_held_once(
     held_once: Compiler.Value,
     item: Compiler.Value,
     element: Model.Type,
+    list_key: String,
     teller: Model.ClassModel,
 ) {
     var answering_false = HighIntermediaryRepresentation.Statements.Block(0)
     var members = program.model.classes_inside(element)
     if element.kind == 'object' or members.is_empty {
-        tell(answering_false, "lone loop: one {element.name} is held twice", teller)
+        tell(answering_false, "lone loop: one {element.name} is held twice, an item of {list_key}", teller)
         answer_false_unless(block, held_once, answering_false)
         return
     }
@@ -56,7 +58,7 @@ func false_unless_the_item_held_once(
         var tested = HighIntermediaryRepresentation.Values.LocalRead(element, _held)
         var is_one = HighIntermediaryRepresentation.Values.Class.Membership(tested, member)
         var naming = HighIntermediaryRepresentation.Statements.Block(0)
-        tell(naming, "lone loop: one {member.name} is held twice", teller)
+        tell(naming, "lone loop: one {member.name} is held twice, an item of {list_key}", teller)
         var choosing = HighIntermediaryRepresentation.Statements.If(is_one, naming, null, 0, "")
         answering_false.statements.append(choosing)
         index = index + 1
@@ -130,7 +132,7 @@ func false_unless_the_item_at(
     var position = HighIntermediaryRepresentation.Values.LocalRead(integer, position_name)
     read_at.append(position)
     var item = HighIntermediaryRepresentation.Values.Call(reading, told_list, read_at, "", "")
-    false_unless_the_item_held_once(block, held_once, item, element, teller)
+    false_unless_the_item_held_once(block, held_once, item, element, list_class.shown, teller)
 }
 
 # ../../../../documentation/settings_and_plan.md#a-loop-that-runs-in-order-because-an-object-is-held-twice
