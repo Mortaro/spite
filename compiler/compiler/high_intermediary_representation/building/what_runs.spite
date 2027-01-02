@@ -1,0 +1,95 @@
+var path_parts = HighIntermediaryRepresentation.Path.Parts()
+var lists = ShrunkLists()
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func runs_something(value: Compiler.Value): Boolean {
+    if runs_by_itself(value) {
+        return true
+    }
+    var parts = path_parts.of(value)
+    return parts.any(runs_something)
+}
+
+func runs_by_itself(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return not reads_an_item(value) and not fills_a_made_list(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return not lists.holds_items(value.value_type.name)
+    }
+    var calls = value.class == HighIntermediaryRepresentation.Values.ShapeCall
+    calls = calls or value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
+    return calls or value.class == HighIntermediaryRepresentation.Values.ForeignCall
+}
+
+func reads_an_item(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var language_names = Model.LanguageNames()
+    return call.function.name == language_names.get_at_name and lists.holds_items(call.function.owner)
+}
+
+func fills_a_made_list(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback call.is_written_by_the_compiler and call.function.name == library_members.list_append
+    return call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func reads_what_may_change(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return true
+    }
+    var parts = path_parts.of(value)
+    return parts.any(reads_what_may_change)
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func worked_out_in(statements: List<Compiler.Statement>, start: Integer): List<Compiler.Value> {
+    var found = List<Compiler.Value>()
+    var index = start
+    while index < statements.count {
+        var statement = statements[index]
+        gather(statement, found)
+        index = index + 1
+    }
+    return found
+}
+
+func gather(statement: Compiler.Statement, found: List<Compiler.Value>) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: gather_a_value(statement.value, found)
+        HighIntermediaryRepresentation.Statements.Assign: gather_a_value(statement.value, found)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: gather_a_value(statement.value, found)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: gather_a_value(statement.value, found)
+        HighIntermediaryRepresentation.Statements.Evaluate: gather_a_value(statement.value, found)
+        HighIntermediaryRepresentation.Statements.If: gather_a_branch(statement, found)
+        HighIntermediaryRepresentation.Statements.While: gather_a_loop(statement, found)
+        HighIntermediaryRepresentation.Statements.Return: gather_a_value(statement.value, found)
+        HighIntermediaryRepresentation.Statements.Stop: gather_a_value(statement.then, found)
+        HighIntermediaryRepresentation.Statements.Block: gather_a_block(statement, found)
+    }
+}
+
+func gather_a_value(value: Compiler.Value?, found: List<Compiler.Value>) {
+    fallback value
+    found.append(value)
+}
+
+func gather_a_branch(branch: HighIntermediaryRepresentation.Statements.If, found: List<Compiler.Value>) {
+    gather_a_value(branch.condition, found)
+    gather_a_block(branch.then_branch, found)
+    gather_a_block(branch.else_branch, found)
+}
+
+func gather_a_loop(loop: HighIntermediaryRepresentation.Statements.While, found: List<Compiler.Value>) {
+    gather_a_value(loop.condition, found)
+    gather_a_block(loop.body, found)
+}
+
+func gather_a_block(block: HighIntermediaryRepresentation.Statements.Block?, found: List<Compiler.Value>) {
+    fallback block
+    var inner = worked_out_in(block.statements, 0)
+    inner.each(found.append)
+}

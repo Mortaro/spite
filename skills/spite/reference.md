@@ -1623,7 +1623,7 @@ is `kit`), before a capital after a small letter or digit, and before the last c
 (`"HTTPHelper"` is `http_helper`, `httpHelper`, `HttpHelper`); a digit never starts a word (`vector_2d` is `Vector2d`).
 Reflection has no casing of its own: `attribute.name` is the name as written, and `attribute.name.camel_case` in a
 walk is worked out while compiling.
-TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `listen_at(address, port)`,
+TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `listen_at(address, port)`, `listen_at_any_free_port()` on this computer only, then `port` says which, 0 while nothing listens; `Tls.Server`, `Http.Server` and `Udp.Server` have both too, `WebSocket.Server.port` is its `Http.Server`'s,
 `accept(): Tcp.Connection?`) and `Tcp.Client()` (`connect(address, port)`, `connect_locally(port)`); a client and a `Tcp.Connection` talk alike: lines
 (`read_line(): String?`, `write_line(text)`), text (`read_as_string(): String?`, `null` for bytes that are not UTF-8, waiting only for the rest of a character the network cut at the end; `write_string(text)`) or bytes as a
 `Buffer` (`read_as_buffer(): Buffer?`, a fresh buffer of what arrived, `write_buffer(buffer)`). Every read waits:

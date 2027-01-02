@@ -570,6 +570,34 @@ func compare(big: UnsignedLong, small: Integer) {
 this value is an Integer, which may not fit in an UnsignedLong: write 'var converted: UnsignedLong? = value' on its own line
 ```
 
+Both sides run, the left one first, also where one of them is `null`. Only `and` and `or` leave their right side out:
+
+```gdscript title=sides/sides.spite entry
+uses console = Console()
+
+func Sides() {
+    var is_one = counted("left") == found("right")
+    var is_both = is_one and counted("never") == 1
+    console.print(is_one, is_both)
+}
+
+func counted(name: String): Integer {
+    console.print(name)
+    return 1
+}
+
+func found(name: String): Integer? {
+    console.print(name)
+    fallback name == "here"
+    return 1
+}
+```
+```output
+left
+right
+false false
+```
+
 ### Comparisons beside each other
 
 `left < 0 == right < 0` asks whether both comparisons say the same. The order comes first and the `==` after it, also with `!=`, and the compiler

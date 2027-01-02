@@ -390,6 +390,8 @@ place in shared code has to be found and changed for it.
 | what the compiler itself needs of the computer | `compiler/systems/windows/` and `compiler/systems/linux/` |
 | what a program needs of it | `standard_library/windows/` and `standard_library/linux/` |
 
+- **A library function without a body is one the compiler writes** (D5834). What a system's file does is only called in `common`, never declared there
+  ([how to add one](../../documentation/systems.md)).
 - **When you want to write `if` for a system**, add a function to the contract that each system fills, with nothing where there is nothing to do.
 - **Look for the hidden ones.** `if words_in_registers > 0`, true on one system only, is such an `if`. Shared code once decided by the size of a struct
   how it goes to C. That was the rule of Windows, and Linux programs got garbage without a word.
