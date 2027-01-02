@@ -1518,7 +1518,7 @@ its read is the error everywhere.
   placed, one has `tree_node.parent == null`. Two `{children}` only where one stands at a time (`if`/`else`, `switch` cases).
   `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
   block, nor when the class writes its own `children`).
-- A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`, `{section.items}` in a `while` over sections, `{items.filter_is_on()}`. `append`, `insert`, `remove_at`,
+- A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`, `{section.items}` in a `while` over sections, `{items.filter_is_on()}`, `{grid.items}` of a `Grid<Lamp>`. `append`, `insert`, `remove_at`,
   `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
   `while` that only writes `{item}`. `null` places nothing. An append costs the same in a long list as in a short one, at the
   top of a constructor and inside another component's tag; in an `if` or `while`, or with a `set_children` of its own, it looks at every entry.

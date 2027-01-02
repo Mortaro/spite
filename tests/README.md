@@ -33,7 +33,7 @@ too, so the library is read once for everything ([how the run tells them](../com
 ### On a small computer
 
 It is the same command. The compiler [splits the tests into parts](../compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts) and compiles as many at once as the processors
-and the free memory allow, one after the other if it has to. One part needs up to about 1.5 GB.
+and the free memory allow, one after the other if it has to, and the tests [run the same way](../documentation/testing.md#each-test-runs-on-its-own).
 
 ## Where things stand
 
@@ -127,7 +127,7 @@ more. When it fails, find out what writes the additional code. Raise a number on
 
 ## The counted programs
 
-A change can make some other program slower while every answer stays right. The five programs in `counting/.programs/` show that without a clock: each is built
+A change can make some other program slower while every answer stays right. The six programs in `counting/.programs/` show that without a clock: each is built
 with [counters in it](../compiler/documentation/settings_and_plan.md#the-work-a-program-does-is-counted), and tells how many blocks, instructions, calls,
 allocations, counts and locks each of its functions did. Two runs must tell the same, and the numbers are compared with `counting/.numbers/`:
 
@@ -204,6 +204,9 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 | `test_a_number_in_a_union_goes_into_c` | The same. |
 | `test_a_declaration_in_an_attribute_is_called` | It asks a function of each system's own library. |
 | `test_a_fault_on_a_thread_c_made_names_no_c_call` | The report names the library's file, `fixture.dll` or `fixture.so`. |
+| `test_a_fault_in_c_inside_a_callback_names_every_caller` | The same. |
+| `test_routine_fault_in_a_callback` | The library breaks the heap. On Windows it makes the system's function for memory fault, in C; on Linux it takes a page away, and the program's own heap faults. |
+| `test_native_fault_in_a_routine_from_a_resumable_function` | The same. |
 | `test_foreign_exception_through_a_callback` | Windows reports a C++ exception with its code. On Linux the C++ runtime ends the program with an abort and a sentence of its own. |
 | `test_foreign_wide_c_classes` | Windows adds the functions only it has for wide text. |
 | `test_foreign_wide_rooms` | The same. |
@@ -216,6 +219,9 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 | `test_file_is_executable` | Windows has no mark that lets a file run. |
 | `test_optimization_report` | The report names the function of the system that a loop calls. |
 | `test_walks_run_in_order_reported` | The same. |
+| `test_a_windows_program_can_bring_the_compilers_own_heap` | Only a Windows program is asked to bring that heap, so only there is it started. |
+| `test_a_program_in_a_long_folder_starts` | Windows starts no program whose working directory is longer than 260 characters. |
+| `test_a_test_run_takes_only_code_of_its_own_system` | One of its two tests is about Windows, so Linux passes it over. |
 
 ### A line written as an object goes
 
@@ -298,7 +304,19 @@ starts them. The test `the_repository_holds_no_script_for_one_system` looks thro
 ### A test that listens
 
 Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a
-test about that runs only on Linux. Take no port from 47400 to 47799: the compiler listens there itself.
+test about that runs only on Linux.
+
+### A test names no port
+
+No file of the tests holds a port number, since two runs of the tests on one computer, such as the release and the development run of one commit,
+would meet at it. A program that listens asks for a free port: `uses ports = FreePort()`, `load "../../../.shared/free_port"` in its
+first function, and `ports.take()` for a port of its own or `ports.take_for("name")` for a port that several of its classes share. A program that the test
+starts with `--repl-port` gets its port from the test: `Started` takes a free one for each program, so the test writes
+`program.flags = ["--repl-port={program.port}"]`, and the program reads it with `ports.of_this_run()`. A child that the program starts itself gets the
+port in an environment variable. What a program prints about a port says whether it is the one asked for, not its number.
+
+The test `no_test_names_a_fixed_port` looks through every file and fails at a line that names a number of a port in a file that listens. A test about the
+number itself is on its list, with the reason.
 
 ### What the compiler says
 
@@ -363,6 +381,21 @@ HEAL=true ../compiler/compiler/.spite/build/compiler --test=PageTests --standard
 They write only the same program spelled differently: a renamed getter and its calls, call parentheses, `var` that became `uses`, `== null`,
 `!= null`, spacing and blank lines. A repair that removes, adds, replaces or moves a statement, a condition, a loop or a branch is listed for a
 person instead, with the line and both forms, since a page often has that form on purpose. Read `git diff` afterwards.
+
+### The programs of the tests follow too
+
+The same variable makes every test that compiles a program write the healed form back into `.programs/`, by the same rule. Run it with the
+whole suite:
+
+```bash
+HEAL=true ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
+```
+
+Only a program that must compile without a word is written, with `is_built` or `Started` without `fixes`, and only when the compiler fixed
+it. A program that must be refused, one whose fixes are the answer, with `is_healed` or `fixes`, and one the compiler only formatted keep their
+form, since a test may ask about that form with `formats` or `is_changed`. Each file that is written says `healed: PATH`. A program is
+written whole or not at all: when one of its files would change more than its spelling, or the compiler made a file it doesn't have, it says
+`for a person:` with the file and line, the test fails, and nothing of it is written.
 
 ### Every block is a program or says what it is
 

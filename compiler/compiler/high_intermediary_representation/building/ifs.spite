@@ -179,6 +179,11 @@ func close_the_other_branch(
 func build_a_decided_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, holds: Boolean) {
     var statements = Statements(state)
     state.context.note_a_folded_branch()
+    var narrowing = NarrowedClasses(state.values.context, state.values)
+    if narrowing.is_in_a_copy_for_a_class {
+        build_a_decided_if_in_a_copy(statement, holds)
+        return
+    }
     if holds {
         var taken = statements.block_of(statement.then_branch)
         statements.add(taken)
@@ -189,6 +194,31 @@ func build_a_decided_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
     var other = statements.block_of(statement.else_branch)
     statements.add(other)
     state.rest_is_folded_away = state.endings.always_leaves(other)
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func build_a_decided_if_in_a_copy(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, holds: Boolean) {
+    var statements = Statements(state)
+    var taken = statement.else_branch
+    var left_out = statement.then_branch
+    if holds {
+        taken = statement.then_branch
+        left_out = statement.else_branch
+        statements.read_facts(statement.condition)
+    } else {
+        statements.read_what_is_denied(statement.condition)
+    }
+    var paths = state.facts_paths
+    var types = state.facts_types
+    if taken {
+        var check = statements.checking_text("if", statement.condition, statement.line)
+        var built = statements.narrowed_block_of(taken, paths, types, check)
+        statements.add(built)
+        state.rest_is_folded_away = state.endings.always_leaves(built)
+    }
+    var written_endings = AbstractSyntaxTree.Endings()
+    fallback written_endings.always_leaves(left_out)
+    statements.narrow_all(paths, types)
 }
 
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk

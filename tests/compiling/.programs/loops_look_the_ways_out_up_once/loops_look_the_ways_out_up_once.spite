@@ -1,0 +1,58 @@
+uses console = Console()
+
+var _many_loops = 200
+var _loop = "func wait_NAME(is_on: Boolean) \{\n    while is_on \{\n        count_on(NAME)\n    }\n}\n"
+
+# ../../../../compiler/documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func LoopsLookTheWaysOutUpOnce() {
+    load "../../../.shared/compile_work"
+    var few = looked_up_with(10, "few", "Few")
+    var many = looked_up_with(_many_loops, "many", "Many")
+    var is_once = few > 0 and many < few * 2
+    console.print("twenty times the loops look up less than twice as many ways out:", is_once)
+    if not is_once {
+        console.print("few", few, "many", many)
+    }
+}
+
+func looked_up_with(count: Integer, name: String, class_name: String): Long {
+    var folder = ".spite/{name}"
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if made.exists() {
+        crash made.remove_all()
+    }
+    crash made.create()
+    var lines = [
+        "var _steps = 0"
+        ""
+        "func {class_name}() \{"
+        "    wait_1(true)"
+        "}"
+        ""
+        "func count_on(by: Integer) \{"
+        "    _steps = _steps + by"
+        "    crash _steps < 10"
+        "}"
+        ""
+    ]
+    var index = 1
+    while index <= count {
+        var written = _loop.replace("NAME", index)
+        lines.append(written)
+        index = index + 1
+    }
+    var path: Path? = "{folder}/{name}.spite"
+    crash path
+    var file = File(path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+    var checking = CompileWork(made_path)
+    checking.flags = ["--validate-unreached"]
+    checking.run()
+    if checking.code != 0 {
+        console.print(checking.printed)
+    }
+    return checking.how_many("ways out looked up")
+}

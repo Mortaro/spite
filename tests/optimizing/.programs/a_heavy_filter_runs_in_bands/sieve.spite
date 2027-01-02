@@ -1,0 +1,126 @@
+uses console = Console()
+
+var asked = 0
+
+var _growing = List<Integer>()
+var _last_seen = 0
+var _many = 2000
+var _few = 150
+var _most = 200
+var _rounds = 3000
+var _mix = 1009
+var _modulus = 1000003
+
+func answer() {
+    var many = counted_to(_many)
+    var rare = keep_the_rare(many)
+    show("rare", rare)
+    var nothing = List<Integer>()
+    var of_nothing = keep_the_rare(nothing)
+    show("of nothing", of_nothing)
+    var one = counted_to(1)
+    var of_one = keep_the_rare(one)
+    show("of one", of_one)
+    var in_a_loop = keep_in_a_loop(many)
+    show("in a loop", in_a_loop)
+    var counted = keep_and_count(many)
+    show("counted", counted)
+    console.print("asked {asked}")
+    _growing = counted_to(_few)
+    var growing = keep_while_it_grows()
+    show("while it grows", growing)
+    console.print("grown to {_growing.count}")
+    var far = keep_up_to_the_last_seen(many)
+    show("after the last seen", far)
+    var even = keep_the_even(many)
+    show("even", even)
+}
+
+func counted_to(count: Integer): List<Integer> {
+    var numbers = List<Integer>()
+    while numbers.count < count {
+        numbers.append(numbers.count)
+    }
+    return numbers
+}
+
+func keep_the_rare(numbers: List<Integer>): List<Integer> {
+    var rare = numbers.filter(is_rare)
+    rare.append(-1)
+    return rare
+}
+
+func keep_in_a_loop(numbers: List<Integer>): List<Integer> {
+    var all = List<Integer>()
+    var round = 0
+    while round < 3 {
+        var rare = numbers.filter(is_rare)
+        all.append(rare.count)
+        round = round + 1
+    }
+    return all
+}
+
+func keep_and_count(numbers: List<Integer>): List<Integer> {
+    return numbers.filter(is_rare_and_counted)
+}
+
+func keep_while_it_grows(): List<Integer> {
+    return _growing.filter(is_rare_and_grows)
+}
+
+func keep_up_to_the_last_seen(numbers: List<Integer>): List<Integer> {
+    return numbers.filter(is_far_from_the_last)
+}
+
+func keep_the_even(numbers: List<Integer>): List<Integer> {
+    return numbers.filter(is_even)
+}
+
+func is_rare(number: Integer): Boolean {
+    return mixed(number) % 5 == 0
+}
+
+func is_rare_and_counted(number: Integer): Boolean {
+    asked = asked + number
+    return mixed(number) % 5 == 0
+}
+
+func is_rare_and_grows(number: Integer): Boolean {
+    if _growing.count < _most {
+        _growing.append(number)
+    }
+    return mixed(number) % 5 == 0
+}
+
+func is_far_from_the_last(number: Integer): Boolean {
+    var is_far = mixed(number + _last_seen) % 5 == 0
+    if is_far {
+        _last_seen = number
+    }
+    return is_far
+}
+
+func is_even(number: Integer): Boolean {
+    return number % 2 == 0
+}
+
+func mixed(number: Integer): Integer {
+    var total = number
+    var round = 0
+    while round < _rounds {
+        total = (total * 7 + round) % _mix
+        round = round + 1
+    }
+    return total
+}
+
+func show(what: String, numbers: List<Integer>) {
+    var order = 0
+    var index = 0
+    while index < numbers.count {
+        order = (order * 31 + numbers[index]) % _modulus
+        index = index + 1
+    }
+    console.print("{what}: {numbers.count} in the order {order}")
+}

@@ -1,0 +1,290 @@
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var calls = Dictionary<String, Integer>()
+var pointed_at = Dictionary<String, Boolean>()
+var once = Dictionary<String, Boolean>()
+var waiting = List<String>()
+var successors = List<List<Integer>>()
+var order_of = List<Integer>()
+var lowest = List<Integer>()
+var is_on_the_stack = List<Boolean>()
+var in_a_loop = List<Boolean>()
+var stack = List<Integer>()
+var visited = 0
+var is_regular = true
+
+var _drop_point = "_cycle_drop_point"
+var _at_once = "_cycle_drop_point_at_once"
+var _letting_go = "_release"
+
+func OnceDropPoints(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func collect_at_once() {
+    fallback program.collects_cycles
+    program.lowered_functions.each(note_the_names)
+    program.keys_the_runtime_names().each(point_at)
+    program.keys_a_fault_reaches().each(point_at)
+    var start = program.entry
+    fallback by_key.contains(start)
+    once[start] = true
+    waiting.append(start)
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key != null
+        var function = by_key[key]
+        crash function
+        follow(function)
+    }
+}
+
+func note_the_names(function: LowIntermediaryRepresentation.LowFunction) {
+    by_key[function.key] = function
+    var names = LowIntermediaryRepresentation.NamedFunctions(function)
+    names.called.each(count_a_call)
+    names.pointed_at.each(point_at)
+}
+
+func count_a_call(called: String) {
+    var known = calls[called]
+    if known != null {
+        calls[called] = known + 1
+    } else {
+        calls[called] = 1
+    }
+}
+
+func point_at(key: String) {
+    pointed_at[key] = true
+}
+
+func follow(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback not function.is_resumable
+    find_the_loops(function)
+    fallback is_regular
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if in_a_loop[block_index] != true {
+            var block = function.blocks[block_index]
+            follow_the_instructions(block.instructions)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func follow_the_instructions(instructions: List<Compiler.Instruction>) {
+    var index = 0
+    while index < instructions.count {
+        var instruction = instructions[index]
+        if not another_drop_point_follows(instructions, index) {
+            follow_an_instruction(instruction)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func another_drop_point_follows(instructions: List<Compiler.Instruction>, start: Integer): Boolean {
+    var first = instructions[start]
+    fallback first.class == LowIntermediaryRepresentation.Instructions.Call and first.function == _drop_point
+    var index = start + 1
+    while index < instructions.count {
+        var instruction = instructions[index]
+        fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+        if instruction.function == _drop_point {
+            return true
+        }
+        fallback instruction.function == _letting_go
+        index = index + 1
+    }
+    return false
+}
+
+func follow_an_instruction(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    if instruction.function == _drop_point {
+        instruction.function = _at_once
+        return
+    }
+    var called = instruction.function
+    fallback runs_once_from_here(called)
+    once[called] = true
+    waiting.append(called)
+}
+
+func runs_once_from_here(called: String): Boolean {
+    fallback not once.contains(called) and not pointed_at.contains(called) and by_key.contains(called)
+    return calls[called] == 1
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func find_the_loops(function: LowIntermediaryRepresentation.LowFunction) {
+    read_the_edges(function)
+    var count = function.blocks.count
+    order_of = List<Integer>()
+    lowest = List<Integer>()
+    is_on_the_stack = List<Boolean>()
+    in_a_loop = List<Boolean>()
+    stack = List<Integer>()
+    visited = 0
+    var index = 0
+    while index < count {
+        order_of.append(-1)
+        lowest.append(0)
+        is_on_the_stack.append(false)
+        in_a_loop.append(false)
+        index = index + 1
+    }
+    index = 0
+    while index < count {
+        if order_of[index] == -1 {
+            walk_from(index)
+        }
+        index = index + 1
+    }
+}
+
+func walk_from(root: Integer) {
+    var path = List<Integer>()
+    var next_edge = List<Integer>()
+    enter(root)
+    path.append(root)
+    next_edge.append(0)
+    while not path.is_empty {
+        var block = path.last
+        var edge = next_edge.last
+        crash block != null and edge != null
+        var leaving = successors[block]
+        crash leaving != null
+        if edge < leaving.count {
+            next_edge[next_edge.count - 1] = edge + 1
+            var next = leaving[edge]
+            take_an_edge(block, next, path, next_edge)
+        } else {
+            var left = path.remove_last()
+            var taken = next_edge.remove_last()
+            crash left != null and taken != null
+            if path.last != null {
+                lower_to(path.last, lowest[block])
+            }
+            if lowest[block] == order_of[block] {
+                close_a_component(block)
+            }
+        }
+    }
+}
+
+func take_an_edge(block: Integer, next: Integer, path: List<Integer>, next_edge: List<Integer>) {
+    if next == block {
+        in_a_loop[block] = true
+    }
+    if order_of[next] == -1 {
+        enter(next)
+        path.append(next)
+        next_edge.append(0)
+        return
+    }
+    fallback is_on_the_stack[next] == true
+    lower_to(block, order_of[next])
+}
+
+func enter(block: Integer) {
+    order_of[block] = visited
+    lowest[block] = visited
+    visited = visited + 1
+    stack.append(block)
+    is_on_the_stack[block] = true
+}
+
+func lower_to(block: Integer, reached: Integer?) {
+    crash reached != null
+    var own = lowest[block]
+    crash own != null
+    fallback reached < own
+    lowest[block] = reached
+}
+
+func close_a_component(root: Integer) {
+    var members = List<Integer>()
+    var taken = stack.remove_last()
+    crash taken != null
+    is_on_the_stack[taken] = false
+    members.append(taken)
+    while taken != root {
+        taken = stack.remove_last()
+        crash taken != null
+        is_on_the_stack[taken] = false
+        members.append(taken)
+    }
+    fallback members.count > 1
+    members.each(mark_in_a_loop)
+}
+
+func mark_in_a_loop(block: Integer) {
+    in_a_loop[block] = true
+}
+
+func read_the_edges(function: LowIntermediaryRepresentation.LowFunction) {
+    successors = List<List<Integer>>()
+    is_regular = true
+    var count = function.blocks.count
+    var index = 0
+    while index < count {
+        var leaving = List<Integer>()
+        successors.append(leaving)
+        index = index + 1
+    }
+    index = 0
+    while index < count {
+        add_the_successors(function, index)
+        index = index + 1
+    }
+}
+
+func add_the_successors(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var leaving = successors[block_index]
+    crash leaving != null
+    var position = 0
+    while position + 1 < block.instructions.count {
+        var inner = block.instructions[position]
+        if ends_the_block(inner) {
+            is_regular = false
+        }
+        position = position + 1
+    }
+    if block.instructions.last {
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            add_an_edge(leaving, block.instructions.last.block)
+            return
+        }
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            add_an_edge(leaving, block.instructions.last.when_true)
+            add_an_edge(leaving, block.instructions.last.when_false)
+            return
+        }
+        fallback not ends_the_block(block.instructions.last)
+    }
+    fallback block_index + 1 < function.blocks.count
+    add_an_edge(leaving, block_index + 1)
+}
+
+func add_an_edge(leaving: List<Integer>, to_block: Integer) {
+    if to_block < 0 or to_block >= successors.count {
+        is_regular = false
+        return
+    }
+    leaving.append(to_block)
+}
+
+func ends_the_block(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not instruction.continues
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Jump or instruction.class == LowIntermediaryRepresentation.Instructions.Branch or instruction.class == LowIntermediaryRepresentation.Instructions.Return or instruction.class == LowIntermediaryRepresentation.Instructions.Exit
+}

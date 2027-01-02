@@ -166,16 +166,30 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_milliseconds_now()`: a count that never goes back.
 - `_run_child()`: runs the program, gives it the input and keeps its output; the exit code, or `null` when it doesn't start.
 - `_begin_beside()`: starts the other program and goes on; `false` when the system refused.
-- `_has_ended_beside()`: whether a program started that way has ended, without waiting for it.
+- `_has_ended_beside()`: whether a program started that way has ended, without waiting for it. It also notes the most memory it held.
+- `_megabytes_held()`: how much memory a program started that way and its children hold now; 0 where the system doesn't say.
 - `_quoted_argument(argument)`: the argument as the shell must read it, so that nothing in it is run.
 - `_console_text(bytes)`: a program's output as text; `null` when it is none. Windows also reads the console's code page.
 
 ### Program
 
 - `_end_process(code)`: ends the program, and never answers.
-- `_processor_count()`: how many processors the computer has, which says how many tests may run at once.
-- `_free_megabytes()`: how much memory is free, so tests that run at once don't fill it.
+- `_processor_count()`: how many processors the program may use, which says how many tests may run at once.
+- `_free_megabytes()`: how much memory is free for the program, so tests that run at once don't fill it. On Linux its memory group counts too.
+- `_total_megabytes()`: how much memory the program may use at most, which sets the reserve a test run leaves.
+- `_memory_kills()`: how many processes the system has stopped because memory ran out; 0 where it doesn't count them.
+- `_claims_folder()`: where [test runs tell each other](settings_and_plan.md#test-runs-share-the-computer) what they run; `null` where they can't.
+- `_process_number()`: the number the system knows this program by, which names its file there.
+- `_is_running_process(number)`: whether the program of that number still runs, so the file of one that ended is removed.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
+  Once the program hears asks to close, it ends when one comes (only where the compiler doesn't write a sleep of its own in its place), and doesn't wait once one came. Linux waits in `poll` for a pipe that the handler writes
+  one byte into and nobody reads, so a sleep on any thread wakes, also when the signal came just before the wait. Windows waits for its timer or for the
+  event the handler sets.
+- `_hear_asks_to_close()`: starts hearing that the program is [asked to close](../../documentation/programs.md#asked-to-close). Linux sets a handler for
+  `SIGINT`, `SIGTERM` and `SIGHUP` with `SA_RESETHAND`, so the second signal ends the program as it always did. The handler sets a `Boolean` and
+  writes a byte it was given beforehand into a pipe that never waits. A signal can come in the middle of an allocation, so the handler may make nothing: in a release build that call makes nothing, and a development build leaves it out, since its sleep doesn't wait for the pipe. Windows sets a console control handler, which runs on a thread of its own: it sets the flag and an event, and answers
+  `false` to a second ask, so the system ends the program. After closing the console, logging off or shutting down the system ends the program as soon
+  as the handler returns, so there the handler waits until the program ends.
 - `working_directory()`: the folder the program runs in, as a `Path` written with `/`; `null` when it is gone.
 - `executable_path()`: the program's own file, as a `Path` written with `/`; `null` when the system can't say.
 - `_executable_ending()`: what a program's file name ends in: `.exe` on Windows, nothing on Linux.

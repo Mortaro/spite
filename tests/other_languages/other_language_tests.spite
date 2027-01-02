@@ -671,7 +671,9 @@ func test_a_sum_after_a_frame_loop_waits_for_what_it_started() {
 
 func test_every_list_function_after_a_frame_loop_waits_for_the_items() {
     var program = Started("other_languages", "every_list_function_after_a_frame_loop_waits_for_the_items")
-    program.fixes = ["every_list_function_after_a_frame_loop_waits_for_the_items.spite:223: fixed: this 'while' walked every element of 'beds' only to call 'sleep_once' on each; wrote 'beds.each_sleep_once()' (in EveryListFunctionAfterAFrameLoopWaitsForTheItems.lay_down)"]
+    program.fixes = [
+        "every_list_function_after_a_frame_loop_waits_for_the_items.spite:223: fixed: this 'while' walked every element of 'beds' only to call 'sleep_once' on each; wrote 'beds.each_sleep_once()' (in EveryListFunctionAfterAFrameLoopWaitsForTheItems.lay_down)"
+    ]
     crash program.answers(["a plain read: 1", "sum_: 2", "map_: 2", "filter_: 2", "count_: 2", "any_: true", "all_: true", "find_by_: true", "find_index_by_: 0", "sort_by_: true", "sort_by: true", "remove_where_: 0", "filter: 2", "count_where: 2", "any: true", "all: true", "find: true", "sum_by: 2", "map: 2", "each: 2", "remove_where: 0"])
 }
 
@@ -778,15 +780,7 @@ func test_a_change_is_written_out_for_every_target() {
 # ../../compiler/documentation/fixes.md#a-change-written-with-the-signs-of-another-language
 func test_a_change_inside_a_value_is_refused() {
     var program = Compiled("other_languages", "a_change_inside_a_value_is_refused")
-    crash program.is_refused([
-        "a_change_inside_a_value_is_refused.spite:4: error: Spite has no '++': a value is changed on a line of its own, as 'target = target + 1', and a call in 'target' goes on a line of its own first"
-        "a_change_inside_a_value_is_refused.spite:8: error: Spite has no '+=': a value is changed on a line of its own, as 'target = target + value', and a call in 'target' goes on a line of its own first"
-        "a_change_inside_a_value_is_refused.spite:11: error: Spite has no '--': a value is changed on a line of its own, as 'target = target - 1', and a call in 'target' goes on a line of its own first"
-        "a_change_inside_a_value_is_refused.spite:12: error: Spite has no '*=': a value is changed on a line of its own, as 'target = target * value', and a call in 'target' goes on a line of its own first"
-        "a_change_inside_a_value_is_refused.spite:13: error: Spite has no '%=': a value is changed on a line of its own, as 'target = target % value', and a call in 'target' goes on a line of its own first"
-        "a_change_inside_a_value_is_refused.spite:14: error: Spite has no '++' (as above)"
-        "a_change_inside_a_value_is_refused.spite:16: error: Spite has no '+=' (as above)"
-    ])
+    crash program.is_refused(["a_change_inside_a_value_is_refused.spite:4: error: Spite has no '++': a value is changed on a line of its own, as 'target = target + 1', and a call in 'target' goes on a line of its own first", "a_change_inside_a_value_is_refused.spite:8: error: Spite has no '+=': a value is changed on a line of its own, as 'target = target + value', and a call in 'target' goes on a line of its own first", "a_change_inside_a_value_is_refused.spite:11: error: Spite has no '--': a value is changed on a line of its own, as 'target = target - 1', and a call in 'target' goes on a line of its own first", "a_change_inside_a_value_is_refused.spite:12: error: Spite has no '*=': a value is changed on a line of its own, as 'target = target * value', and a call in 'target' goes on a line of its own first", "a_change_inside_a_value_is_refused.spite:13: error: Spite has no '%=': a value is changed on a line of its own, as 'target = target % value', and a call in 'target' goes on a line of its own first", "a_change_inside_a_value_is_refused.spite:14: error: Spite has no '++' (as above)", "a_change_inside_a_value_is_refused.spite:16: error: Spite has no '+=' (as above)"])
 }
 
 # ../../compiler/documentation/fixes.md#a-change-written-with-the-signs-of-another-language
@@ -804,17 +798,8 @@ func test_a_sign_in_place_of_a_value_is_refused() {
 # ../../compiler/documentation/fixes.md#a-change-written-with-the-signs-of-another-language
 func test_a_bit_sign_in_a_changed_target_is_told_once() {
     var program = Compiled("other_languages", "a_bit_sign_in_a_changed_target_is_told_once")
-    crash program.is_refused([
-        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '&': bits are functions on the whole numbers; wrote '2.bits_and(3)'"
-        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '+='; wrote 'masks[2.bits_and(3)] = masks[2.bits_and(3)] + 1'"
-        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: '2.bits_and(3)' was called inside the index of 'masks'; computed it first on a line of its own, 'var bits_and_index = 2.bits_and(3)', and wrote 'bits_and_index'"
-        "a_bit_sign_in_a_changed_target_is_told_once.spite:6: error: this value may be null (it is an Integer?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"
-    ])
-    crash program.is_changed("a_bit_sign_in_a_changed_target_is_told_once.spite", [
-        "-     masks[2 & 3] += 1"
-        "+     var bits_and_index = 2.bits_and(3)"
-        "+     masks[2.bits_and(3)] = masks[bits_and_index] + 1"
-    ])
+    crash program.is_refused(["a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '&': bits are functions on the whole numbers; wrote '2.bits_and(3)'", "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '+='; wrote 'masks[2.bits_and(3)] = masks[2.bits_and(3)] + 1'", "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: '2.bits_and(3)' was called inside the index of 'masks'; computed it first on a line of its own, 'var bits_and_index = 2.bits_and(3)', and wrote 'bits_and_index'", "a_bit_sign_in_a_changed_target_is_told_once.spite:6: error: this value may be null (it is an Integer?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"])
+    crash program.is_changed("a_bit_sign_in_a_changed_target_is_told_once.spite", ["-     masks[2 & 3] += 1", "+     var bits_and_index = 2.bits_and(3)", "+     masks[2.bits_and(3)] = masks[bits_and_index] + 1"])
 }
 
 func test_a_choice_is_written_out_wherever_a_value_stands() {
@@ -849,164 +834,14 @@ func test_a_choice_is_written_out_wherever_a_value_stands() {
         "a_choice_is_written_out_wherever_a_value_stands.spite:100: fixed: 'graded(9)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var graded_value_3 = graded(9)', and passed 'graded_value_3'"
         "a_choice_is_written_out_wherever_a_value_stands.spite:100: fixed: 'later(1)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var later_value = later(1)', and passed 'later_value'"
     ]
-    crash program.answers([
-        "4 1 2 Ada4 middle yes 3 21 3"
-        "shown 1"
-        "shown 7"
-        "open at 4"
-        "big"
-        "shown 7"
-        "11 7 poor fair good 2"
-    ])
+    crash program.answers(["4 1 2 Ada4 middle yes 3 21 3", "shown 1", "shown 7", "open at 4", "big", "shown 7", "11 7 poor fair good 2"])
     var rewritten = Compiled("other_languages", "a_choice_is_written_out_wherever_a_value_stands")
-    crash rewritten.is_changed("a_choice_is_written_out_wherever_a_value_stands.spite", [
-        "- var limit: Float = 1.5"
-        "+ var limit = 1.5"
-        "-     var size = ready ? 4 : 5"
-        "-     var scale = ready ? 1 : 2.5"
-        "-     var wide = ready ? width : 10"
-        "-     var name = ready ? \"Ada\{size}\" : \"Bob\""
-        "-     var rank = size > 9 ? \"high\" : size > 3 ? \"middle\" : \"low\""
-        "-     var over = ready"
-        "-         ? \"yes\""
-        "-         : \"no\""
-        "-     limit = ready ? 3 : 4"
-        "-     shelf[1] = ready ? 21 : 22"
-        "-     width += ready ? 1 : 2"
-        "-     console.print(size, scale, wide, name, rank, over, limit, shelf[1], width)"
-        "-     show(ready ? 1 : 2)"
-        "-     crash shelf[ready ? 0 : 2] == 10"
-        "-     show(3 + (size > 4 ? 1 : 2) * 2)"
-        "-     console.print(\"\{ready ? \"open\" : \"shut\"} at \{size}\")"
-        "-     if (ready ? size : 0) > 3 \{ console.print(\"big\") }"
-        "-     if size == 4 \{ width = ready ? 7 : 8 }"
-        "-     ready ? show(7) : show(8)"
-        "-     if width == 7 \{"
-        "-         size = ready ? 11 : 12"
-        "-     } else \{"
-        "-         size = 13"
-        "+     var size = 5"
-        "+     if ready \{"
-        "+         size = 4"
-        "-     console.print(size, width, graded(3), graded(6), graded(9), later(1))"
-        "+     var scale = 2.5"
-        "+     if ready \{"
-        "+         scale = 1.0"
-        "+     }"
-        "+     var wide = 10"
-        "+     if ready \{"
-        "+         wide = width"
-        "+     }"
-        "+     var name = \"Bob\""
-        "+     if ready \{"
-        "+         name = \"Ada\{size}\""
-        "+     }"
-        "+     var rank = \"low\""
-        "+     if size > 9 \{"
-        "+         rank = \"high\""
-        "+     } else if size > 3 \{"
-        "+         rank = \"middle\""
-        "+     }"
-        "+     var over = \"no\""
-        "+     if ready \{"
-        "+         over = \"yes\""
-        "+     }"
-        "+     if ready \{"
-        "+         limit = 3.0"
-        "+     } else \{"
-        "+         limit = 4.0"
-        "+     }"
-        "+     if ready \{"
-        "+         shelf[1] = 21"
-        "+     } else \{"
-        "+         shelf[1] = 22"
-        "+     }"
-        "+     var chosen = 2"
-        "+     if ready \{"
-        "+         chosen = 1"
-        "+     }"
-        "+     width = width + chosen"
-        "+     console.print(size, scale, wide, name, rank, over, limit, shelf[1], width)"
-        "+     var chosen_2 = 2"
-        "+     if ready \{"
-        "+         chosen_2 = 1"
-        "+     }"
-        "+     show(chosen_2)"
-        "+     var chosen_3 = 2"
-        "+     if ready \{"
-        "+         chosen_3 = 0"
-        "+     }"
-        "+     crash shelf[chosen_3] == 10"
-        "+     var chosen_4 = 2"
-        "+     if size > 4 \{"
-        "+         chosen_4 = 1"
-        "+     }"
-        "+     show(3 + chosen_4 * 2)"
-        "+     var chosen_5 = \"shut\""
-        "+     if ready \{"
-        "+         chosen_5 = \"open\""
-        "+     }"
-        "+     console.print(\"\{chosen_5} at \{size}\")"
-        "+     var chosen_6 = 0"
-        "+     if ready \{"
-        "+         chosen_6 = size"
-        "+     }"
-        "+     if chosen_6 > 3 \{"
-        "+         console.print(\"big\")"
-        "+     }"
-        "+     if size == 4 \{"
-        "+         if ready \{"
-        "+             width = 7"
-        "+         } else \{"
-        "+             width = 8"
-        "+         }"
-        "+     }"
-        "+     if ready \{"
-        "+         show(7)"
-        "+     } else \{"
-        "+         show(8)"
-        "+     }"
-        "+     if width == 7 \{"
-        "+         var chosen_7 = 12"
-        "+         if ready \{"
-        "+             chosen_7 = 11"
-        "+         }"
-        "+         size = chosen_7"
-        "+     } else \{"
-        "+         size = 13"
-        "+     }"
-        "+     var graded_value = graded(3)"
-        "+     var graded_value_2 = graded(6)"
-        "+     var graded_value_3 = graded(9)"
-        "+     var later_value = later(1)"
-        "+     console.print(size, width, graded_value, graded_value_2, graded_value_3, later_value)"
-        "-     return points > 8 ? \"good\" : points > 5 ? \"fair\" : \"poor\""
-        "+     if points > 8 \{"
-        "+         return \"good\""
-        "+     }"
-        "+     if points > 5 \{"
-        "+         return \"fair\""
-        "+     }"
-        "+     return \"poor\""
-        "-     return is_ready(points) ? points : points * 2"
-        "+     if is_ready(points) \{"
-        "+         return points"
-        "+     }"
-        "+     return points * 2"
-    ])
+    crash rewritten.is_changed("a_choice_is_written_out_wherever_a_value_stands.spite", ["- var limit: Float = 1.5", "+ var limit = 1.5", "-     var size = ready ? 4 : 5", "-     var scale = ready ? 1 : 2.5", "-     var wide = ready ? width : 10", "-     var name = ready ? \"Ada\{size}\" : \"Bob\"", "-     var rank = size > 9 ? \"high\" : size > 3 ? \"middle\" : \"low\"", "-     var over = ready", "-         ? \"yes\"", "-         : \"no\"", "-     limit = ready ? 3 : 4", "-     shelf[1] = ready ? 21 : 22", "-     width += ready ? 1 : 2", "-     console.print(size, scale, wide, name, rank, over, limit, shelf[1], width)", "-     show(ready ? 1 : 2)", "-     crash shelf[ready ? 0 : 2] == 10", "-     show(3 + (size > 4 ? 1 : 2) * 2)", "-     console.print(\"\{ready ? \"open\" : \"shut\"} at \{size}\")", "-     if (ready ? size : 0) > 3 \{ console.print(\"big\") }", "-     if size == 4 \{ width = ready ? 7 : 8 }", "-     ready ? show(7) : show(8)", "-     if width == 7 \{", "-         size = ready ? 11 : 12", "-     } else \{", "-         size = 13", "+     var size = 5", "+     if ready \{", "+         size = 4", "-     console.print(size, width, graded(3), graded(6), graded(9), later(1))", "+     var scale = 2.5", "+     if ready \{", "+         scale = 1.0", "+     }", "+     var wide = 10", "+     if ready \{", "+         wide = width", "+     }", "+     var name = \"Bob\"", "+     if ready \{", "+         name = \"Ada\{size}\"", "+     }", "+     var rank = \"low\"", "+     if size > 9 \{", "+         rank = \"high\"", "+     } else if size > 3 \{", "+         rank = \"middle\"", "+     }", "+     var over = \"no\"", "+     if ready \{", "+         over = \"yes\"", "+     }", "+     if ready \{", "+         limit = 3.0", "+     } else \{", "+         limit = 4.0", "+     }", "+     if ready \{", "+         shelf[1] = 21", "+     } else \{", "+         shelf[1] = 22", "+     }", "+     var chosen = 2", "+     if ready \{", "+         chosen = 1", "+     }", "+     width = width + chosen", "+     console.print(size, scale, wide, name, rank, over, limit, shelf[1], width)", "+     var chosen_2 = 2", "+     if ready \{", "+         chosen_2 = 1", "+     }", "+     show(chosen_2)", "+     var chosen_3 = 2", "+     if ready \{", "+         chosen_3 = 0", "+     }", "+     crash shelf[chosen_3] == 10", "+     var chosen_4 = 2", "+     if size > 4 \{", "+         chosen_4 = 1", "+     }", "+     show(3 + chosen_4 * 2)", "+     var chosen_5 = \"shut\"", "+     if ready \{", "+         chosen_5 = \"open\"", "+     }", "+     console.print(\"\{chosen_5} at \{size}\")", "+     var chosen_6 = 0", "+     if ready \{", "+         chosen_6 = size", "+     }", "+     if chosen_6 > 3 \{", "+         console.print(\"big\")", "+     }", "+     if size == 4 \{", "+         if ready \{", "+             width = 7", "+         } else \{", "+             width = 8", "+         }", "+     }", "+     if ready \{", "+         show(7)", "+     } else \{", "+         show(8)", "+     }", "+     if width == 7 \{", "+         var chosen_7 = 12", "+         if ready \{", "+             chosen_7 = 11", "+         }", "+         size = chosen_7", "+     } else \{", "+         size = 13", "+     }", "+     var graded_value = graded(3)", "+     var graded_value_2 = graded(6)", "+     var graded_value_3 = graded(9)", "+     var later_value = later(1)", "+     console.print(size, width, graded_value, graded_value_2, graded_value_3, later_value)", "-     return points > 8 ? \"good\" : points > 5 ? \"fair\" : \"poor\"", "+     if points > 8 \{", "+         return \"good\"", "+     }", "+     if points > 5 \{", "+         return \"fair\"", "+     }", "+     return \"poor\"", "-     return is_ready(points) ? points : points * 2", "+     if is_ready(points) \{", "+         return points", "+     }", "+     return points * 2"])
 }
 
 func test_a_choice_that_cant_be_written_out_is_refused() {
     var program = Compiled("other_languages", "a_choice_that_cant_be_written_out_is_refused")
-    crash program.is_refused([
-        "a_choice_that_cant_be_written_out_is_refused.spite:10: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': an attribute starts with one value, and an 'if' in the constructor gives it the other"
-        "a_choice_that_cant_be_written_out_is_refused.spite:13: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': give a 'var' the one or the other with an 'if' in front of the 'while' and again at the end of its body, and use its name here"
-        "a_choice_that_cant_be_written_out_is_refused.spite:18: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of the whole chain that gives a 'var' the one or the other, and use its name here"
-        "a_choice_that_cant_be_written_out_is_refused.spite:21: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of this line that gives a 'var' the one or the other, and use its name here"
-        "a_choice_that_cant_be_written_out_is_refused.spite:24: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'"
-        "a_choice_that_cant_be_written_out_is_refused.spite:25: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'"
-        "a_choice_that_cant_be_written_out_is_refused.spite:33: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': a case is one line, so call a function here that chooses with an 'if'"
-    ])
+    crash program.is_refused(["a_choice_that_cant_be_written_out_is_refused.spite:10: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': an attribute starts with one value, and an 'if' in the constructor gives it the other", "a_choice_that_cant_be_written_out_is_refused.spite:13: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': give a 'var' the one or the other with an 'if' in front of the 'while' and again at the end of its body, and use its name here", "a_choice_that_cant_be_written_out_is_refused.spite:18: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of the whole chain that gives a 'var' the one or the other, and use its name here", "a_choice_that_cant_be_written_out_is_refused.spite:21: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of this line that gives a 'var' the one or the other, and use its name here", "a_choice_that_cant_be_written_out_is_refused.spite:24: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'", "a_choice_that_cant_be_written_out_is_refused.spite:25: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'", "a_choice_that_cant_be_written_out_is_refused.spite:33: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': a case is one line, so call a function here that chooses with an 'if'"])
 }
 
 func test_bit_signs_stand_in_indexes_and_arguments() {
@@ -1027,32 +862,7 @@ func test_bit_signs_stand_in_indexes_and_arguments() {
         "bit_signs_stand_in_indexes_and_arguments.spite:13: fixed: 'flags.bits_exclusive_or(2)' was called inside an argument of 'masked'; computed it first on a line of its own, 'var bits_exclusive_or_value = flags.bits_exclusive_or(2)', and passed 'bits_exclusive_or_value'"
         "bit_signs_stand_in_indexes_and_arguments.spite:13: fixed: 'masked(bits_exclusive_or_value)' was called inside an argument of 'show'; computed it first on a line of its own, 'var masked_value = masked(bits_exclusive_or_value)', and passed 'masked_value'"
     ]
-    crash program.answers([
-        "[10, 21, 30, 41] 12"
-        "shown 6"
-        "shown 4"
-    ])
+    crash program.answers(["[10, 21, 30, 41] 12", "shown 6", "shown 4"])
     var rewritten = Compiled("other_languages", "bit_signs_stand_in_indexes_and_arguments")
-    crash rewritten.is_changed("bit_signs_stand_in_indexes_and_arguments.spite", [
-        "-     ages[flags & 1] = 21"
-        "-     ages[flags & 2 | 1] = 41"
-        "-     gate.flags = gate.flags | 8"
-        "-     console.print(ages, gate.flags & 12)"
-        "-     show(gate.flags >> 1)"
-        "-     show(masked(flags ^ 2))"
-        "+     var bits_and_index = flags.bits_and(1)"
-        "+     ages[bits_and_index] = 21"
-        "+     var bits_or_index = flags.bits_and(2).bits_or(1)"
-        "+     ages[bits_or_index] = 41"
-        "+     gate.flags = gate.flags.bits_or(8)"
-        "+     var bits_and_value = gate.flags.bits_and(12)"
-        "+     console.print(ages, bits_and_value)"
-        "+     var shifted_right_value = gate.flags.shifted_right(1)"
-        "+     show(shifted_right_value)"
-        "+     var bits_exclusive_or_value = flags.bits_exclusive_or(2)"
-        "+     var masked_value = masked(bits_exclusive_or_value)"
-        "+     show(masked_value)"
-        "-     return value & 12"
-        "+     return value.bits_and(12)"
-    ])
+    crash rewritten.is_changed("bit_signs_stand_in_indexes_and_arguments.spite", ["-     ages[flags & 1] = 21", "-     ages[flags & 2 | 1] = 41", "-     gate.flags = gate.flags | 8", "-     console.print(ages, gate.flags & 12)", "-     show(gate.flags >> 1)", "-     show(masked(flags ^ 2))", "+     var bits_and_index = flags.bits_and(1)", "+     ages[bits_and_index] = 21", "+     var bits_or_index = flags.bits_and(2).bits_or(1)", "+     ages[bits_or_index] = 41", "+     gate.flags = gate.flags.bits_or(8)", "+     var bits_and_value = gate.flags.bits_and(12)", "+     console.print(ages, bits_and_value)", "+     var shifted_right_value = gate.flags.shifted_right(1)", "+     show(shifted_right_value)", "+     var bits_exclusive_or_value = flags.bits_exclusive_or(2)", "+     var masked_value = masked(bits_exclusive_or_value)", "+     show(masked_value)", "-     return value & 12", "+     return value.bits_and(12)"])
 }

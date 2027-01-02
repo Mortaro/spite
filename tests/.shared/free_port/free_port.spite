@@ -1,0 +1,71 @@
+singleton
+
+uses _program = Program()
+
+var _most_tries = 100
+var _taken = Dictionary<String, Integer>()
+var _names = List<String>()
+var _given_as = "SPITE_TEST_PORT_"
+
+func take(): Integer {
+    var tries = 0
+    while tries < _most_tries {
+        tries = tries + 1
+        var port = _one_that_both_can_take()
+        if port != null {
+            return port
+        }
+    }
+    crash
+    return 0
+}
+
+func take_for(name: String): Integer {
+    var known = _taken[name]
+    if known != null {
+        return known
+    }
+    var port = _given(name)
+    if port == null {
+        port = take()
+    }
+    _taken[name] = port
+    _names.append(name)
+    return port
+}
+
+func give_to(child: Process) {
+    var index = 0
+    while index < _names.count {
+        var name = _names[index]
+        var port = _taken[name]
+        crash port != null
+        child.environment_variables["{_given_as}{name}"] = port
+        index = index + 1
+    }
+}
+
+func of_this_run(): Integer {
+    var given = _program.environment("SPITE_TEST_PORT")
+    crash given != null
+    var port: Integer? = given
+    crash port != null
+    return port
+}
+
+func _given(name: String): Integer? {
+    var text = _program.environment("{_given_as}{name}")
+    fallback text != null
+    return text
+}
+
+func _one_that_both_can_take(): Integer? {
+    var datagrams = Udp.Server()
+    fallback datagrams.open_locally(0)
+    var port = datagrams.port
+    datagrams.close()
+    var stream = Tcp.Server()
+    fallback stream.listen_locally(port)
+    stream.close()
+    return port
+}

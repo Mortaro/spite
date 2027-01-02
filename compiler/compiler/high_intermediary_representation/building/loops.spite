@@ -220,6 +220,30 @@ func read_a_counted_local(
         note_a_kept_count("{list_text}[{index_name} + {offset}]", counted_at)
         offset = offset + 1
     }
+    note_the_places_below(list_text, index_name, condition.left, present, counted_at)
+}
+
+# ../../../documentation/proofs.md#a-counter-that-starts-above-0-proves-the-places-below-it
+func note_the_places_below(
+    list_text: String,
+    index_name: String,
+    left: Compiler.Expression?,
+    present: Model.Type,
+    counted_at: Integer,
+) {
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var lowest = state.context.never_negative.counted_lowest_of(left, state.context)
+    fallback lowest != null
+    var offset = 1
+    while offset <= lowest {
+        var path = "{list_text}[{index_name} - {offset}]"
+        state.facts_paths.append(path)
+        state.facts_types.append(present)
+        if counted_at >= 0 {
+            note_a_kept_count(path, counted_at)
+        }
+        offset = offset + 1
+    }
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -298,6 +322,7 @@ func read_a_counted_list(
         state.facts_types.append(present)
         offset = offset + 1
     }
+    note_the_places_below(list_text, index_name, condition.left, present, -1)
 }
 
 # ../../../documentation/proofs.md#a-proven-count-or-bound-proves-a-read

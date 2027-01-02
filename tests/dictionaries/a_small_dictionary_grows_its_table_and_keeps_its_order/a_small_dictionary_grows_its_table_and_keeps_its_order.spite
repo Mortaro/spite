@@ -1,0 +1,102 @@
+# ../../../compiler/documentation/optimizations.md#a-small-dictionary-compares-its-keys-in-order
+
+var _past_the_small_form = 20
+
+func test_a_small_dictionary_grows_its_table_and_keeps_its_order() {
+    var numbers = Dictionary<Integer, Integer>()
+    var texts = Dictionary<String, Integer>()
+    var index = 0
+    while index < _past_the_small_form {
+        numbers[index * 3] = index
+        texts["key {index}"] = index
+        crash numbers.count == index + 1 and texts.count == index + 1
+        crash every_key_is_found(numbers, texts, 0, index + 1)
+        index = index + 1
+    }
+    numbers.remove_at(0)
+    texts.remove_at("key 0")
+    crash not numbers.contains(0) and not texts.contains("key 0")
+    crash every_key_is_found(numbers, texts, 1, _past_the_small_form)
+    var first_number = numbers.keys()[0]
+    crash first_number == 3
+    numbers.clear()
+    numbers[5] = 1
+    numbers[6] = 2
+    numbers.remove_at(5)
+    crash numbers.count == 1 and numbers[6] == 2 and not numbers.contains(5)
+}
+
+func every_key_is_found(
+    numbers: Dictionary<Integer, Integer>,
+    texts: Dictionary<String, Integer>,
+    from: Integer,
+    until: Integer,
+): Boolean {
+    var index = from
+    while index < until {
+        var number = numbers[index * 3]
+        var text = texts["key {index}"]
+        fallback number == index and text == index
+        index = index + 1
+    }
+    fallback not numbers.contains(-3) and not texts.contains("key")
+    return true
+}
+
+func test_a_small_dictionary_removes_in_the_order_it_holds() {
+    var held = Dictionary<String, Integer>()
+    held["pear"] = 1
+    held["apple"] = 2
+    held["fig"] = 3
+    held.remove_at("apple")
+    held["apple"] = 4
+    held["pear"] = 5
+    var keys = held.keys().join(",")
+    var values = held.values().join(",")
+    crash keys == "pear,fig,apple" and values == "5,3,4"
+    held.remove_at("missing")
+    crash held.count == 3
+}
+
+func test_a_small_and_a_large_dictionary_with_the_same_entries_are_equal() {
+    var small = Dictionary<Integer, String>()
+    var large = Dictionary<Integer, String>()
+    var index = 0
+    while index < _past_the_small_form {
+        large[index] = "{index}"
+        index = index + 1
+    }
+    index = 0
+    while index < _past_the_small_form - 4 {
+        large.remove_at(index)
+        index = index + 1
+    }
+    index = _past_the_small_form - 4
+    while index < _past_the_small_form {
+        small[index] = "{index}"
+        index = index + 1
+    }
+    crash small == large and large == small
+    var copied = large.copy()
+    copied[100] = "hundred"
+    crash copied.count == 5 and large.count == 4 and copied[100] == "hundred"
+}
+
+func test_a_small_dictionary_of_decimals_keeps_one_zero_and_one_nan() {
+    var held = Dictionary<Double, Integer>()
+    var zero = 0.0
+    var nothing = zero / zero
+    held[0.0] = 1
+    held[-0.0] = 2
+    held[nothing] = 3
+    held[nothing] = 4
+    crash held.count == 2 and held[0.0] == 2 and held[nothing] == 4
+}
+
+func test_a_small_dictionary_of_objects_finds_them_by_identity() {
+    var first = Spot(1)
+    var twin = Spot(1)
+    var held = Dictionary<Spot, Integer>()
+    held[first] = 10
+    crash held[first] == 10 and not held.contains(twin) and first.at == twin.at
+}

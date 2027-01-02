@@ -1,0 +1,67 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _distance = 3
+var _length = 100
+
+# ../../../../compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+func BytesAppendedOneByOneAreOneStep() {
+    load "../../../.shared/written_code"
+    var distance = code.unknown(_distance)
+    var length = code.unknown(_length)
+    var measured: List<Function<Integer, Integer, Integer>> = [repeated, every_second]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(distance, length)
+        console.print(answer)
+        index = index + 1
+    }
+    var name = "BytesAppendedOneByOneAreOneStep"
+    var repeating = code.low("{name}.repeated")
+    code.tell("block copies that go forwards, of a run that repeats", repeating, "goes_forwards=true")
+    var skipping = code.low("{name}.every_second")
+    code.tell("of every second byte", skipping, "goes_forwards=true")
+}
+
+func repeated(distance: Integer, length: Integer): Integer {
+    var output = Buffer()
+    output.append(1)
+    output.append(2)
+    output.append(3)
+    var from = output.filled_bytes - distance
+    var index = 0
+    while index < length {
+        var copied = output[from + index]
+        crash copied != null
+        output.append(copied)
+        index = index + 1
+    }
+    return sum_of(output)
+}
+
+func every_second(distance: Integer, length: Integer): Integer {
+    var output = Buffer()
+    while output.filled_bytes < length * 2 {
+        output.append(2)
+    }
+    var from = output.filled_bytes - distance - length
+    var index = 0
+    while index < length {
+        var copied = output[from + index]
+        crash copied != null
+        output.append(copied)
+        index = index + 2
+    }
+    return sum_of(output)
+}
+
+func sum_of(record: Buffer): Integer {
+    var total = 0
+    var index = 0
+    while index < record.filled_bytes {
+        total = total + record[index]
+        index = index + 1
+    }
+    return total
+}

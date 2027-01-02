@@ -1,0 +1,60 @@
+uses console = Console()
+
+var living: Bead? = null
+var held: Bead? = null
+
+var _living_count = 20000
+var _string_length = 100
+var _seen = 0
+
+# ../../../../compiler/documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func SearchesThatFreeNothingHaveABudget() {
+    load "../../../.shared/witness"
+    living = beads_of("the living ring", _living_count)
+    string_the_early()
+    console.print("after the early string")
+    held = living
+    see_the_held()
+    held = null
+    held = living
+    see_the_held()
+    held = null
+    held = living
+    see_the_held()
+    held = null
+    string_the_late()
+    console.print("after the late string")
+    crash living
+    console.print("the living ring starts with bead {living.number}, seen {_seen} times")
+}
+
+func see_the_held() {
+    fallback held
+    _seen = _seen + held.number + 1
+}
+
+func string_the_early() {
+    var first = beads_of("the early string", _string_length)
+    console.print("the early string starts with bead {first.number}")
+}
+
+func string_the_late() {
+    var first = beads_of("the late string", _string_length)
+    console.print("the late string starts with bead {first.number}")
+}
+
+func beads_of(name: String, count: Integer): Bead {
+    var first = Bead(0, name)
+    var last = first
+    var index = 1
+    while index < count {
+        var made = Bead(index, name)
+        last.next = made
+        last = made
+        index = index + 1
+    }
+    last.next = first
+    crash first.next
+    crash first.next.number == 1
+    return first
+}

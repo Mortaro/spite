@@ -28,7 +28,7 @@ func built_then_branch(
     var statements = Statements(state)
     var tests = class_tests_of_an_or(statement.condition)
     if tests.count > 1 {
-        return block_per_class(statement.then_branch, tests, 0, check)
+        return blocks_per_class(statement.then_branch, tests, check)
     }
     return statements.narrowed_branch_of(statement.then_branch, paths, types, check)
 }
@@ -86,6 +86,37 @@ func holds_only_class_tests(condition: Compiler.Expression?): Boolean {
     return condition.operator == 'equal_equal' and operators.is_a_class_test(condition)
 }
 
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func blocks_per_class(
+    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    tests: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>,
+    check: String,
+): HighIntermediaryRepresentation.Statements.Block {
+    var outer = state.context.classes_of_a_guard
+    state.context.classes_of_a_guard = classes_tested_by(tests)
+    var made = block_per_class(written, tests, 0, check)
+    state.context.classes_of_a_guard = outer
+    return made
+}
+
+func classes_tested_by(
+    tests: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>,
+): Dictionary<String, Model.ClassModel> {
+    var statements = Statements(state)
+    var classes = Dictionary<String, Model.ClassModel>()
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        statements.read_facts(test)
+        if state.facts_types.first and state.context.has_a_class(state.facts_types.first) {
+            var shown = state.context.shown(state.facts_types.first)
+            classes[shown] = state.context.class_of(state.facts_types.first)
+        }
+        index = index + 1
+    }
+    return classes
+}
+
 # ../../../../documentation/control_flow.md#valueclass--class
 func block_per_class(
     written: AbstractSyntaxTree.Shapes.Statements.Block?,
@@ -123,4 +154,35 @@ func block_per_class(
     var made = HighIntermediaryRepresentation.Statements.Block(line)
     made.statements.append(chosen)
     return made
+}
+
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func read_what_an_or_proves(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var statements = Statements(state)
+    fallback holds_only_class_tests(binary)
+    var tests = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+    collect_the_class_tests(binary, tests)
+    fallback tests.first
+    var tested = statements.tested_of_a_test(tests.first)
+    fallback not statements.holds_an_untested_call(tested)
+    crash tested
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    var path = printer.text()
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        fallback not statements.is_a_null_fact(test)
+        var class_path = state.values.class_test_path_of(test)
+        fallback not class_path.is_empty
+        var other = statements.tested_of_a_test(test)
+        var other_printer = Printers.Spite.ExpressionPrinter(other)
+        fallback other_printer.text() == path
+        index = index + 1
+    }
+    var value = state.values.value_of(tested, null)
+    fallback value.value_type.is_nullable
+    var fact_path = statements.path_of(tested, path)
+    state.facts_paths.append(fact_path)
+    var present = value.value_type.present()
+    state.facts_types.append(present)
 }

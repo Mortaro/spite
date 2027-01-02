@@ -1,0 +1,126 @@
+uses environment = Environment()
+
+var bodies = List<Body>()
+
+var _wanted = [20, 27]
+var _passes = 8
+var _steps = 20
+var _spacing = 0.9
+var _reach = 1.0
+var _step = 0.016
+var _fall = -9.8
+
+# ../../../../README.md#the-counted-programs
+func Solver() {
+    load "../spite"
+    var measured: List<Function<Integer, Integer>> = [pushed, moved]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(environment.rounds)
+        crash answer == _wanted[index]
+        index = index + 1
+    }
+}
+
+func pushed(rounds: Integer): Integer {
+    fill(rounds)
+    var pass = 0
+    while pass < _passes {
+        solve()
+        pass = pass + 1
+    }
+    var leaving = 0
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        if body.velocity.x < 0.0 {
+            leaving = leaving + 1
+        }
+        index = index + 1
+    }
+    return leaving
+}
+
+func moved(rounds: Integer): Integer {
+    fill(rounds)
+    var gravity = Vector3(0.0, _fall, 0.0)
+    var step = 0
+    while step < _steps {
+        advance(gravity)
+        solve()
+        move()
+        step = step + 1
+    }
+    var fallen = 0
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        if body.position.y < 0.0 {
+            fallen = fallen + 1
+        }
+        index = index + 1
+    }
+    return fallen
+}
+
+func fill(rounds: Integer) {
+    bodies.clear()
+    var index = 0
+    while index < rounds {
+        var place: Float = index
+        var spot = Vector3(place * _spacing, place * _step, 0.0)
+        var body = Body(spot, 1.0)
+        var turn: Float = index % 3 - 1
+        body.velocity = Vector3(turn, turn * _spacing, 0.0)
+        bodies.append(body)
+        index = index + 1
+    }
+}
+
+func advance(gravity: Vector3<Float>) {
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        var pull = gravity.scaled(_step)
+        body.velocity = body.velocity + pull
+        index = index + 1
+    }
+}
+
+func solve() {
+    var index = 1
+    while index < bodies.count {
+        crash bodies[index - 1]
+        var first = bodies[index - 1]
+        var second = bodies[index]
+        var between = second.position - first.position
+        var distance = between.length
+        if distance < _reach and distance > 0.0 {
+            var normal = between.scaled(1.0 / distance)
+            var relative = second.velocity - first.velocity
+            var closing = relative.dot(normal)
+            if closing < 0.0 {
+                var impulse = -closing / (first.inverse_mass + second.inverse_mass)
+                var push = normal.scaled(impulse)
+                first.velocity = first.velocity - push.scaled(first.inverse_mass)
+                second.velocity = second.velocity + push.scaled(second.inverse_mass)
+            }
+            var overlap = _reach - distance
+            var apart = normal.scaled(overlap * 0.5)
+            first.position = first.position - apart
+            second.position = second.position + apart
+        }
+        index = index + 1
+    }
+}
+
+func move() {
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        var travel = body.velocity.scaled(_step)
+        body.position = body.position + travel
+        index = index + 1
+    }
+}

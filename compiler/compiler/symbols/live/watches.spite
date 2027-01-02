@@ -322,6 +322,10 @@ func paths_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Lis
         return types.paths_given_to(written, where)
     }
     var tree = class_tree_of(written, where)
+    if tree == null {
+        var filled = FilledClasses(this)
+        tree = filled.tree_of(written, where)
+    }
     fallback tree
     return [tree.path]
 }
@@ -720,7 +724,11 @@ func names_heard(
         types.hear(written, where, names)
         return names
     }
+    var filled = FilledClasses(this)
     var watched = class_tree_of(written, where)
+    if watched == null {
+        watched = filled.tree_of(written, where)
+    }
     if watched == null {
         tell(reader, shown, written)
         return names
@@ -936,6 +944,11 @@ func type_a_member(outer: String, where: AbstractSyntaxTree.Shapes.SourceFile, n
     }
     if is_a_container(outer) {
         type_a_list_member(outer, where, name)
+        return
+    }
+    var filled = FilledClasses(this)
+    if filled.is_filled(outer, where) {
+        filled.type_a_member(outer, where, name)
         return
     }
     found_type = ""
