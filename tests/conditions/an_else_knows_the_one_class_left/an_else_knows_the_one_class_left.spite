@@ -1,0 +1,100 @@
+union Held {
+    Lamp
+    Cat
+}
+
+union Thing {
+    Lamp
+    Cat
+    Dog
+}
+
+type Switchable {
+    light: String
+}
+
+type Sounding {
+    sound: String
+}
+
+var _told = List<String>()
+
+# ../../../documentation/control_flow.md#the-else-knows-the-one-class-that-is-left
+func test_an_else_knows_the_one_class_left() {
+    var lamp = Lamp()
+    var cat = Cat()
+    var dog = Dog()
+    use(lamp)
+    use(cat)
+    leave(lamp)
+    leave(cat)
+    name(lamp)
+    name(cat)
+    name(dog)
+    fit(lamp)
+    fit(cat)
+    fit_one_of_three(lamp)
+    fit_one_of_three(dog)
+    both(cat)
+    both(dog)
+    wait_for_the_cat(lamp)
+    crash _told == ["on", "meow", "on", "meow", "lamp", "cat meow", "dog woof", "on", "meow", "on", "growl", "a lamp or a cat", "dog woof", "meow"]
+}
+
+func use(held: Held) {
+    if held.class == Lamp {
+        _told.append(held.light)
+    } else {
+        _told.append(held.meow)
+    }
+}
+
+func leave(held: Held) {
+    if held.class == Lamp {
+        _told.append(held.light)
+        return
+    }
+    _told.append(held.meow)
+}
+
+func name(thing: Thing) {
+    if thing.class == Lamp {
+        _told.append("lamp")
+    } else if thing.class == Cat {
+        _told.append("cat {thing.meow}")
+    } else {
+        _told.append("dog {thing.bark}")
+    }
+}
+
+func fit(held: Held) {
+    if held.class.satisfies_type(Switchable) {
+        _told.append(held.light)
+    } else {
+        _told.append(held.meow)
+    }
+}
+
+func fit_one_of_three(thing: Thing) {
+    if thing.class.satisfies_type(Sounding) {
+        _told.append(thing.sound)
+    } else {
+        _told.append(thing.light)
+    }
+}
+
+func both(thing: Thing) {
+    if thing.class == Lamp or thing.class == Cat {
+        _told.append("a lamp or a cat")
+    } else {
+        _told.append("dog {thing.bark}")
+    }
+}
+
+func wait_for_the_cat(first: Held) {
+    var held = first
+    while held.class == Lamp {
+        held = Cat()
+    }
+    _told.append(held.meow)
+}

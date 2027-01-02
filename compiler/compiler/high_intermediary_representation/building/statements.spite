@@ -1093,6 +1093,8 @@ func built_up_to_its_else_if(
     state.condition_start = condition_start
     state.context.rechecked_path = rechecked_path
     state.context.rechecked_site = null
+    var the_class_left = TheClassLeft(state)
+    state.denied_classes = the_class_left.denied_by_the_chain(links, statement.condition)
     var inner = ifs.else_if_of(statement)
     if inner {
         var link = ifs.opened_else_if(statement, condition, written_condition, then_branch, then_start)
@@ -1205,6 +1207,7 @@ func read_what_is_denied(condition: Compiler.Expression?) {
     state.context.pending = List<Compiler.Statement>()
     read_a_negated_fact(condition)
     state.context.pending = kept
+    state.denied_classes = List<Compiler.Expression>()
 }
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
@@ -1250,6 +1253,9 @@ func read_a_negated_fact(condition: Compiler.Expression?) {
         read_a_negated_unary(condition)
     } else if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         read_a_negated_binary(condition)
+    } else if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var the_class_left = TheClassLeft(state)
+        the_class_left.read_a_denied_fit(condition)
     }
     fallback Written.Reads().is_a_read(condition)
     crash condition
@@ -1285,7 +1291,11 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         note_the_facts_before_a_call(binary.right)
         state.context.scope.enter()
         narrow_all(state.facts_paths, state.facts_types)
+        crash binary.left
+        var the_class_left = TheClassLeft(state)
+        state.denied_classes.append(binary.left)
         read_a_negated_fact(binary.right)
+        the_class_left.forget_the_last_denied()
         state.context.scope.leave()
         return
     }
