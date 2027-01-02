@@ -127,7 +127,7 @@ more. When it fails, find out what writes the additional code. Raise a number on
 
 ## The counted programs
 
-A change can make some other program slower while every answer stays right. The six programs in `counting/.programs/` show that without a clock: each is built
+A change can make some other program slower while every answer stays right. The seven programs in `counting/.programs/` show that without a clock: each is built
 with [counters in it](../compiler/documentation/settings_and_plan.md#the-work-a-program-does-is-counted), and tells how many blocks, instructions, calls,
 allocations, counts and locks each of its functions did. Two runs must tell the same, and the numbers are compared with `counting/.numbers/`:
 
