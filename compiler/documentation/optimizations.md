@@ -5886,9 +5886,27 @@ whose length nobody knows before, filled once and read once. With 50,000 items i
 | 96 | 1.90 ms | 2.05 ms | 12.4 million | 11.3 million |
 | 184 | 3.19 ms | 4.44 ms | 15.5 million | 18.5 million |
 
-Reading a list of 184 bytes an item ten times doesn't make up for it either (5.79 ms and 6.75 ms). It is only faster when the length is known before
-the list is filled (2.74 ms and 2.21 ms), and the limit doesn't look at that yet.
+Reading a list of 184 bytes an item ten times doesn't make up for it either (5.79 ms and 6.75 ms).
 Checked by tests/optimizing/an_item_with_a_part_lies_whole_only_while_it_is_small.
+
+**When every list of the class gets its room before it is filled**, the storage never moves, and an item lies whole up to 400 bytes. It is so
+when each call that may grow a list of that class is an append for which [a loop sets the room aside](#a-loop-that-fills-sets-its-room-aside-once)
+([the proof](proofs.md#every-list-of-a-class-gets-its-room-before-it-is-filled)). One list of the class that grows without a known length,
+such as one filled by `filter` or by an append under an `if`, keeps the limit of 80 bytes for all of them.
+
+Measured on Linux, 50,000 items of a list whose loop sets its room aside, filled once in a program of its own, the best of 25 runs:
+
+| Bytes of an item | Read once, apart | Read once, whole | Read ten times, apart | Read ten times, whole |
+| --- | --- | --- | --- | --- |
+| 96 | 1.75 ms | 1.16 ms | 3.69 ms | 3.17 ms |
+| 184 | 2.72 ms | 2.30 ms | 7.12 ms | 6.04 ms |
+| 400 | 11.19 ms | 5.70 ms | 16.38 ms | 13.01 ms |
+
+Whole costs more in one case: a list of megabytes that a function makes and lets go of again and again. Its one block of megabytes is made
+anew each time, where objects apart are made again in the memory just freed: 30 such lists of 50,000 items of 184 bytes took about
+2.0 ms each whole and 1.5 ms apart, and of 400 bytes 4.3 ms and 3.5 ms. With 1,000 items a list the two are the same (18 to 21 µs). The limit
+doesn't tell those apart yet.
+Checked by tests/optimizing/an_item_with_a_part_lies_whole_when_its_list_gets_its_room.
 
 ## A list used as a set keeps a hash index
 
