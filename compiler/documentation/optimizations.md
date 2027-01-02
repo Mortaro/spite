@@ -12415,11 +12415,12 @@ plus one. A test of a list's bounds on `index + 2` inside the loop is a limit th
 
 - **When it applies:** to a head that adds a whole number from 1 to 65536 to the counter, in 32 bits, where the compiler knows the sum fits,
   and to a test `index + n < limit` or `index + n >= limit` inside the loop that stops the program, with `n` from 1 to 65536.
-- **When it does not:** a head that adds a number the loop is given, or one that subtracts.
-- **What a program can observe:** only time. A loop that writes an item a later pass reads, as `numbers[index + 1] = numbers[index + 1] + numbers[index]`
-  does, runs as written, because its two places in the list overlap.
+- **When it does not:** a head that adds a number the loop is given, or one that subtracts, and a loop that writes an item the next pass
+  reads, as `numbers[index + 1] = numbers[index + 1] + numbers[index]` does.
+- **What a program can observe:** only time.
 
-Lives in `low_optimization_passes/vector_loops/loop_finding.spite`. Checked by tests/optimizing/a_loop_that_looks_ahead_runs_in_lanes.
+Lives in `loop_finding.spite`, `guard_translating.spite` and `loop_placing.spite` of `low_optimization_passes/vector_loops/`. Checked by
+tests/optimizing/a_loop_that_looks_ahead_runs_in_lanes.
 
 ### A read through the place an item holds stays in order
 

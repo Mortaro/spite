@@ -15,9 +15,10 @@ func ALoopThatLooksAheadRunsInLanes() {
     }
     console.print("every count is right:", right)
     show("changed_bits")
-    show("products_two_apart")
+    show("common_bits_two_apart")
     show("smoothed")
     show("by_a_step")
+    show("running")
 }
 
 func is_right(count: Integer): Boolean {
@@ -35,14 +36,14 @@ func is_right(count: Integer): Boolean {
         place = place + 1
     }
     loops.changed_bits(numbers, into)
-    var product = loops.products_two_apart(numbers)
+    var common = loops.common_bits_two_apart(numbers)
     loops.smoothed(decimals, smooth)
     var stepped = into.copy()
     loops.by_a_step(numbers, stepped, 4)
     var sums = numbers.copy()
     loops.running(sums)
     var right = true
-    var expected_product: Long = 0
+    var expected_common: Long = 0
     var sum = 0
     place = count - 1
     while place >= 0 {
@@ -61,8 +62,8 @@ func is_right(count: Integer): Boolean {
             var second = decimals[place + 1]
             var third = decimals[place + 2]
             crash two_on != null and first != null and second != null and third != null
-            var held: Long = number * two_on
-            expected_product = expected_product + held
+            var held: Long = number.bits_and(two_on)
+            expected_common = expected_common + held
             expected_smooth = (first + second + third) / 3.0
         }
         var expected_step = expected
@@ -80,7 +81,7 @@ func is_right(count: Integer): Boolean {
         right = right and sums[place] == sum
         place = place + 1
     }
-    right = right and product == expected_product
+    right = right and common == expected_common
     if not right {
         console.print("wrong with a count of {count}")
     }
