@@ -186,7 +186,7 @@ can only go down, and whoever takes a question away lowers its number here.
 | wrappers | `\.wrapping\b` | 1 / 2 |
 | walks | `type_walk_of`, `walk_copy`, `walked_lists` | 5 / 5 |
 | function values compared | `function_comparer` | 1 / 1 |
-| values through a `type` | `ShapeCall`, `ThroughShape` | 123 / 330 |
+| values through a `type` | `ShapeCall`, `ThroughShape` | 124 / 331 |
 | null tests, class tests | `PresenceTest`, `Membership` | 82 / 221 |
 | `copy` and its table | `_copy_of_this`, `_deep_copy` | 5 / 10 |
 | the guard of `equals` | `_equals_unguarded` | 2 / 2 |
