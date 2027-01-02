@@ -1,16 +1,13 @@
 uses console = Console()
-uses ports = FreePort()
 
 var http = Http.Server()
 
-var _port = ports.take_for("first")
 var _ok_status = 200
 
 func WebHttpTenKeepsTheConnection() {
-    load "../../../.shared/free_port"
-    crash http.listen_locally(_port)
+    crash http.listen_at_any_free_port()
     var client = Tcp.Client()
-    crash client.connect_locally(_port)
+    crash client.connect_locally(http.port)
     var ten_lines = exchange(
         client,
         "GET /seventh HTTP/1.0\r\nhost: 127.0.0.1\r\nconnection: keep-alive\r\n\r\n",

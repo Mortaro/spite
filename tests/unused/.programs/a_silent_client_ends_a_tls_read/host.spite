@@ -1,15 +1,15 @@
-uses ports = FreePort()
-
 var done = false
 var told = List<String>()
 
 var _server = Tls.Server()
-var _port = ports.take_for("first")
+var port = 0
 var _limit = Duration(500, 'milliseconds')
 
 func listen(certificate: Tls.Certificate): Boolean {
     _server.certificate = certificate
-    return _server.listen_locally(_port)
+    var listened = _server.listen_at_any_free_port()
+    port = _server.port
+    return listened
 }
 
 func serve() {

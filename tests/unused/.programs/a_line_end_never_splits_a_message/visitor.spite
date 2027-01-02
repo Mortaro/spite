@@ -1,10 +1,8 @@
-uses ports = FreePort()
-
 var done = false
 var refused = List<String>()
 
 var _http = Http.Client()
-var _port = ports.take_for("first")
+var port = 0
 
 func visit() {
     var zeros = Buffer()
@@ -35,7 +33,7 @@ func send(label: String, method: String, path: String, name: String, value: Stri
     request.path = path
     request.set_header(name, value)
     var here: IpAddress = "127.0.0.1"
-    var response = _http.send(here, _port, request)
+    var response = _http.send(here, port, request)
     tell(label, response == null)
 }
 
@@ -45,7 +43,7 @@ func open(label: String, path: String, value: String) {
     request.set_header("x-name", value)
     var here: IpAddress = "127.0.0.1"
     var socket = WebSocket.Client()
-    var opened = socket.connect(here, _port, request)
+    var opened = socket.connect(here, port, request)
     tell(label, not opened)
 }
 

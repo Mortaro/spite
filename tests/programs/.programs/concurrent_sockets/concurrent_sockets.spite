@@ -1,13 +1,9 @@
 uses console = Console()
-uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _server_port = ports.take_for("first")
-
 func ConcurrentSockets() {
-    load "../../../.shared/free_port"
-    crash server.listen_locally(_server_port)
+    crash server.listen_at_any_free_port()
     var ada = Tcp.Client()
     ask(ada, "ada")
     var grace = Tcp.Client()
@@ -35,7 +31,7 @@ func serve_two(): Integer {
 }
 
 func ask(connection: Tcp.Client, name: String) {
-    crash connection.connect_locally(_server_port)
+    crash connection.connect_locally(server.port)
     crash connection.write_line(name)
 }
 

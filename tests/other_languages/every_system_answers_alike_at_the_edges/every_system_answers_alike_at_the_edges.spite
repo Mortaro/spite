@@ -7,8 +7,6 @@ uses ports = FreePort()
 
 var _folder: Path = ".spite/every_system_answers_alike_at_the_edges"
 var _unused_port = ports.take_for("first")
-var _taken_port = ports.take_for("second")
-var _datagram_port = ports.take_for("third")
 
 # ../../../compiler/documentation/systems.md#each-function-has-a-test
 func test_a_missing_file_answers_nothing() {
@@ -154,11 +152,11 @@ func test_a_socket_answers_alike_at_its_edges() {
     var nobody = Tcp.Client()
     crash not nobody.connect_locally(_unused_port)
     var server = Tcp.Server()
-    crash server.listen_locally(_taken_port)
+    crash server.listen_at_any_free_port()
     var second = Tcp.Server()
-    crash not second.listen_locally(_taken_port)
+    crash not second.listen_locally(server.port)
     var client = Tcp.Client()
-    crash client.connect_locally(_taken_port)
+    crash client.connect_locally(server.port)
     var peer = server.accept()
     crash peer
     crash client.write_line("last words")
@@ -168,9 +166,9 @@ func test_a_socket_answers_alike_at_its_edges() {
     crash peer.closed
     server.close()
     var datagrams = Udp.Server()
-    crash datagrams.open_locally(_datagram_port)
+    crash datagrams.listen_at_any_free_port()
     var other_datagrams = Udp.Server()
-    crash not other_datagrams.open_locally(_datagram_port)
+    crash not other_datagrams.open_locally(datagrams.port)
     datagrams.close()
 }
 
