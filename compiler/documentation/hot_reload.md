@@ -372,7 +372,8 @@ It answers a save itself (`QuickReload`) when
 - and what the whole program rests on stays the same: which functions wait, which singletons are locked, what a function may write.
 
 It then builds the functions of the changed files again, lowers those that came out different, and writes them as a library. Everything else gets the answer
-`full` and is [compiled in full](#a-full-answer-is-compiled-by-the-server).
+`full` and is [compiled in full](#a-full-answer-is-compiled-by-the-server). When a class declares other things than before, the log names every line of the class
+that is gone or new after `differing` (`ClassSkeletons.differing_lines`).
 
 A public attribute with a new default also has every function that names it built again.
 
