@@ -99,6 +99,7 @@ var settled_origins = List<Integer>()
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var exit_drops: ExitDrops
 var reached_values: ReachedValues
+var memo_reads: MemoReads
 
 var _copy_table = "Spite.CopyTable"
 var _copies_in_tables = "Spite.CopyTable.$copies"
@@ -111,6 +112,7 @@ func Writes(
     built_by_key = starting_built
     exit_drops = ExitDrops(starting_high, starting_built)
     reached_values = ReachedValues(starting_high)
+    memo_reads = MemoReads(starting_high)
 }
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -174,6 +176,7 @@ func proves_a_loop(
     give_up_on_a_read_element_a_pass_writes()
     give_up_on_a_singleton_a_call_changes()
     give_up_on_a_write_a_call_reads()
+    give_up_on_a_write_a_memo_reads()
     if not gave_up and not own_written.is_empty {
         check_the_own_copy(body)
     }
@@ -1160,6 +1163,9 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
     if fillers.is_empty {
         return given_up_origin("it calls through the shape `{call.shape.name}`, which no class fills")
     }
+    if receiver_origin != fresh and fillers.map_name().any(is_a_written_list) {
+        return given_up_origin("it calls through the shape `{call.shape.name}`, which the list it writes fills")
+    }
     var answer = 0
     var index = 0
     while index < fillers.count {
@@ -1169,6 +1175,11 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
         index = index + 1
     }
     return answer
+}
+
+# ../../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
+func is_a_written_list(class_key: String): Boolean {
+    return loose_lists.contains(class_key) or class_key == slot_list
 }
 
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
@@ -1553,6 +1564,9 @@ func origin_of_a_reached_call(current: Study, call: HighIntermediaryRepresentati
     if functions == null {
         return given_up_origin("it calls a function value it cannot name")
     }
+    if functions.map_owner().any(is_a_written_list) {
+        return given_up_origin("it calls a function value that may be of the list it writes")
+    }
     fallback reads(current, call.called)
     var argument_origins = origins_of(current, call.arguments)
     var no_bindings = Bindings()
@@ -1805,31 +1819,9 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
         fallback guards_made_singletons
         made_singletons.each(guard_a_made_singleton)
     }
-    note_what_a_memo_reads(function_key)
+    memo_reads.hand_on(function_key, this)
     texts.each(hold)
     return true
-}
-
-# ../../../../documentation/proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock
-func note_what_a_memo_reads(function_key: String) {
-    var places = high.memo_read_places[function_key]
-    crash places != null
-    places.each(note_a_place_read_elsewhere)
-    var classes = high.memo_held_classes[function_key]
-    crash classes != null
-    classes.each(note_a_class_no_count_holds)
-    var element_read = high.memo_read_elements[function_key]
-    crash element_read != null
-    fallback shared_element_read.is_empty
-    shared_element_read = element_read
-}
-
-func note_a_place_read_elsewhere(place: String) {
-    add_once(places_read_elsewhere, place)
-}
-
-func note_a_class_no_count_holds(class_key: String) {
-    add_once(held_by_no_count, class_key)
 }
 
 func guard_a_made_singleton(class_key: String) {
@@ -1891,6 +1883,14 @@ func give_up_on_a_write_a_call_reads() {
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock
+func give_up_on_a_write_a_memo_reads() {
+    fallback not gave_up
+    var written = memo_reads.places.filter(is_written_by_a_pass)
+    fallback written.first != null
+    give_up("its passes write `{written.first}`, which a singleton that remembers answers reads")
 }
 
 func is_written_by_a_pass(place: String): Boolean {

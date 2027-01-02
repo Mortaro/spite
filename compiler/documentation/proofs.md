@@ -6130,8 +6130,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   [depend on their key alone](#a-remembered-answer-depends-on-its-key-alone). The function, through what it calls, is
   studied as a pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
-  else. What it reads of shared objects on the way counts as read by the pass: a loop whose passes write such a place runs in order, since
-  the answer then depends on how far the loop is. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
+  else. What it reads of shared objects on the way counts as read by the pass: a loop whose passes write such a place, or append to
+  such a list, runs in order, since the answer then depends on how far the loop is. So does a loop with a call that waits for the join
+  and changes a singleton it reads. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
   no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
   shared, or a text the pass made (a text never changes, and the singleton may keep it as a key, so its class is
   counted as one other threads hold). A singleton the function makes for itself (the system's, reached when it reads
@@ -6144,8 +6145,11 @@ in order there without `Loud` as well, since the shape could be another pass's i
   such a miss's effects where running in order puts them only when the miss lands in the same pass).
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
-  (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files,
+  (`is_a_memo_call`, `give_up_on_a_write_a_memo_reads`), `owned/memo_reads.spite`, `owned/own_copy_life.spite`.
+- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files, tests/optimizing/a_loop_never_writes_what_its_memo_reads,
+  tests/singletons/a_singleton_that_remembers_reads_an_item_the_passes_write,
+  tests/singletons/a_singleton_that_remembers_asks_one_that_reads_what_the_passes_write,
+  tests/singletons/a_singleton_that_remembers_reads_one_a_waiting_call_changes,
   tests/singletons/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
   `fallback` down for the join take the same lock the function takes).
 
@@ -6198,7 +6202,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
   place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
-  as one band when one of those places holds the very list it appends to (D4912). Such a list may also have a listener, so the loop
+  as one band when one of those places holds the very list it appends to (D4912). A call through a `type` that the
+  list fills, or through a function value that may be one of the list's own functions, could read it too, so it keeps the
+  loop in order. Such a list may also have a listener, so the loop
   runs in order when the program calls `subscribe` of a list of its type: one who listens hears of each item before the next pass
   (mortaro/spite#2025). A list the function made has none. The check that each object is
   held once, which runs before the tables are made, is not handed the tables.
@@ -6209,6 +6215,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/optimizing/band_passes_append_to_a_list_their_function_made,
   tests/optimizing/band_passes_tell_a_listener_in_order,
+  tests/optimizing/an_appended_list_read_in_another_way_keeps_its_loop_in_order,
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
 
