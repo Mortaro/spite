@@ -10556,6 +10556,11 @@ settled over all the classes an item reaches before any answer is kept, from the
 them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
 about first.
 
+An item that may be of several classes (a union or a `type`) is asked as well, by the class it has. So one object that stands in two places
+is enough to run a whole loop on one thread, and nothing shows it but the time. That happened to the compiler itself: a list
+of six calls, read once after the lowering and kept until the end, held six instructions a second time, and 17 passes over all
+functions ran on one thread (a self-build took half as long again). The list is used up as it is read now.
+
 A list without items [holds the one shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count is
 never 1. The walk takes it as held once, by its address, since nothing writes into it: the first item gives the list a
 `Buffer` of its own. Without that, one item with an empty list anywhere below it kept its whole loop in order, which
