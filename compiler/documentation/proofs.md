@@ -657,6 +657,23 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/getters/an_object_before_a_getter_undoes_its_proof, tests/loops/a_loop_that_replaces_what_was_proven_before_it,
   tests/other_languages/what_a_path_is_not_read_through_keeps_its_proof.
 
+### A key that runs something is asked again
+
+- **Status**: built (mortaro/spite#2163).
+- **Rule**: a narrowed item read (`table["a{next()}"]`, `lamps[cursor + 0]`, and a longer path behind one) runs its key
+  again, and what is called in the key, or to answer what the item is read from, is asked: a function that writes its own
+  object (unless that was made for the call), a parameter or a singleton, reaches the system or waits
+  ([Whether a function is pure](#whether-a-function-is-pure)) may answer something else, and one that only reads keeps
+  the proof until a call or a write between the check and the read may assign what it reads. A check repeated over such
+  a key proves something new, so it stays.
+- **Buys**: a proof never stands for another entry than the one that was checked.
+- **Falls back**: refused, "'...' runs '...' in its key again here, and '...' may answer something else, so the check
+  before proves nothing about this read: keep the key in a local first, and check and read with that local".
+- **Lives in**: `high_intermediary_representation/path/key_calls.spite`, asked by `path/changes.spite`
+  (`gather_the_keys`).
+- **Checked by**: tests/conditions/a_key_that_may_answer_something_else_is_asked_again,
+  tests/conditions/a_key_that_answers_the_same_keeps_what_was_proven.
+
 ### A getter narrows while it only reads
 
 - **Status**: built (mortaro/spite#370).

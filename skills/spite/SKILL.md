@@ -515,7 +515,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
   (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, or `reading` in its own
   class, running `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
-  error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
+  error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once. A key that runs something (`table["a{next()}"]`, `lamps[cursor + 0]`)
+  narrows only while it changes nothing and nothing it reads is written between; otherwise keep it in a local first: `var key = "a{next()}"`.
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
 - `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.

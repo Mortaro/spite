@@ -4,6 +4,7 @@ var writes = Writes()
 var words = CalledWords()
 var lists = Building.ShrunkLists()
 var effect: Change? = null
+var key_functions = List<String>()
 var asked_getters = List<AskedGetter>()
 var item_places = List<String>()
 var item_keys = List<List<String>>()
@@ -18,14 +19,15 @@ var assignments: Assignments
 var model: Model.ProgramModel
 var read: NarrowedRead
 
-func Changes(starting_read: NarrowedRead, starting_assignments: Assignments, starting_model: Model.ProgramModel) {
+func Changes(starting_read: NarrowedRead, starting_assignments: Assignments, keys: KeyCalls) {
     read = starting_read
     assignments = starting_assignments
-    model = starting_model
-    words.model = starting_model
-    getters = writes.getters_on_the_path(starting_read, starting_model)
+    model = keys.high.model
+    words.model = model
+    getters = writes.getters_on_the_path(starting_read, model)
     assignments.logged_function_key = read.function_key
     gather_the_items()
+    gather_the_keys(keys)
     gather_the_getters()
     if read.watched_lists.is_empty {
         read_attributes = writes.attributes_of(read, model)
@@ -48,6 +50,60 @@ func gather_the_items() {
     }
 }
 
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func gather_the_keys(keys: KeyCalls) {
+    var run = List<Compiler.Value>()
+    var way = writes.way_to(read)
+    keys.gather(way, run)
+    keys.gather(read.member_read, run)
+    var index = 0
+    while index < run.count {
+        var value = run[index]
+        ask_what_a_key_runs(keys, value)
+        index = index + 1
+    }
+}
+
+func ask_what_a_key_runs(keys: KeyCalls, value: Compiler.Value) {
+    if value.class == Values.Function.ValueCall {
+        note_a_key_with_an_effect("the function it holds")
+        return
+    }
+    if value.class == Values.ForeignCall {
+        note_a_key_with_an_effect(value.function_name)
+        return
+    }
+    var run = keys.functions_run_by(value)
+    var index = 0
+    while index < run.count {
+        var function = run[index]
+        ask_a_key_function(keys, value, function)
+        index = index + 1
+    }
+}
+
+func ask_a_key_function(keys: KeyCalls, value: Compiler.Value, function: Model.FunctionModel) {
+    var name = getters.shown_name_of(function)
+    var key = function.key
+    key_functions.append(key)
+    if keys.changes_something(value, function) {
+        note_a_key_with_an_effect(name)
+        return
+    }
+    var every = assignments.attributes_read_by(key)
+    var asked = keys.attributes_that_decide(function, every)
+    var getter = AskedGetter(name, key, asked)
+    getter.is_of_a_key = true
+    asked_getters.append(getter)
+}
+
+func note_a_key_with_an_effect(name: String) {
+    fallback effect == null
+    var found = Change(-1, 'key_with_an_effect')
+    found.getter_name = name
+    effect = found
+}
+
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func gather_the_getters() {
     var every = getters.every_getter()
@@ -65,6 +121,7 @@ func gather_the_getters() {
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func ask_a_getter(key: String, name: String) {
+    fallback not key_functions.contains(key)
     if not getters.is_a_library_item_reader(key) and assignments.may_have_an_effect(key) {
         note_an_effect(name)
         return
@@ -190,12 +247,23 @@ func changed_getter(index: Integer, value: Compiler.Value): Change? {
         var getter = asked_getters[place]
         var change = change_of_a_getter(index, value, getter)
         if change {
+            if getter.is_of_a_key {
+                name_it_a_key_change(change)
+            }
             change.getter_name = getter.name
             return change
         }
         place = place + 1
     }
     return null
+}
+
+func name_it_a_key_change(change: Change) {
+    if change.kind == 'getter_moved' {
+        change.kind = 'key_moved'
+        return
+    }
+    change.kind = 'key_changed'
 }
 
 func change_of_a_getter(index: Integer, value: Compiler.Value, getter: AskedGetter): Change? {
