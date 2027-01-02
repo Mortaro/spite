@@ -10740,6 +10740,10 @@ is enough to run a whole loop on one thread, and nothing shows it but the time. 
 of six calls, read once after the lowering and kept until the end, held six instructions a second time, and 17 passes over all
 functions ran on one thread (a self-build took half as long again). The list is used up as it is read now.
 
+The same holds for a list two items share. Calls copied into their callers kept the list of frames of the first, and every
+address of one C library the places of its file name, so placing objects, static single assignment and two more loops ran on one
+thread, a quarter of a self-build. Each instruction has its own lists now (`CallFrames.joined`).
+
 A list without items [holds the one shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count is
 never 1. The walk takes it as held once, by its address, since nothing writes into it: the first item gives the list a
 `Buffer` of its own. Without that, one item with an empty list anywhere below it kept its whole loop in order, which
