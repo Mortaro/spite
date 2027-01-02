@@ -179,7 +179,8 @@ true true 1
 | `tree_node.remove_from_parent()` | takes the object out, with everything below it. Without a parent, nothing happens |
 | `tree_node.remove_children(2, 3)` | takes out three children, from the third on. If there are fewer, it takes what there is |
 
-An object has one parent. Putting it below another one takes it out of its old place first. **The program stops** if you put an object below
+An object has one parent. Putting it below another one takes it out of its old place first. Only
+[two lists in braces](../../documentation/markup.md#an-object-in-two-lists) may show the same object. **The program stops** if you put an object below
 itself or below something that is under it.
 
 A copy of an object starts outside of the tree

@@ -1520,6 +1520,10 @@ its read is the error everywhere.
   `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
   `while` that only writes `{item}`. `null` places nothing. An append costs the same in a long list as in a short one, at the
   top of a constructor and inside another component's tag; in an `if` or `while`, or with a `set_children` of its own, it looks at every entry.
+- One object may stand in two placed lists: it is shown in both, stays one object, and taken out of one it stays in the other. Its `tree_node.parent` is where it
+  was placed last. A class that declares a `tree_node` is shown only there, and again in the other list when it leaves that one.
+  Twice in one list it is shown once. Make no copy for a second list.
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#an-object-in-two-lists)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)

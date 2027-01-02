@@ -564,7 +564,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   never uses them, is an error. An `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are
   passed to that tag. Each tag is a construction with no arguments, and each attribute an assignment; a lowercase tag calls the function of its own name with its
   attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A list in a brace,
-  `{items}`, places each entry and is followed: `append`, `insert` and `remove_at` change the tree at once, and an entry that
+  `{items}`, places each entry and is followed: `append`, `insert` and `remove_at` change the tree at once. One object in two such lists is shown in both (if its class declares a
+  `tree_node`, only where it was placed last). An entry that
   is no object of a class you write (a number, a function, a list) is an error where no `children` takes text. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
