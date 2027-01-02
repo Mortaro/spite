@@ -302,7 +302,11 @@ error names the spelling. A side that names a class in the code on both sides (`
 goes, and each caller writes what it handed on: `team.count` becomes `team.names.count`, and `team.append(name)` becomes `team.names.append(name)`, in every file of the
 program. `func held()`, which only reads an attribute, becomes the getter `get_held` first and goes in the next round.
 
-It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a `type`, a union or a member
+A function that a `type` of the program asks for is neither refused nor waited for: the rule asks the symbols (`AskedMembers`, through the question `asked` of
+`FileQuestions`) whether some `type` of the program, in any file, has a member of that name taking as many parameters, or, for `get_name`, a member `name`. It asks
+before the function is refused, so no fix removes it.
+
+It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a union or a member
 template calls it, it is passed as a value, a caller is generic or stands in a package, or a function nobody calls names it.
 
 ### Bits written with the signs of another language
