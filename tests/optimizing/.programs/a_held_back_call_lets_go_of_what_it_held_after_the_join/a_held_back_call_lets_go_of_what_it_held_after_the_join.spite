@@ -1,6 +1,7 @@
 uses console = Console()
 uses build = Build()
 uses journal = Journal()
+uses code = WrittenCode()
 
 var _kernel = DynamicLibrary()
 var _counters_size = 72
@@ -11,6 +12,7 @@ var _measured_rounds = 3
 var _allowed = 16000000
 
 func AHeldBackCallLetsGoOfWhatItHeldAfterTheJoin() {
+    load "../../../.shared/written_code"
     var library_file = "kernel32.dll"
     if build.target_operating_system == 'linux' {
         library_file = "fixture.so"
@@ -37,7 +39,7 @@ func AHeldBackCallLetsGoOfWhatItHeldAfterTheJoin() {
     tell_every_sale(sales, _measured_rounds)
     var after = memory_in_use()
     console.print("let go after each join: {after - settled < _allowed}")
-    print_report()
+    code.tell_walk_bands("each_tell", "tell")
 }
 
 func tell_every_sale(sales: List<Sale>, rounds: Integer) {
@@ -64,21 +66,4 @@ func memory_in_use(): Long {
     var answered: Integer = measuring.call()
     crash answered != 0
     return counters[_in_use_place]
-}
-
-func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.contains("each_tell") or line.contains("`AHeldBackCallLetsGoOfWhatItHeldAfterTheJoin.Journal` takes") {
-            var parts = line.split("): ")
-            crash parts.last != null
-            console.print(parts.last)
-        }
-        index = index + 1
-    }
 }

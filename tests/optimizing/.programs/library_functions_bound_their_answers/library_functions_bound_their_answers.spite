@@ -1,4 +1,5 @@
 uses console = Console()
+uses code = WrittenCode()
 uses build = Build()
 
 var numbers = List<Integer>()
@@ -6,6 +7,7 @@ var numbers = List<Integer>()
 var _doubled_mask = 126
 
 func LibraryFunctionsBoundTheirAnswers() {
+    load "../../../.shared/written_code"
     build.program.written.split("a").each(note)
     var given = numbers.count
     var unbounded = given - 7
@@ -26,20 +28,11 @@ func note(_part: String) {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/library_functions_bound_their_answers.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var kept = 0
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var is_kept = line.starts_with("- [") and line.contains("keeps its overflow check")
-        if is_kept and line.contains("* 2`") {
-            console.print(line)
-            kept = kept + 1
-        }
-        index = index + 1
-    }
-    console.print("doublings that keep their check:", kept)
+    var checks = code.checks_in("library_functions_bound_their_answers.spite")
+    var doublings = checks.filter(is_a_doubling)
+    console.print("doublings that keep their check:", doublings.count)
+}
+
+func is_a_doubling(check: String): Boolean {
+    return check.ends_with(" * 2`")
 }

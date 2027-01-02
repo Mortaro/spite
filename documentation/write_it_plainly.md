@@ -50,8 +50,7 @@ one with the proof that enables it, and [Proofs](proofs.md) lists every fact the
 - **Size.** Anything your program does not use is not in it.
 
 None of this changes what your program prints, computes or crashes on. It changes only how fast it runs and how
-big it is. When the proof a faster form needs does not hold, the compiler writes the plain form instead, and
-`--optimization-report` names the place and what stopped the proof.
+big it is. When the proof a faster form needs does not hold, the compiler writes the plain form instead.
 
 ## A class is what you mean, not how it is stored
 
@@ -99,9 +98,8 @@ func step() {
   however is fastest, field by field if that is what the loops read.
 - **Do not split, pack or pad classes by hand.** Write the class with the fields it means to have. The compiler
   packs it and leaves out what nothing uses.
-- **Measure only a production build**, and read `--optimization-report` to see where a proof did not hold
-  ([compiler.md](compiler.md#read-what-was-not-optimised)). A fallback is the plain form, never a wrong answer;
-  the report names what stopped the proof, so you can change that one thing.
+- **Measure only a production build**, and read its optimised code to see which form the compiler wrote
+  ([compiler.md](compiler.md#see-what-an-optimisation-did)). A fallback is the plain form, never a wrong answer.
 
 Use what the standard library already has. Adding to `Matrix4` a function that rewrites a matrix from two matrices,
 which the library's `*` already answers, is an error that names the library form to write

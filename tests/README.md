@@ -116,6 +116,23 @@ func Meadow() {
 | `tell(words, lines, mark)` | prints the words and that number |
 | `bytes_of_functions(start)` | how many bytes of code the functions take whose names begin so |
 | `unknown(number)` | the number, in a way the compiler can't work out beforehand |
+| `bands_of(name)` | how many loops of one function run in bands: each has a function `_parallel_<name>$band...` of its own |
+| `walk_bands_of(function)` | the same for a walk of a list given that function, like `items.each_weigh()` |
+| `bands_naming(part)` | how many loops run in bands in functions whose names hold the text, such as the program's name |
+| `in_order(names)` | how many of these functions run none of their loops in bands |
+| `tell_bands(words, name)`, `tell_walk_bands(words, function)`, `tell_bands_naming(words, part)` | prints the words, `in bands:` and that number |
+| `checks_in(file)` | each overflow check the code keeps in one file of the program, as `line: \`what is computed\``, in the order of the lines |
+| `tell_checks(file)` | prints each of them, with `keeps its overflow check`, then how many there are, so a check kept besides them shows |
+| `unbounded(number)`, `unbounded_text(text)` | the value, in a way of which the compiler knows neither the value nor its range |
+| `goes_on(name)`, `tell_frames(words, name)` | whether a call of that function lets the frame go on while it waits: it has a function `<name>$step` of its own |
+| `functions_naming(part)` | how many functions have names that hold the text, such as `.find_first_parent_over_` |
+| `stores(function, field)` | how many times one function writes the field, named like `Program.Class.field` |
+| `texts_made_in(function)` | how many texts one function makes while it runs, on the heap or in its frame, instead of reading them from the program |
+| `counts_the_link(field)` | whether a write of the field counts what it holds: a `retain` comes right before it |
+| `takes_a_lock(class)`, `lock_of(function)` | whether functions of a singleton wait for a lock, and which one a function waits for, as `data <label>` |
+| `mentions(text)` | how many lines of the low representation hold the text |
+| `made_on_the_heap(class)` | how many places in the program make an object of the class on the heap |
+| `drop_notes(function, name)`, `tell_drop_notes(function, name)`, `drop_lines(function, name)` | what the low representation notes at each drop of one name, or where it leaves one out, and on which lines. `tell_drop_notes` prints them by their line |
 
 Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
 because it read the wrong function. Build it with `--hot-reload=false`, where no optimisation runs: each answer that is about one must turn around.
@@ -217,8 +234,6 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 | `test_process_settings` | `cmd`'s `echo` prints the command line, and `sh` is made to print each argument. |
 | `test_executable_file_name_ends_in_its_ending` | A program's file ends in `.exe` on Windows only. |
 | `test_file_is_executable` | Windows has no mark that lets a file run. |
-| `test_optimization_report` | The report names the function of the system that a loop calls. |
-| `test_walks_run_in_order_reported` | The same. |
 | `test_a_windows_program_can_bring_the_compilers_own_heap` | Only a Windows program is asked to bring that heap, so only there is it started. |
 | `test_a_program_in_a_long_folder_starts` | Windows starts no program whose working directory is longer than 260 characters. |
 | `test_a_test_run_takes_only_code_of_its_own_system` | One of its two tests is about Windows, so Linux passes it over. |
@@ -266,7 +281,7 @@ A test asks what happened, not how long it took. A busy computer makes a right p
 
 | What you want to know | Ask |
 | --- | --- |
-| an optimisation was applied | the low representation or the optimization report |
+| an optimisation was applied | [the optimised code](#a-test-that-reads-the-optimised-code) |
 | a list isn't walked | a count of reads, steps or allocations |
 | a reload compiled only what changed | the server's log |
 | a compile does no more than it must | [what the compiler counted](#what-the-compiler-had-to-do) |

@@ -36,8 +36,7 @@ spite --debug-memory                    print the allocation balance at the end;
 spite --repl                            a prompt of Spite lines, for a person: in the program that runs in this folder already, else it starts the program with one
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --validate-unreached              check the code nothing reaches too: every file and function, called or not (builds nothing, keeps an old executable)
-spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lists that code run at once keeps from being a set, a queue or a priority queue, lookups that walk their parents, links to a parent and whether they can be lost), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would, except that the heap objects, lists and copies are the ones a line may let go: only a build says which it really made on the heap, and it also lists every drop place (what goes and why)
-spite --inspect=low-ir                  also write (and print the path of) .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
+spite --inspect=low-ir                  also write (and print the path of) .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function; it is where to see what an optimisation did: a loop in bands is a function _parallel_<Function>$band... (a walk of a list _parallel_List_of_X._each_range_<fn>$bands...), a kept overflow check is check that it fits, at line N, a heap object an allocate with its class_key=, one in the frame room for N bytes in the frame, a text literal read from the program address of data N
 spite --inspect=machine-code --release  also write .spite/build/program.machine_code.txt: the bytes of every function in hexadecimal, each beside the low instruction (as low-ir writes it) they were made from
 spite --inspect=high-ir                 also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --inspect=classes --validate-unreached   write into .spite/build/classes/program every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
@@ -1507,8 +1506,7 @@ its read is the error everywhere.
   wrong halts at the read, `spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it
   found nothing there: ...`, never a read through `null`. A proven
   `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
-  walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
-  that still walks and why.
+  walk); write the lookup plainly.
 - What a class takes inside its tag it declares, `var children = List<Stage.Piece>()` (any element type: `List<Row>()`,
   `List<String>()`), and `{children}` in its constructor is where they stand:
   `func Orbit() { <Camera>{children}</Camera> }`. `children` is what it was given; `tree_node.children()` is what stands
@@ -1721,7 +1719,7 @@ reaches the loop, such as the one a failing `fallback` reports under, keeps the 
 Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
 in singletons, written plainly: the compiler gives each singleton the cheapest safe form for how threads use it
-(no lock, atomics, calls made in order after a loop, a lock), and `--optimization-report` names it. There is no
+(no lock, atomics, calls made in order after a loop, a lock); one that takes its lock calls `_waits_lock` in `--inspect=low-ir`. There is no
 `async`/`await`: a function
 that reads, sleeps or waits is an ordinary function, and the compiler suspends it there when something else can
 run ([concurrency.md](https://github.com/mortaro/spite/blob/master/documentation/concurrency.md)), wherever the
@@ -1748,8 +1746,7 @@ polls (`while report.text.is_empty { … }`, or a flag set for the call on the n
 object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
 the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition counts only when a line of the loop's own body changes it (`while rounds < 3` with `rounds = rounds + 1` after the wait is three passes and three calls). A piece waits in place, and the frame with it, when
 that rest can't move (it returns, or sets a name declared before the wait), when it would let a non-counted loop
-spin, or when a value read before a wait is written back; `--optimization-report` lists each under "Waits that hold
-the frame", naming both functions. Write the IO plainly where it is used.
+spin, or when a value read before a wait is written back. Write the IO plainly where it is used.
 `update.arguments[1].is_mutated` (with `var update = $system_type.functions["last_each"]` narrowed by `crash update`)
 is decided while compiling the same way: `true` when the function, or anything it calls, changes what its argument
 number 1 (from 0) is given or anything reached through it (handing it to `each(f)` or another function value

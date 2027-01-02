@@ -35,8 +35,8 @@ Where the compiler can't prove that work is independent, the work runs in order.
 | a `while` over the positions of a list | the same |
 | a call that waits, in the loop of a game | the frames go on meanwhile |
 
-Everything else runs in order. That goes for whatever prints or uses files, and for two calls of which one changes what the other reads. To see why a loop
-runs in order, build with `--optimization-report` ([compiler.md](compiler.md#read-what-was-not-optimised)).
+Everything else runs in order. That goes for whatever prints or uses files, and for two calls of which one changes what the other reads. To see whether a loop
+runs in bands, build with `--inspect=low-ir`: such a loop has a function `_parallel_...` of its own ([compiler.md](compiler.md#see-what-an-optimisation-did)).
 
 ### Reads in a row wait in turn
 
@@ -246,7 +246,7 @@ What to know about it:
   change it in between. So this waits in place too. Read it again after the wait, and it doesn't have to.
 - **A crash in it** stops the program, as anywhere.
 
-The compiler decides this for each wait. `--optimization-report` lists those that hold the frame, and why.
+The compiler decides this for each wait. In `--inspect=low-ir`, a call that lets the frame go on while it waits has a function `<name>$step`.
 
 ## The REPL answers at the waits
 

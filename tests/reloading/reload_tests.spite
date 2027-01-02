@@ -290,8 +290,8 @@ func test_a_development_build_lets_go_of_its_program_before_its_singletons() {
 
 func test_a_drop_in_a_development_build_is_placed_at_its_written_line() {
     var program = Started("reloading", "a_drop_in_a_development_build_is_placed_at_its_written_line")
-    program.flags = ["--hot-reload", "--optimization-report=.spite/reports/markup_drops.md"]
-    crash program.answers([" -> none!", "none! -> first!", "first! -> second!", "second", "drop places in slot.spite: true", "drop places past the end of slot.spite: 0"])
+    program.flags = ["--hot-reload", "--inspect=low-ir"]
+    crash program.answers([" -> none!", "none! -> first!", "first! -> second!", "second", "the drops of the panel in slot.spite are at lines: 4"])
 }
 
 func test_a_fault_on_a_damaged_heap_is_reported_in_a_session() {
@@ -524,8 +524,8 @@ func test_hot_reload_keeps_the_passed_children() {
 
 func test_hot_reload_proves_ranges() {
     var program = Started("reloading", "hot_reload_proves_ranges")
-    program.flags = ["--hot-reload", "--optimization-report=.spite/reports/hot_reload_proves_ranges.md"]
-    crash program.answers(["24", "14", "no parts", "2147441940", "`total + digit` keeps its overflow check: 'total' runs from -2147483648 to 2147483647 and 'digit' runs from 0 to 6, so the answer may not fit in an Integer", "`first * second` keeps its overflow check: 'first' runs from -2147483648 to 2147483647 and 'second' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--hot-reload", "--inspect=low-ir"]
+    crash program.answers(["24", "14", "no parts", "2147441940", "`total + digit` keeps its overflow check", "`amount / parts` keeps its overflow check", "`first * second` keeps its overflow check", "checks kept in hot_reload_proves_ranges.spite: 3"])
 }
 
 func test_hot_reload_reads_a_changed_enum_of_the_build() {
@@ -650,18 +650,14 @@ func test_proven_present_repl() {
 
 func test_range_proofs_repl_build() {
     var program = Started("reloading", "range_proofs_repl_build")
-    program.flags = ["--optimization-report=.spite/reports/range_proofs_repl_build.md", "--repl", "--hot-reload=false"]
-    crash program.answers(["spite> 20 20 10 8 100000 4", "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", ""])
+    program.flags = ["--inspect=low-ir", "--repl", "--hot-reload=false"]
+    crash program.answers(["spite> 20 20 10 8 100000 4", "`held + held` keeps its overflow check", "`growing + growing` keeps its overflow check", "checks kept in range_proofs_repl_build.spite: 2", ""])
 }
 
 func test_range_proofs_repl_port_build() {
     var program = Started("reloading", "range_proofs_repl_port_build")
-    program.flags = [
-        "--optimization-report=.spite/reports/range_proofs_repl_port_build.md"
-        "--repl-port={program.port}"
-        "--hot-reload=false"
-    ]
-    crash program.answers(["20 20 10 8 100000 4", "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir", "--repl-port={program.port}", "--hot-reload=false"]
+    crash program.answers(["20 20 10 8 100000 4", "`held + held` keeps its overflow check", "`growing + growing` keeps its overflow check", "checks kept in range_proofs_repl_port_build.spite: 2"])
 }
 
 func test_repl_line_waits_for_what_it_reads() {

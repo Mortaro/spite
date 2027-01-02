@@ -1,10 +1,11 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 var badges = List<Badge>()
 var spots = List<Spot>()
 
-func OptimizationReport() {
+func WhatABuildCouldNotOptimiseStaysInItsCode() {
+    load "../../../.shared/written_code"
     keep_badge()
     keep_copies()
     var names = List<String>()
@@ -67,24 +68,11 @@ func remember(kept: Spot) {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("# ") {
-            console.print(line)
-        } else if line.starts_with("## ") {
-            var heading = line.split(" (").first
-            crash heading != null
-            console.print(heading)
-        } else if line.starts_with("- [") and line.contains("optimization_report/optimization_report.spite") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    code.tell_checks("what_a_build_could_not_optimise_stays_in_its_code.spite")
+    var named = "WhatABuildCouldNotOptimiseStaysInItsCode"
+    var badges_made = code.made_on_the_heap("{named}.Badge")
+    var spots_made = code.made_on_the_heap("{named}.Spot")
+    console.print("badges made on the heap:", badges_made, "spots:", spots_made)
     change_what_was_copied()
 }
 
