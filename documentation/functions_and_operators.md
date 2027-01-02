@@ -939,32 +939,23 @@ func ReadOnlyError() {
 
 ### A value worked out from the object is a getter
 
-A getter builds nothing: it gives a plain value, or an object or a text that is already there. Anything that builds an object or a text, or does
-something, is a function. So `hero.weapon.damage = 5` always changes the hero's weapon, and the `()` in `body.normalized().x = 5` shows that the vector
-it changes is a new one.
+A getter gives a plain value or an object that is already there. Anything that makes a new object or does something is a function. So `hero.weapon.damage = 5`
+always changes the hero's weapon, and the `()` in `body.normalized().x = 5` shows that the vector it changes is a new one.
 
-- **A plain value** is a number, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
+- **A plain value** is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
 - **An object is already there** when it comes out of an attribute, a list or a dictionary of the object, a singleton, or another getter. If it is new on
   one way through the code, it is new.
-- **A text is already there** when it is written in quotes with nothing to fill in, or comes out of an attribute, an item or another getter. A text that is
-  joined, cut, changed, filled in with `{ }` or made from another value is a new one.
 - **Doing something** is writing an attribute, changing what the object holds, calling the system or waiting. A `fallback` is none of it.
 - **A function the language knows by its name** stays one, whatever it gives back: your own `copy()` or `deep_copy()` may return `this`, so that all copies
   share the object.
 
-Name a getter for what it is and not for what it does: `get_level`, `get_largest`, `get_is_tired`. Joining two names builds a new text, so it is a
-function:
+Name a getter for what it is and not for what it does: `get_full_name`, `get_trimmed`, `get_largest`:
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"
 var last_name = "Lovelace"
-var strength = 7
 
-func get_is_tired(): Boolean {
-    return strength < 3
-}
-
-func full_name(): String {
+func get_full_name(): String {
     return "{first_name} {last_name}"
 }
 ```
@@ -973,15 +964,14 @@ uses console = Console()
 
 func ComputedAttributeDoc() {
     var hero = Hero()
-    var name = hero.full_name()
-    console.print(name, hero.is_tired)
+    console.print(hero.full_name)
 }
 ```
 ```output
-Ada Lovelace false
+Ada Lovelace
 ```
 
-It is read without parentheses, in the standard library too: `names.count`, `names.is_empty`, `text.length`. Something that makes a new
+It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. Something that makes a new
 object keeps its parentheses, and its name has no `get_`:
 
 ```gdscript title=getter_rule/body.spite
