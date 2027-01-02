@@ -10,9 +10,10 @@ var text_buffer = "String.{library_members.buffer}"
 var text_owners = ["String", "Buffer"]
 var own_classes = Model.ProgramClasses()
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
-
-var joins = LowIntermediaryRepresentation.Lowering.TextJoins(LowIntermediaryRepresentation.Lowering.FunctionLowering(LowIntermediaryRepresentation.Lowering.FunctionLoweringState()))
-var numbers = LowIntermediaryRepresentation.Lowering.NumberTexts(LowIntermediaryRepresentation.Lowering.FunctionLowering(LowIntermediaryRepresentation.Lowering.FunctionLoweringState()))
+var lowering_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+var lowering = LowIntermediaryRepresentation.Lowering.FunctionLowering(lowering_state)
+var joins = LowIntermediaryRepresentation.Lowering.TextJoins(lowering)
+var numbers = LowIntermediaryRepresentation.Lowering.NumberTexts(lowering)
 
 var _this = -1
 var _most_bytes_inside = 15
@@ -138,30 +139,40 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
 
 # ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
 func most_bytes_of(value: Compiler.Value?): Integer {
-    if value == null {
-        return _unbounded
+    if value {
+        return most_bytes_in(value)
     }
-    var inner: Compiler.Value = value
-    while inner.class == HighIntermediaryRepresentation.Values.Conversion and plain_conversions.contains(inner.kind) {
-        inner = inner.converted
+    return _unbounded
+}
+
+func most_bytes_in(inner: Compiler.Value): Integer {
+    if inner.class == HighIntermediaryRepresentation.Values.Conversion and plain_conversions.contains(inner.kind) {
+        return most_bytes_of(inner.converted)
     }
     if inner.class == HighIntermediaryRepresentation.Values.TextConstant {
         return inner.text.length
     }
-    if inner.class != HighIntermediaryRepresentation.Values.Call {
-        return _unbounded
+    if inner.class == HighIntermediaryRepresentation.Values.Call {
+        return most_bytes_of_a_call(inner)
     }
-    if joins.is_a_join(inner) {
-        crash inner.receiver
-        var left = most_bytes_of(inner.receiver)
-        var right = most_bytes_of(inner.arguments[0])
+    return _unbounded
+}
+
+func most_bytes_of_a_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    if joins.is_a_join(call) {
+        var left = most_bytes_of(call.receiver)
+        var right = most_bytes_of(call.arguments[0])
         return left + right
     }
-    var number = numbers.shown_number_of(inner)
-    if number == null or not numbers.is_held_as_a_value(number) {
-        return _unbounded
+    var number = numbers.shown_number_of(call)
+    if number and numbers.is_held_as_a_value(number) {
+        return digits_of(number.value_type)
     }
-    if number.value_type.name == "Long" {
+    return _unbounded
+}
+
+func digits_of(number_type: Model.Type): Integer {
+    if number_type.name == "Long" {
         return _digits_of_a_long
     }
     return _digits_of_an_integer

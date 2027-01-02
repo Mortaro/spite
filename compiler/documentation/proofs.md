@@ -3182,19 +3182,23 @@ every build.
   [a drop keeps nothing of its object](#a-drop-keeps-nothing-of-its-object), where a function value and a call
   through a shape are taken to keep it), or copied into the same
   attribute of another object, in a program where `String`'s own `_buffer` follows the same rule: no function
-  keeps a text's `Buffer`. A read kept in a local, answered, stored into another attribute or a list, handed to a
+  keeps a text's `Buffer`, and where every text stored into it is known while compiling to have at most 15 bytes: a
+  written text, the digits of an `Integer` (11 at most) or a `Long` (20), or a join of those, so a long text never
+  pays for the second word (D5797: a text given from outside may be of any length, and the words were measured to
+  cost a long text a quarter of its time). A read kept in a local, answered, stored into another attribute or a list, handed to a
   call that keeps it, or read or written through a shape leaves the attribute alone. A read by reflection is
   handed to the constructor of its `Attribute`, which keeps it, so it leaves the attribute alone too. Builds that
   reload and builds that are not optimised find nothing. `--inspect=high-ir` ends with the attributes it found and,
   for each one it left alone, the first reason.
-- **Buys**, once built: a text of up to 15 bytes kept in such an attribute needs no allocation
+- **Buys**: a text of up to 15 bytes kept in such an attribute needs no allocation of its own
   ([techniques.md](techniques.md#short-text-inside-a-16-byte-string-measured-before-it-was-built)).
 - **Lives in**: the high proof `proofs/short_texts_in_their_object`, placed by
   `high_optimization_passes/proving/short_texts_in_their_object.spite`, which asks `Keeping`
   (`proofs/disposals_keep_nothing_of_this/keeping.spite`, `counts_what_it_cannot_see`) about each call. It records
   `HighProgram.short_texts_in_their_object` and `HighProgram.short_texts_apart`, which `Outputs.short_texts_told`
   prints.
-- **Checked by**: tests/optimizing/short_texts_kept_in_their_object (a text only compared is found, one handed to a
+- **Checked by**: tests/optimizing/short_texts_kept_in_their_object (a text only compared is found and takes no
+  block of its own, one that may be longer than 15 bytes, one handed to a
   list and one read by reflection are not).
 
 ### A default replaced before any read is not made
