@@ -2335,6 +2335,10 @@ Since the caller goes on after a mistake it told, it never crashes on the value 
 call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
 would end the compile with the errors of the other functions untold.
 
+So the mistakes that need only the files are told together, before anything is built: a syntax mistake in one file and
+a name one file declares twice in another come from one compile that built no function
+(`tests/compiling/errors_of_the_files_are_told_together`).
+
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
 skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
