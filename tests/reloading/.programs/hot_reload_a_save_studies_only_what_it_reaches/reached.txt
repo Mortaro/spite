@@ -1,0 +1,97 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _most_waits = 6000
+var _saves = 0
+var _few_at_most = 50
+var _whole_at_least = 5000
+
+func Reached() {
+    var parts = Parts()
+    var first = Part0()
+    first.touch()
+    console.print("the parts answer {parts.all(1)}")
+    wait_for_the_server()
+    save_and_tell("one more line", first, "    count = count + 2\n")
+    save_and_tell("a number", first, "    count = count + 3\n")
+    save_and_tell("a call of its own function", first, "    touch()\n")
+    save_and_tell("a new object in a local", first, "    var made = Part1()\n    made.next = null\n    made.touch()\n")
+    save_and_tell("an object stored into its own attribute", first, "    next = null\n")
+    save_and_tell("a number stored into another object", first, "    if next \{\n        next.count = 3\n    }\n")
+    save_and_tell("a call of an object in a local", first, "    var other = next\n    if other \{\n        other.touch()\n    }\n")
+    save_and_tell("an object stored into one in a local", first, "    var other = next\n    if other \{\n        other.next = null\n    }\n")
+    console.print("the parts answer {parts.all(1)}")
+}
+
+func save_and_tell(what: String, first: Part0, lines: String) {
+    var before = log_text()
+    _saves = _saves + 1
+    var wanted = _saves + 1
+    write_the_first(lines, wanted)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while first.version() != wanted and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var told = "not told"
+    while told == "not told" and waited < _most_waits {
+        var log = log_text()
+        var added = log.slice(before.length, log.length)
+        crash added != null
+        told = studies_in(added)
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("{what}: {told}")
+}
+
+func studies_in(added: String): String {
+    if added.contains("answered full") {
+        return "compiled in full"
+    }
+    var pieces = added.split(" functions studied")
+    if pieces.count < 2 or pieces.first == null {
+        return "not told"
+    }
+    var words = pieces.first.split(" ")
+    var last = words.last
+    crash last
+    var studied: Integer? = last
+    crash studied != null
+    if studied <= _few_at_most {
+        return "only what it reaches"
+    }
+    if studied >= _whole_at_least {
+        return "the whole program"
+    }
+    return "{studied} functions"
+}
+
+func write_the_first(lines: String, version: Integer) {
+    var path = build.program.joined("part0.spite")
+    var file = File(path)
+    var version_text = "func version(): Integer \{\n    count = count + 1\n{lines}    return {version}\n}\n"
+    var touch_text = "func touch() \{\n    count = count + 1\n    fallback next\n    count = count + next.count\n}\n"
+    crash file.write_string("var next: Part1? = null\nvar count = 0\n\n{version_text}\n{touch_text}")
+}
+
+func log_text(): String {
+    var path = build.program.joined(".spite/build/reached.compile_server.log")
+    var file = File(path)
+    var log = file.read_as_string()
+    fallback log
+    return log
+}
+
+func wait_for_the_server() {
+    var path = build.program.joined(".spite/build/reached.compile_server")
+    var file = File(path)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file.exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}

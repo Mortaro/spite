@@ -1,0 +1,120 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _parts = 50
+var _functions_in_a_part = 100
+
+# ../../../../compiler/documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func HotReloadASaveStudiesOnlyWhatItReaches() {
+    var outside = build.program.joined("reached_studies")
+    var child = outside.joined("reached")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var log_path = child.joined(".spite/build/reached.compile_server.log")
+    remove_a_file(log_path)
+    var server_path = child.joined(".spite/build/reached.compile_server")
+    remove_a_file(server_path)
+    var reached_path = child.joined("reached.spite")
+    copy_a_text("reached.txt", reached_path)
+    var first_path = child.joined("part0.spite")
+    copy_a_text("first.txt", first_path)
+    var index = 1
+    while index <= _parts {
+        write_a_part(child, index)
+        index = index + 1
+    }
+    write_the_parts(child)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+}
+
+func write_a_part(folder: Path, index: Integer) {
+    var next = index + 1
+    if index == _parts {
+        next = 0
+    }
+    var lines = ["var next: Part{next}? = null", "var count = 0", ""]
+    var step = 0
+    while step < _functions_in_a_part {
+        lines.append("func step{step}(amount: Integer): Integer \{")
+        lines.append("    count = amount + 1")
+        if step + 1 < _functions_in_a_part {
+            lines.append("    count = count + step{step + 1}(amount)")
+        }
+        lines.append("    return count")
+        lines.append("}")
+        lines.append("")
+        step = step + 1
+    }
+    lines.append("func touch() \{")
+    lines.append("    count = count + 1")
+    lines.append("    fallback next")
+    lines.append("    count = count + next.count")
+    lines.append("}")
+    var name: Path? = "part{index}.spite"
+    crash name
+    var part_path = folder.joined(name)
+    write_the_lines(part_path, lines)
+}
+
+func write_the_parts(folder: Path) {
+    var lines = ["func all(amount: Integer): Integer \{", "    var sum = 0"]
+    var index = 1
+    while index <= _parts {
+        lines.append("    var part{index} = Part{index}()")
+        lines.append("    part{index}.touch()")
+        lines.append("    sum = sum + part{index}.step0(amount)")
+        index = index + 1
+    }
+    lines.append("    return sum")
+    lines.append("}")
+    var parts_path = folder.joined("parts.spite")
+    write_the_lines(parts_path, lines)
+}
+
+func write_the_lines(path: Path, lines: List<String>) {
+    var text = lines.join("\n")
+    var file = File(path)
+    crash file.write_string("{text}\n")
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.contains("note:") and not trimmed.starts_with("spite:")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
