@@ -635,7 +635,8 @@ A class without an `equals` gets one that compares all attributes with their own
 two lists of equal points.
 
 - Lists are equal when they hold equal items in the same order, dictionaries when they hold equal values under the same keys.
-- Values of different classes are never equal, and `null` is equal only to `null`.
+- Values of different classes are never equal, and `null` is equal only to `null`. Two numbers are the exception: values typed
+  [`Number`](values_and_types.md#a-number-library-declares-the-type-it-needs) are equal when they are worth the same, whatever their classes.
 - Objects that point back at each other are fine. A tree and its `deep_copy()` are equal. A branch copied alone has no parent, so it
   differs from the branch it was copied from.
 - A singleton is one object, and so is a class held as a `Class`. An enum is compared by its value.

@@ -564,15 +564,29 @@ func call_the_fillers(
     var class_id = two_words.class_of_a_receiver(receiver)
     var after = lowering.new_block()
     var fillers = state.layout.reached_fillers(call.shape.key)
+    var worths = NumberWorths(state)
+    var numbers = worths.number_fillers(fillers)
+    var unlike_classes = -1
+    if call.shape.compares_the_held_class and numbers.count > 1 {
+        unlike_classes = lowering.new_block()
+    }
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        call_a_filler(call, filler, receiver, class_id, arguments, target, presence, after)
+        call_a_filler(call, filler, receiver, class_id, arguments, target, presence, after, unlike_classes)
         index = index + 1
     }
     var label = lowering.text_label("spite: no class fills '{call.shape.name}' here, at {state.path}:{state.line}\n")
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
+    if unlike_classes >= 0 {
+        lowering.switch_to(unlike_classes)
+        var their_value = the_compared_value(call, arguments)
+        var alike = worths.compared(receiver, their_value, numbers)
+        var answered = LowIntermediaryRepresentation.Instructions.Copy(target, alike)
+        lowering.emit(answered)
+        lowering.jump_to(after)
+    }
     lowering.switch_to(after)
 }
 
@@ -615,6 +629,7 @@ func call_a_filler(
     target: Integer,
     presence: Integer,
     after: Integer,
+    unlike_classes: Integer,
 ) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
@@ -631,7 +646,7 @@ func call_a_filler(
     lowering.emit(test)
     lowering.switch_to(calling)
     if call.shape.compares_the_held_class {
-        compare_a_held_class(call, filler, received, arguments, target, after)
+        compare_a_held_class(call, filler, received, arguments, target, after, unlike_classes)
         lowering.switch_to(next)
         return
     }
@@ -687,7 +702,8 @@ func call_a_filler(
         lowering.switch_to(next)
         return
     }
-    var own_arguments = check_own_class_arguments(call, filler, arguments)
+    var own_classes = OwnClassArguments(state)
+    var own_arguments = own_classes.checked(call, filler, arguments)
     var passed = List<Integer>()
     passed.append(own)
     own_arguments.each(passed.append)
@@ -818,19 +834,13 @@ func compare_a_held_class(
     arguments: List<Integer>,
     target: Integer,
     after: Integer,
+    unlike_classes: Integer,
 ) {
     var lowering = FunctionLowering(state)
     var two_words = TwoWordValues(state)
     var receiver = received.value
-    var other = arguments[0]
-    crash other != null
-    var their_value = Lowered(other, -1)
-    if call.arguments.first and lowering.carries_its_class(call.arguments.first.value_type) {
-        var their_class = arguments[1]
-        crash their_class != null
-        their_value = Lowered(other, their_class)
-        their_value.holds_a_class = true
-    }
+    var their_value = the_compared_value(call, arguments)
+    var other = their_value.value
     var filler_key = state.layout.box_key_of(filler)
     var wanted_register = lowering.class_id_constant(filler_key)
     var other_class = lowering.new_register()
@@ -856,10 +866,15 @@ func compare_a_held_class(
     var test = LowIntermediaryRepresentation.Instructions.Branch(same_class, comparing, differing)
     lowering.emit(test)
     lowering.switch_to(differing)
-    var unequal = lowering.constant(0)
-    var answered_unequal = LowIntermediaryRepresentation.Instructions.Copy(target, unequal)
-    lowering.emit(answered_unequal)
-    lowering.jump_to(after)
+    var worths = NumberWorths(state)
+    if unlike_classes >= 0 and worths.is_a_number(filler) {
+        lowering.jump_to(unlike_classes)
+    } else {
+        var unequal = lowering.constant(0)
+        var answered_unequal = LowIntermediaryRepresentation.Instructions.Copy(target, unequal)
+        lowering.emit(answered_unequal)
+        lowering.jump_to(after)
+    }
     lowering.switch_to(comparing)
     var own = receiver
     var theirs = other
@@ -903,6 +918,20 @@ func compare_a_held_class(
     lowering.jump_to(after)
 }
 
+func the_compared_value(call: HighIntermediaryRepresentation.Values.ShapeCall, arguments: List<Integer>): Lowered {
+    var lowering = FunctionLowering(state)
+    var other = arguments[0]
+    crash other != null
+    var their_value = Lowered(other, -1)
+    if call.arguments.first and lowering.carries_its_class(call.arguments.first.value_type) {
+        var their_class = arguments[1]
+        crash their_class != null
+        their_value = Lowered(other, their_class)
+        their_value.holds_a_class = true
+    }
+    return their_value
+}
+
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func held_equals_key(filler: Model.Type): String {
     var language_names = Model.LanguageNames()
@@ -927,110 +956,6 @@ func enum_model_of(enum_key: String): Model.EnumModel {
     var made = owner.enum_named(simple)
     crash made
     return made
-}
-
-func check_own_class_arguments(
-    call: HighIntermediaryRepresentation.Values.ShapeCall,
-    filler: Model.Type,
-    arguments: List<Integer>,
-): List<Integer> {
-    var given = arguments.copy()
-    var model = state.layout.program.class_named(filler.name)
-    if model == null {
-        return given
-    }
-    var filling = model.function_named(call.member.name)
-    if filling == null {
-        return given
-    }
-    var index = 0
-    while index < filling.parameters.count and index < arguments.count {
-        var parameter = filling.parameters[index]
-        var wanted = call.member.parameters[index]
-        var argument = arguments[index]
-        var takes_a_number = parameter.parameter_type.kind == 'scalar'
-        var takes_an_object = parameter.parameter_type.kind == 'object'
-        var takes_its_own = parameter.parameter_type.name == filler.name and (takes_an_object or takes_a_number)
-        if wanted and takes_its_own and wanted.parameter_type.kind == 'shape' {
-            check_an_own_class(call, model, argument)
-            if takes_a_number {
-                given[index] = number_out_of_its_box(argument)
-            }
-        }
-        index = index + 1
-    }
-    return given
-}
-
-# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
-func number_out_of_its_box(boxed: Integer): Integer {
-    var lowering = FunctionLowering(state)
-    var number = lowering.new_register()
-    var unboxed = LowIntermediaryRepresentation.Instructions.Load(number, boxed, 16, 'bits_64', true, "", false)
-    lowering.emit(unboxed)
-    return number
-}
-
-func check_an_own_class(
-    call: HighIntermediaryRepresentation.Values.ShapeCall,
-    model: Model.ClassModel,
-    argument: Integer,
-) {
-    var lowering = FunctionLowering(state)
-    var argument_class = lowering.new_register()
-    var loaded = state.program.class_word_read(argument_class, argument)
-    lowering.emit(loaded)
-    var fillers = state.layout.program.fillers_of(call.shape.key)
-    var index = 0
-    while index < fillers.count {
-        var other = fillers[index]
-        if other.name != model.key {
-            stop_on_another_class(call, model, other, argument_class)
-        }
-        index = index + 1
-    }
-}
-
-func stop_on_another_class(
-    call: HighIntermediaryRepresentation.Values.ShapeCall,
-    model: Model.ClassModel,
-    other: Model.Type,
-    argument_class: Integer,
-) {
-    var lowering = FunctionLowering(state)
-    var other_key = state.layout.box_key_of(other)
-    var other_register = lowering.class_id_constant(other_key)
-    var same = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(
-        same,
-        'equal',
-        argument_class,
-        other_register,
-        true,
-    )
-    lowering.emit(compared)
-    var stopping = lowering.new_block()
-    var next = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(same, stopping, next)
-    lowering.emit(test)
-    lowering.switch_to(stopping)
-    var other_shown = other.name
-    var other_model = state.layout.program.class_named(other.name)
-    if other_model {
-        other_shown = other_model.shown
-    }
-    var own_article = article_of(model.shown)
-    var other_article = article_of(other_shown)
-    var written = call.shown
-    if written.is_empty {
-        written = "{call.shape.name}.{call.member.name}"
-    }
-    var label = lowering.text_label(
-        "spite: '{written}' works in {own_article} {model.shown}, the class of its left side, and its right side is {other_article} {other_shown}, which is not one, at {state.path}:{state.line} in {state.reported_function}\n",
-    )
-    var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
-    lowering.emit(stopped)
-    lowering.switch_to(next)
 }
 
 func fills_with_an_attribute(call: HighIntermediaryRepresentation.Values.ShapeCall, filler: Model.Type): Boolean {

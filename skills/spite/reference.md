@@ -1253,7 +1253,9 @@ its read is the error everywhere.
   always equals itself; a `List` compares its items in order, a `Dictionary` its values key by key; singletons
   and enums compare as before; a value typed by a `type` or a union, in an attribute or written
   `a == b`, compares through the class it holds: the same class calls that class's `equals`, different classes are
-  not equal, two `null`s are equal, `null` never equals a value; such a value goes on the left, `held == circle`,
+  not equal, except two numbers (a value typed `Number`, or any `type` or union holding numbers), which are equal when they are
+  worth the same, exactly (`Long` 3, `Integer` 3 and `Double` 3.0 are; `Long` 9007199254740993 and `Double` 9007199254740992.0 are not;
+  not-a-number equals nothing), also in `contains` and `index_of`; two `null`s are equal, `null` never equals a value; such a value goes on the left, `held == circle`,
   and `circle == held` is swapped to it with a `fixed:` line). `a === b` asks for the very
   same object and `a !== b` for not (no function; on one class, a `type`, a function value (the same function on the very same
   instance) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
