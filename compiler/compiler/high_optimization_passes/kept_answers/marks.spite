@@ -5,7 +5,7 @@ var asked_key = ""
 var reads = List<String>()
 var found = List<Mark>()
 var gives_up = false
-var reaching = Dictionary<String, Boolean>()
+var askers = Dictionary<String, Boolean>()
 var nothing_named = List<String>()
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var no_body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -19,12 +19,12 @@ func Marks(starting_reaches: HighOptimizationPasses.RepeatedCalls.Reaches, start
 }
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
-func plan_for(key: String, read: List<String>) {
+func plan_for(key: String, read: List<String>, asking: Dictionary<String, Boolean>) {
     asked_key = key
     reads = read
     found = List<Mark>()
     gives_up = false
-    reaching = Dictionary<String, Boolean>()
+    askers = asking
 }
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
@@ -146,39 +146,21 @@ func writes_by_itself(effects: HighOptimizationPasses.RepeatedCalls.Effects): Bo
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func may_reach_the_asked(value: Compiler.Value): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        return key_reaches(value.function.key)
+        return askers.contains(value.function.key)
     }
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
         return making_reaches(value)
     }
-    return is_unseen_work(value)
-}
-
-func is_unseen_work(value: Compiler.Value): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Function.Value or value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
-        return true
-    }
-    return value.class == HighIntermediaryRepresentation.Values.ShapeCall or value.class == HighIntermediaryRepresentation.Values.ForeignCall
+    return false
 }
 
 func making_reaches(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
     var defaults = "{made.value_type.name}._attribute_defaults"
-    if reaches.has_a_body(defaults) and key_reaches(defaults) {
+    if askers.contains(defaults) {
         return true
     }
     fallback made.constructor
-    return key_reaches(made.constructor.key)
-}
-
-func key_reaches(key: String): Boolean {
-    var known = reaching[key]
-    if known != null {
-        return known
-    }
-    var reached = reaches.reached_from(key)
-    var does = reached.contains(asked_key)
-    reaching[key] = does
-    return does
+    return askers.contains(made.constructor.key)
 }
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
@@ -190,6 +172,13 @@ func writes_through_others(value: Compiler.Value): Boolean {
         return making_writes(value)
     }
     return is_unseen_work(value) or value.class == HighIntermediaryRepresentation.Values.NumberRoom
+}
+
+func is_unseen_work(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value or value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        return true
+    }
+    return value.class == HighIntermediaryRepresentation.Values.ShapeCall or value.class == HighIntermediaryRepresentation.Values.ForeignCall
 }
 
 func making_writes(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {

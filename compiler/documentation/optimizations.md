@@ -7419,10 +7419,12 @@ object or a decimal number, since keeping it would hold the object or compare `-
 [calls in a row](#independent-calls-in-a-row-run-at-once) run such calls at once and a kept answer would stop that; a function
 that reads a list of constants the compiler [makes once](#a-list-of-constants-nothing-changes-is-made-once), and any function of an entry
 class with an attribute the compiler made again, took out or folded, since the new attributes would not fit that class's shape; a statement that writes
-what the function reads through a function of another class and also asks the function, since the write could come first. A program without such a
-function is compiled as before.
+what the function reads through a function of another class and also asks the function, since the write could come first; a function
+that is asked by one taken as a function value, or by one with the name of a function of a type, since that call shows nowhere. A
+program without such a function is compiled as before.
 **What a program can observe:** the time. Checked by `tests/optimizing/a_function_asked_often_keeps_its_last_answer`,
-`tests/optimizing/a_function_beside_a_started_call_keeps_nothing` and `tests/optimizing/a_function_beside_a_constant_list_keeps_nothing`.
+`tests/optimizing/a_function_beside_a_started_call_keeps_nothing`, `tests/optimizing/a_function_beside_a_constant_list_keeps_nothing`
+and `tests/optimizing/a_kept_answer_asked_out_of_sight_stays_right`.
 
 Lives in `high_optimization_passes/kept_answers`, after the passes that work out answers while compiling, which a written function would stop,
 and before loops are split over threads.

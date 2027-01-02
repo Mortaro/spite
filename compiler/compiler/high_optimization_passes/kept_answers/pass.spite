@@ -6,6 +6,7 @@ uses scalars = Model.Scalars()
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var reaches: HighOptimizationPasses.RepeatedCalls.Reaches? = null
+var askers: Askers? = null
 var walk = Proofs.FixpointLoops.ValueWalk()
 var asked = Dictionary<String, Integer>()
 var asked_again = Dictionary<String, Boolean>()
@@ -61,6 +62,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     var folded = high.folded_attributes.keys()
     fallback not rebuilt.any(is_of_the_owner) and not absent.any(is_of_the_owner) and not folded.any(is_of_the_owner)
     reaches = HighOptimizationPasses.RepeatedCalls.Reaches(high)
+    askers = Askers(high)
     var kept = candidates.filter(is_worth_keeping)
     kept.each(keep_the_answers_of)
 }
@@ -226,9 +228,12 @@ func is_made_again_when_read(slot: String): Boolean {
 func keep_the_answers_of(built: HighIntermediaryRepresentation.HighFunction) {
     crash reaches
     var key = built.function.key
+    crash askers
+    var asking = askers.askers_of(key)
+    fallback not askers.is_asked_unseen(asking)
     var reads = reaches.everything_read_by(key)
     var marks = Marks(reaches, own_functions)
-    marks.plan_for(key, reads)
+    marks.plan_for(key, reads, asking)
     var index = 0
     while index < own_bodies.count {
         var own = own_bodies[index]
