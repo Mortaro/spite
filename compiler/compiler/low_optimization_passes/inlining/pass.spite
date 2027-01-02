@@ -780,8 +780,9 @@ func guard_the_call(
     passed_arguments = List<Integer>()
     var parameter = 0
     while parameter < callee.parameter_count {
-        var argument = call.arguments[parameter]
-        crash argument != null
+        var argument_register = call.arguments[parameter]
+        crash argument_register
+        var argument = argument_register.number
         passed_arguments.append(argument)
         parameter = parameter + 1
     }
@@ -1029,7 +1030,7 @@ func passes_a_made_object(
     }
     var index = 0
     while index < call.arguments.count {
-        var argument = call.arguments[index]
+        var argument = call.arguments[index].number
         if made_registers[argument] == true {
             return true
         }
@@ -1113,8 +1114,9 @@ func inline_the_call(
     passed_arguments = List<Integer>()
     var parameter = 0
     while parameter < callee.parameter_count {
-        var argument = call.arguments[parameter]
-        crash argument != null
+        var argument_register = call.arguments[parameter]
+        crash argument_register
+        var argument = argument_register.number
         if writes_the_parameter(callee, parameter) {
             passed_arguments.append(-1)
             var passed = LowIntermediaryRepresentation.Instructions.Copy(register_base + parameter, argument)
@@ -1247,34 +1249,34 @@ func writes_the_parameter(callee: LowIntermediaryRepresentation.LowFunction, par
 
 func copy_into(made: LowIntermediaryRepresentation.LowBlock, instruction: Compiler.Instruction) {
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Constant: copy_constant(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Copy: copy_copy(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: copy_arithmetic(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Constant: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Copy: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Arithmetic: copy_moved(made, instruction)
         LowIntermediaryRepresentation.Instructions.Check: copy_check(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Compare: copy_compare(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Load: copy_load(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Store: copy_store(made, instruction)
-        LowIntermediaryRepresentation.Instructions.CopyBytes: copy_copy_bytes(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Compare: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Load: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Store: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.CopyBytes: copy_moved(made, instruction)
         LowIntermediaryRepresentation.Instructions.Jump: copy_jump(made, instruction)
         LowIntermediaryRepresentation.Instructions.Branch: copy_branch(made, instruction)
         LowIntermediaryRepresentation.Instructions.Return: copy_return(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Stop: copy_stop(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: copy_decimal_arithmetic(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: copy_decimal_compare(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: copy_decimal_conversion(made, instruction)
-        LowIntermediaryRepresentation.Instructions.FrameRoom: copy_frame_room(made, instruction)
-        LowIntermediaryRepresentation.Instructions.DataAddress: copy_data_address(made, instruction)
-        LowIntermediaryRepresentation.Instructions.FunctionAddress: copy_function_address(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Stop: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.FrameRoom: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.DataAddress: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: copy_moved(made, instruction)
         LowIntermediaryRepresentation.Instructions.Retain: copy_retain(made, instruction)
         LowIntermediaryRepresentation.Instructions.Call: copy_call(made, instruction)
         LowIntermediaryRepresentation.Instructions.CallAt: copy_call_at(made, instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadIdentity: copy_thread_identity(made, instruction)
-        LowIntermediaryRepresentation.Instructions.CompareExchange: copy_compare_exchange(made, instruction)
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: copy_atomic_add(made, instruction)
-        LowIntermediaryRepresentation.Instructions.ImportCall: copy_import_call(made, instruction)
-        LowIntermediaryRepresentation.Instructions.SystemPrimitive: copy_system_primitive(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Allocate: copy_allocate(made, instruction)
-        LowIntermediaryRepresentation.Instructions.Free: copy_free(made, instruction)
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.CompareExchange: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.ImportCall: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Allocate: copy_moved(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Free: copy_moved(made, instruction)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: crash
         LowIntermediaryRepresentation.Instructions.Resize: crash
         LowIntermediaryRepresentation.Instructions.OpenLibrary: crash
@@ -1283,79 +1285,34 @@ func copy_into(made: LowIntermediaryRepresentation.LowBlock, instruction: Compil
         LowIntermediaryRepresentation.Instructions.JoinThread: crash
         LowIntermediaryRepresentation.Instructions.Exit: crash
         LowIntermediaryRepresentation.Instructions.VectorLoop: crash
-        LowIntermediaryRepresentation.Instructions.Select: copy_select(made, instruction)
+        LowIntermediaryRepresentation.Instructions.Select: copy_moved(made, instruction)
     }
 }
 
-func copy_select(
-    made: LowIntermediaryRepresentation.LowBlock,
-    selecting: LowIntermediaryRepresentation.Instructions.Select,
-) {
-    var copied = selecting.copy()
-    copied.target = moved(selecting.target.number)
-    copied.condition = moved(selecting.condition.number)
-    copied.when_true = moved(selecting.when_true.number)
-    copied.when_false = moved(selecting.when_false.number)
+# ../../../documentation/low_representation.md#a-register-is-a-class-of-its-own
+func copy_moved(made: LowIntermediaryRepresentation.LowBlock, instruction: Compiler.Instruction) {
+    var copied = instruction.copy()
+    copied.attributes.each(move_a_register)
     made.instructions.append(copied)
 }
 
-func copy_decimal_arithmetic(
-    made: LowIntermediaryRepresentation.LowBlock,
-    arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
-) {
-    var copied = arithmetic.copy()
-    copied.target = moved(arithmetic.target.number)
-    copied.left = moved(arithmetic.left.number)
-    copied.right = moved(arithmetic.right.number)
-    made.instructions.append(copied)
-}
-
-func copy_decimal_compare(
-    made: LowIntermediaryRepresentation.LowBlock,
-    compare: LowIntermediaryRepresentation.Instructions.Decimal.Compare,
-) {
-    var copied = compare.copy()
-    copied.target = moved(compare.target.number)
-    copied.left = moved(compare.left.number)
-    copied.right = moved(compare.right.number)
-    made.instructions.append(copied)
-}
-
-func copy_decimal_conversion(
-    made: LowIntermediaryRepresentation.LowBlock,
-    conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion,
-) {
-    var copied = conversion.copy()
-    copied.target = moved(conversion.target.number)
-    copied.source = moved(conversion.source.number)
-    made.instructions.append(copied)
-}
-
-func copy_frame_room(
-    made: LowIntermediaryRepresentation.LowBlock,
-    room: LowIntermediaryRepresentation.Instructions.FrameRoom,
-) {
-    var copied = room.copy()
-    copied.target = moved(room.target.number)
-    made.instructions.append(copied)
-}
-
-func copy_data_address(
-    made: LowIntermediaryRepresentation.LowBlock,
-    address: LowIntermediaryRepresentation.Instructions.DataAddress,
-) {
-    var copied = address.copy()
-    copied.target = moved(address.target.number)
-    made.instructions.append(copied)
-}
-
-func copy_function_address(
-    made: LowIntermediaryRepresentation.LowBlock,
-    address: LowIntermediaryRepresentation.Instructions.FunctionAddress,
-) {
-    var copied = address.copy()
-    copied.target = moved(address.target.number)
-    made.instructions.append(copied)
+# ../../../documentation/low_representation.md#a-register-is-a-class-of-its-own
+func move_a_register(attribute: Attribute<Console.Shown?>) {
+    if attribute.class == LowIntermediaryRepresentation.Register {
+        attribute.value = moved(attribute.value.number)
+        return
+    }
+    if attribute.class == List<LowIntermediaryRepresentation.Register> {
+        attribute.value = moved_every(attribute.value)
+        return
+    }
+    if attribute.class == List<Integer> {
+        attribute.value = attribute.value.copy()
+        return
+    }
+    if attribute.class == List<String> {
+        attribute.value = attribute.value.copy()
+    }
 }
 
 func copy_retain(
@@ -1363,7 +1320,7 @@ func copy_retain(
     retain: LowIntermediaryRepresentation.Instructions.Retain,
 ) {
     var copied = retain.copy()
-    copied.object = moved(retain.object.number)
+    copied.attributes.each(move_a_register)
     if caller_counts_alone {
         copied.is_atomic = false
     }
@@ -1372,9 +1329,7 @@ func copy_retain(
 
 func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermediaryRepresentation.Instructions.Call) {
     var copied = call.copy()
-    copied.target = moved(call.target.number)
-    copied.arguments = moved_every(call.arguments)
-    copied.presence = moved(call.presence.number)
+    copied.attributes.each(move_a_register)
     if caller_counts_alone and call.function == "_release" {
         copied.counts_plainly = true
     }
@@ -1397,112 +1352,11 @@ func copy_call_at(
     call: LowIntermediaryRepresentation.Instructions.CallAt,
 ) {
     var copied = call.copy()
-    copied.decimal_sizes = copied.decimal_sizes.copy()
-    copied.struct_words = copied.struct_words.copy()
-    copied.reaching_functions = copied.reaching_functions.copy()
-    copied.target = moved(call.target.number)
-    copied.address = moved(call.address.number)
-    copied.arguments = moved_every(call.arguments)
-    copied.presence = moved(call.presence.number)
+    copied.attributes.each(move_a_register)
     if copied.place.is_empty {
         copied.place = callee_call_place
     }
     copied.frames = call_frames.joined(call.frames, inlined_frames)
-    made.instructions.append(copied)
-}
-
-func copy_thread_identity(
-    made: LowIntermediaryRepresentation.LowBlock,
-    identity: LowIntermediaryRepresentation.Instructions.ThreadIdentity,
-) {
-    var copied = identity.copy()
-    copied.target = moved(identity.target.number)
-    made.instructions.append(copied)
-}
-
-func copy_compare_exchange(
-    made: LowIntermediaryRepresentation.LowBlock,
-    exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange,
-) {
-    var copied = exchanging.copy()
-    copied.target = moved(exchanging.target.number)
-    copied.address = moved(exchanging.address.number)
-    copied.expected = moved(exchanging.expected.number)
-    copied.desired = moved(exchanging.desired.number)
-    made.instructions.append(copied)
-}
-
-func copy_atomic_add(
-    made: LowIntermediaryRepresentation.LowBlock,
-    adding: LowIntermediaryRepresentation.Instructions.AtomicAdd,
-) {
-    var copied = adding.copy()
-    copied.target = moved(adding.target.number)
-    copied.address = moved(adding.address.number)
-    made.instructions.append(copied)
-}
-
-func copy_import_call(
-    made: LowIntermediaryRepresentation.LowBlock,
-    calling: LowIntermediaryRepresentation.Instructions.ImportCall,
-) {
-    var copied = calling.copy()
-    copied.decimal_sizes = copied.decimal_sizes.copy()
-    copied.target = moved(calling.target.number)
-    copied.arguments = moved_every(calling.arguments)
-    made.instructions.append(copied)
-}
-
-func copy_system_primitive(
-    made: LowIntermediaryRepresentation.LowBlock,
-    calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive,
-) {
-    var copied = calling.copy()
-    copied.target = moved(calling.target.number)
-    copied.arguments = moved_every(calling.arguments)
-    made.instructions.append(copied)
-}
-
-func copy_allocate(
-    made: LowIntermediaryRepresentation.LowBlock,
-    allocate: LowIntermediaryRepresentation.Instructions.Allocate,
-) {
-    var copied = allocate.copy()
-    copied.target = moved(allocate.target.number)
-    copied.size = moved(allocate.size.number)
-    made.instructions.append(copied)
-}
-
-func copy_free(made: LowIntermediaryRepresentation.LowBlock, freed: LowIntermediaryRepresentation.Instructions.Free) {
-    var copied = freed.copy()
-    copied.pointer = moved(freed.pointer.number)
-    made.instructions.append(copied)
-}
-
-func copy_constant(
-    made: LowIntermediaryRepresentation.LowBlock,
-    constant: LowIntermediaryRepresentation.Instructions.Constant,
-) {
-    var copied = constant.copy()
-    copied.target = moved(constant.target.number)
-    made.instructions.append(copied)
-}
-
-func copy_copy(made: LowIntermediaryRepresentation.LowBlock, copy: LowIntermediaryRepresentation.Instructions.Copy) {
-    var copied = copy.copy()
-    copied.target = moved(copy.target.number)
-    copied.source = moved(copy.source.number)
-    made.instructions.append(copied)
-}
-
-func copy_arithmetic(
-    made: LowIntermediaryRepresentation.LowBlock,
-    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
-) {
-    var copied = arithmetic.copy()
-    copied.target = moved(arithmetic.target.number)
-    copied.left = moved(arithmetic.left.number)
-    copied.right = moved(arithmetic.right.number)
     made.instructions.append(copied)
 }
 
@@ -1517,45 +1371,6 @@ func copy_check(made: LowIntermediaryRepresentation.LowBlock, check: LowIntermed
     made.instructions.append(copied)
 }
 
-func copy_compare(
-    made: LowIntermediaryRepresentation.LowBlock,
-    compare: LowIntermediaryRepresentation.Instructions.Compare,
-) {
-    var copied = compare.copy()
-    copied.target = moved(compare.target.number)
-    copied.left = moved(compare.left.number)
-    copied.right = moved(compare.right.number)
-    made.instructions.append(copied)
-}
-
-func copy_copy_bytes(
-    made: LowIntermediaryRepresentation.LowBlock,
-    copying: LowIntermediaryRepresentation.Instructions.CopyBytes,
-) {
-    var copied = copying.copy()
-    copied.destination = moved(copying.destination.number)
-    copied.source = moved(copying.source.number)
-    copied.count = moved(copying.count.number)
-    made.instructions.append(copied)
-}
-
-func copy_load(made: LowIntermediaryRepresentation.LowBlock, loaded: LowIntermediaryRepresentation.Instructions.Load) {
-    var copied = loaded.copy()
-    copied.target = moved(loaded.target.number)
-    copied.address = moved(loaded.address.number)
-    made.instructions.append(copied)
-}
-
-func copy_store(
-    made: LowIntermediaryRepresentation.LowBlock,
-    stored: LowIntermediaryRepresentation.Instructions.Store,
-) {
-    var copied = stored.copy()
-    copied.address = moved(stored.address.number)
-    copied.source = moved(stored.source.number)
-    made.instructions.append(copied)
-}
-
 func copy_jump(made: LowIntermediaryRepresentation.LowBlock, jump: LowIntermediaryRepresentation.Instructions.Jump) {
     var copied = jump.copy()
     copied.block = block_base + jump.block
@@ -1567,7 +1382,7 @@ func copy_branch(
     branch: LowIntermediaryRepresentation.Instructions.Branch,
 ) {
     var copied = branch.copy()
-    copied.condition = moved(branch.condition.number)
+    copied.attributes.each(move_a_register)
     copied.when_true = block_base + branch.when_true
     copied.when_false = block_base + branch.when_false
     made.instructions.append(copied)
@@ -1599,14 +1414,12 @@ func copy_return(
     made.instructions.append(leaving)
 }
 
-func copy_stop(made: LowIntermediaryRepresentation.LowBlock, stop: LowIntermediaryRepresentation.Instructions.Stop) {
-    var copied = stop.copy()
-    copied.labels = copied.labels.copy()
-    copied.signed_numbers = copied.signed_numbers.copy()
-    copied.numbers = moved_every(stop.numbers)
-    made.instructions.append(copied)
+func moved_every(
+    registers: List<LowIntermediaryRepresentation.Register>,
+): List<LowIntermediaryRepresentation.Register> {
+    return registers.map(moved_register)
 }
 
-func moved_every(registers: List<Integer>): List<Integer> {
-    return registers.map(moved)
+func moved_register(register: LowIntermediaryRepresentation.Register): LowIntermediaryRepresentation.Register {
+    return moved(register.number)
 }
