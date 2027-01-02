@@ -1,0 +1,22 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _link_count = 1000
+
+# ../../../../compiler/documentation/optimizations.md#a-link-whose-freeing-is-never-seen-goes-last
+func ALinkNeverSeenFreedGoesLast() {
+    load "../../../.shared/written_code"
+    var first = Link("link 0")
+    var count = 1
+    while count < _link_count {
+        var link = Link("link {count}")
+        link.next = first
+        first = link
+        count = count + 1
+    }
+    var second = first.next
+    crash second
+    console.print(first.label, second.label)
+    var waits = code.functions_naming("_free_onto_ALinkNeverSeenFreedGoesLast.Link")
+    console.print("a link declared first is freed onto a pending list:", waits > 0)
+}

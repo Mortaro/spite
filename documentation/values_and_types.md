@@ -443,6 +443,14 @@ a number not a number
 
 The class is compiled for each number class it is used with, so it is as fast as one written for `Integer`. `Statistics<Boolean>` is refused.
 
+A value, a parameter and a list may also be typed `Number`, and then which class it holds is known only while the program runs. An operator on two such
+values is the left one's own operator. A right side that class can take without cutting it is converted (an `Integer` into a `Long`, any whole number
+into a `Float` or a `Double`); any other stops the program and names both classes.
+
+`==` and `!=` never stop. Two numbers are equal when they are worth the same, whatever their classes and whichever stands left, and the answer
+is exact: a `Long` of 9007199254740993 is not equal to a `Double` of 9007199254740992.0, which is all that number would be rounded to. Not-a-number
+is equal to nothing. `contains` and `index_of` of a `List<Number>` find a number the same way.
+
 ### A literal says its own type
 
 `0.0` is a `Float` and `0` an `Integer`, so neither needs a type beside it: `var grow = 0.0`, `Vector3(1.2, 1.3, 1.8)`. Write the type when it
@@ -721,25 +729,32 @@ above.
 Before you use a `T?`, find out whether it is there: `if target { }`, `fallback target`, `crash target`. The compiler remembers what you
 found out. [failure.md](failure.md) is about this.
 
-### A number that may be null is zeroed on its own line
+### A value that may be null is refused where a place can't be null
 
-A missing number never counts as 0 by accident. Say so in a line of its own if you want that:
+A missing number never counts as 0, and a missing text never counts as `""`. A local, an attribute, a parameter and an answer that can't be
+null take only a value that is there: find out first, or let the place be a `T?`.
 
-```gdscript title=zeroed_on_its_own_line/zeroed_on_its_own_line.spite entry
+```gdscript title=refused_where_a_place_cant_be_null/refused_where_a_place_cant_be_null.spite entry error
 uses console = Console()
 
-func ZeroedOnItsOwnLine() {
+func RefusedWhereAPlaceCantBeNull() {
     var bytes = Buffer()
-    var pair = bytes.read_short_little_endian_at(100)
-    var zeroed: Integer = pair
-    var total = 5
-    total = total + zeroed
+    var total = total_of(bytes)
     console.print(total)
 }
+
+func total_of(bytes: Buffer): Integer {
+    var pair = bytes.read_short_little_endian_at(100)
+    var total: Integer = pair
+    return total + 1
+}
 ```
-```output
-5
+```diagnostic
+this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null { }', 'fallback value != null' or 'crash value != null', or make the place an 'Integer?'
 ```
+
+A constructor takes no `fallback`, so there the error offers `if` and `crash`. A constructor can also take an `Integer`, and its caller
+finds out.
 
 ### `null` is the one `Null`
 

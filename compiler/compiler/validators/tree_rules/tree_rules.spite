@@ -1,17 +1,15 @@
 singleton
 
 type TreeRule {
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Validators.FileBeingChecked.Moment, Boolean>
     check: Function<Validators.FileBeingChecked, Validators.Answer>
 }
 
-uses running_order = RunningOrder()
-
 var _placed = List<Validators.RulesOfAMoment>()
 var _placing = Validators.RulesOfAMoment('read')
 var _names = List<String>()
-var _waits = List<List<String>>()
+var _runs_after = List<List<String>>()
 var _made = List<TreeRule?>()
 
 # ../../../documentation/architecture.md#a-rule-on-the-tree
@@ -44,9 +42,10 @@ func placed_for(moment: Validators.FileBeingChecked.Moment): Validators.RulesOfA
     }
     _placing = Validators.RulesOfAMoment(moment)
     _names = List<String>()
-    _waits = List<List<String>>()
+    _runs_after = List<List<String>>()
     Validators.TreeRules.nested_classes.each(open_to_ask)
-    var order = running_order.placed(_names, _waits)
+    var running_order = RunningOrder(_names, _runs_after)
+    var order = running_order.placed()
     order.each(place)
     _placed.append(_placing)
     return _placing
@@ -61,9 +60,9 @@ func ask(part: Class) {
     var rule = part()
     var name = part.name_with_outer_classes
     _names.append(name)
-    var earlier = rule.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _waits.append(waits)
+    var earlier = rule.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _runs_after.append(earlier_names)
     var is_wanted = rule.should_run(_placing.moment)
     _placing.wanted.append(is_wanted)
 }
