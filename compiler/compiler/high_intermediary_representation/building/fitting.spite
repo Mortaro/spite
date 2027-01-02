@@ -372,7 +372,7 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
         var widened = HighIntermediaryRepresentation.Values.Conversion(integer, 'widen', value, "")
         return fitted(widened, wanted)
     }
-    if is_another_enum(given, wanted) {
+    if is_another_enum(given, wanted) and shares_a_name(given, wanted) {
         var named = enum_read_into_an_enum(value, wanted)
         return fitted(named, wanted)
     }
@@ -1727,6 +1727,12 @@ func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Comp
 func is_another_enum(given: Model.Type, wanted: Model.Type): Boolean {
     fallback given.kind == 'enumeration' and wanted.kind == 'enumeration'
     return given.name != wanted.name
+}
+
+func shares_a_name(given: Model.Type, wanted: Model.Type): Boolean {
+    var given_enumeration = values.enum_model_of(given)
+    var wanted_enumeration = values.enum_model_of(wanted)
+    return given_enumeration.values.any(wanted_enumeration.values.contains)
 }
 
 # ../../../../documentation/values_and_types.md#an-enum-value-becomes-the-value-of-another-enum-by-its-name

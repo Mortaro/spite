@@ -9,8 +9,21 @@ enum Tonemap {
     'linear'
 }
 
+enum Pin {
+    'low' = 30
+    'high' = 4
+}
+
+enum Wire {
+    'high' = 1
+    'low' = 2
+    'open' = 30
+}
+
 var kept: Curve = 'filmic'
 var strongest: Tonemap = 'aces'
+var turning: Curve = 'linear'
+var grounded: Pin = 'low'
 
 # ../../../documentation/values_and_types.md#an-enum-value-becomes-the-value-of-another-enum-by-its-name
 func test_an_enum_value_becomes_the_value_of_another_enum_by_its_name() {
@@ -26,6 +39,41 @@ func test_a_value_the_other_enum_lacks_becomes_null() {
     var softest: Tonemap = 'linear'
     var found: Curve? = softest
     crash found == 'linear'
+}
+
+func test_enums_with_their_own_numbers_meet_by_their_names() {
+    var wire: Wire = grounded
+    crash wire == 'low'
+    crash 1 + grounded == 31
+    crash 1 + wire == 3
+    var back: Pin? = wire
+    crash back == 'low'
+    var open: Wire = 'open'
+    var nowhere: Pin? = open
+    crash nowhere == null
+}
+
+func test_a_comparison_of_two_enums_reads_its_left_side_first() {
+    var is_same = turned_to_filmic() == turning
+    crash is_same
+}
+
+func test_a_switch_takes_a_converted_value() {
+    var tonemap: Tonemap = kept
+    crash weight_of(tonemap) == 20
+}
+
+func turned_to_filmic(): Tonemap {
+    turning = 'filmic'
+    return 'filmic'
+}
+
+func weight_of(tonemap: Tonemap): Integer {
+    switch tonemap {
+        'aces': return 10
+        'filmic': return 20
+        'linear': return 30
+    }
 }
 
 func tonemap_of(curve: Curve): Tonemap {

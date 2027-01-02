@@ -275,7 +275,7 @@ func finished_binary(
         right = typed.as_declared(binary.right, right)
         judge_a_text_beside_an_enum(binary, left.value_type, right.value_type)
     }
-    var turned_sum = turned_enum_sum(binary, left)
+    var turned_sum = turned_enum_sum(binary, left, right)
     if turned_sum {
         return turned_sum
     }
@@ -294,6 +294,7 @@ func finished_binary(
 func turned_enum_sum(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     left: Compiler.Value,
+    right: Compiler.Value,
 ): Compiler.Value? {
     fallback left.value_type.kind == 'enumeration'
     var asked: Model.Type? = null
@@ -301,14 +302,14 @@ func turned_enum_sum(
         asked = asked_of_the_whole
     }
     var rule = Validators.HighIntermediaryRepresentation.EnumArithmetic.Validator()
-    var answer = rule.check(context, binary, left.value_type, asked)
+    var answer = rule.check(context, binary, left.value_type, right.value_type, asked, values)
     if not answer.is_fixable {
         context.tell(answer)
         return null
     }
     crash asked
     var number_side = binary.right
-    Rewriting(context).swap_an_enum_sum(binary, left.value_type, asked)
+    Rewriting(context).swap_an_enum_sum(binary, left.value_type, asked, answer)
     var number = values.value_of(number_side, asked)
     return operated_value(binary, number, left)
 }
@@ -383,6 +384,9 @@ func operated_value(
     if is_machine_comparable(left.value_type) {
         var asked = operator_function_name(operator)
         judge_an_operator_function(left, asked, "this operator", "{asked}(other)", 1)
+        if fitting.is_another_enum(right.value_type, left.value_type) {
+            left = held_operand(left)
+        }
         var fitted_right = fitting.fitted(right, left.value_type)
         if not is_a_comparison(binary.operator) {
             judge_a_cut(binary, fitted_right, left.value_type, right.value_type)
@@ -793,7 +797,9 @@ func maybe_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
     var fitting = Fitting(context, values)
     var equality = Equality(context, values)
     var held_left = left
-    if left.value_type.is_nullable {
+    if fitting.is_another_enum(right.value_type, left.value_type) {
+        held_left = held_operand(left)
+    } else if left.value_type.is_nullable {
         held_left = held_once(left)
     }
     var held_right = right
@@ -2107,6 +2113,9 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
         var no_arguments = List<Compiler.Value>()
         return calls.method_call(operand, negating, no_arguments)
     }
+    var enum_rule = Validators.HighIntermediaryRepresentation.EnumArithmetic.Validator()
+    var enum_answer = enum_rule.check_a_minus(context, unary, operand.value_type)
+    context.tell(enum_answer)
     if operand.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var zero: Long = 0
         return HighIntermediaryRepresentation.Values.WholeNumber(

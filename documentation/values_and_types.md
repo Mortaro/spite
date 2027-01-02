@@ -857,7 +857,7 @@ The class that declares an enum may add more cast constructors, such as `func Co
 ### An enum value becomes the value of another enum by its name
 
 Where another enum is wanted, a value becomes the value with the same name. When every value has its namesake there, nothing can go wrong;
-otherwise the place is a `T?`, which is `null` for a value the other enum doesn't have:
+otherwise the place is a `T?`, which is `null` for a value the other enum doesn't have. Two enums without a name in common never fit:
 
 ```gdscript title=enum_by_name/enum_by_name.spite entry
 enum Curve {
@@ -980,7 +980,7 @@ func EnumSum() {
 2 20 true
 ```
 
-`floor + 1` would be a `Floor`, so it is an error that shows the line to write instead.
+`floor + 1` and `-floor` would be a `Floor`, so they are errors that show the line to write instead.
 
 ### Numbering an enum's values
 

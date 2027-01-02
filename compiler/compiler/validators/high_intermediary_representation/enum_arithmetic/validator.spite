@@ -6,7 +6,9 @@ func check(
     context: HighIntermediaryRepresentation.Building.Context,
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     left_type: Model.Type,
+    right_type: Model.Type,
     asked: Model.Type?,
+    values: HighIntermediaryRepresentation.Building.Values,
 ): Validators.Answer {
     fallback left_type.kind == 'enumeration' and not left_type.is_nullable
     var missing = missing_operation(binary.operator)
@@ -19,7 +21,12 @@ func check(
     var shown = context.shown(left_type)
     var article = rules.article_of(shown)
     var would_be = "'{written}' would be {article} '{shown}', and an enum has no {missing}"
-    if not is_turned_around(binary.operator) {
+    var right = right_type.present()
+    if not context.is_a_number(right) and right.kind != 'enumeration' {
+        return rules.mistake(context, would_be)
+    }
+    var fitting = HighIntermediaryRepresentation.Building.Fitting(context, values)
+    if not is_turned_around(binary.operator) or not fitting.takes_an_enum_number(right) {
         var left_printer = Printers.Spite.ExpressionPrinter(binary.left)
         var left_text = left_printer.text()
         var right_printer = Printers.Spite.ExpressionPrinter(binary.right)
@@ -40,6 +47,26 @@ func check(
         }
     }
     return rules.mistake(context, "{would_be}: write '{turned_text}' for its number")
+}
+
+# ../../../../../documentation/values_and_types.md#a-sum-with-an-enum-follows-its-left-side
+func check_a_minus(
+    context: HighIntermediaryRepresentation.Building.Context,
+    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
+    operand_type: Model.Type,
+): Validators.Answer {
+    var enum_type = operand_type.present()
+    fallback enum_type.kind == 'enumeration'
+    crash unary.operand
+    var printer = Printers.Spite.ExpressionPrinter(unary.operand)
+    var written = printer.text()
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown = context.shown(enum_type)
+    var article = rules.article_of(shown)
+    return rules.mistake(
+        context,
+        "'-{written}' would be {article} '{shown}', and an enum has no negative: write 'var number: Integer = {written}' on the line above, then '-number'",
+    )
 }
 
 func is_turned_around(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
