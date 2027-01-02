@@ -1,0 +1,129 @@
+union Held {
+    Cat
+    Lamp
+}
+
+var kept: Held = Cat()
+var _told = List<String>()
+var _turned = 0
+var _asked = 0
+
+# ../../../documentation/failure.md#nothing-fails-silently
+func test_a_call_that_changes_nothing_ends_nothing() {
+    _told = List<String>()
+    between()
+    between_in_a_while()
+    between_in_an_or()
+    compared()
+    crash _told == ["between meow", "a round meow", "no or meow", "compared meow"]
+}
+
+# ../../../documentation/failure.md#nothing-fails-silently
+func test_a_class_asked_after_the_call_is_known() {
+    _told = List<String>()
+    asked_after()
+    asked_after_in_an_or()
+    asked_after_in_a_crash()
+    asked_after_in_brackets()
+    asked_again()
+    until_it_is_a_cat()
+    crash _told == ["after meow", "or meow", "crash meow", "brackets", "again", "until on", "until meow"]
+    crash _asked == 5
+}
+
+func between() {
+    kept = Cat()
+    if kept.class == Cat and "{quiet()}" == "x" and kept.name == "cat" {
+        _told.append("between {kept.meow}")
+    }
+    _asked = _asked + 1
+}
+
+func between_in_a_while() {
+    kept = Cat()
+    var index = 0
+    while kept.class == Cat and "{quiet()}" == "x" and index < 1 {
+        _told.append("a round {kept.meow}")
+        index = index + 1
+    }
+}
+
+func between_in_an_or() {
+    kept = Cat()
+    if kept.class != Cat or "{quiet()}" != "x" or kept.name != "cat" {
+        _told.append("no cat")
+    } else {
+        _told.append("no or {kept.meow}")
+    }
+}
+
+func compared() {
+    kept = Cat()
+    var one = Tag("a")
+    var two = Tag("a")
+    if kept.class == Cat and one == two and kept.name == "cat" {
+        _told.append("compared {kept.meow}")
+    }
+    _asked = _asked + 1
+}
+
+func asked_after() {
+    if "{turns()}" == "x" and kept.class == Cat and kept.name == "cat" {
+        _told.append("after {kept.meow}")
+    }
+    _asked = _asked + 1
+}
+
+func asked_after_in_an_or() {
+    if "{turns()}" != "x" or kept.class != Cat or kept.name != "cat" {
+        _told.append("no cat")
+    } else {
+        _told.append("or {kept.meow}")
+    }
+}
+
+func asked_after_in_a_crash() {
+    crash "{turns()}" == "x" and kept.class == Cat and kept.name == "cat"
+    _told.append("crash {kept.meow}")
+}
+
+func asked_after_in_brackets() {
+    if not ("{turns()}" != "x" or kept.class != Cat or kept.name != "cat") and kept.meow == "meow" {
+        _told.append("brackets")
+    }
+    _asked = _asked + 1
+}
+
+func asked_again() {
+    kept = Cat()
+    if kept.class == Cat and "{turns()}" == "x" and kept.class == Cat and kept.meow == "meow" {
+        _told.append("again")
+    }
+    _asked = _asked + 1
+}
+
+func until_it_is_a_cat() {
+    kept = Lamp()
+    if kept.class == Lamp {
+        _told.append("until {kept.light}")
+    }
+    while "{quiet()}" != "x" or kept.class != Cat or kept.name != "cat" {
+        turn_it()
+    }
+    _told.append("until {kept.meow}")
+}
+
+func quiet(): String {
+    _turned = _turned + 1
+    return "x"
+}
+
+func turns(): String {
+    turn_it()
+    return "x"
+}
+
+func turn_it() {
+    kept = Lamp()
+    kept = Cat()
+}

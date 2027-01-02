@@ -1,0 +1,170 @@
+# ../../../../compiler/documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+
+uses console = Console()
+uses program = Program()
+
+var _made = 1000
+
+func RowsOfObjectsOrListsLieInTheirSlot() {
+    hold_rows_of_objects()
+    hold_rows_of_lists()
+    grow_while_a_row_of_objects_is_filled()
+    grow_a_row_after_its_append()
+    ask_for_a_row()
+}
+
+func tell(what: String, grown: Long) {
+    console.print("{what}, allocations for a row:", grown / _made)
+}
+
+func tell_what_is_left(what: String, before: Long) {
+    var now = program.live_allocations()
+    var left = now - before
+    console.print("{what} given back:", left < _made)
+}
+
+func hold_rows_of_objects() {
+    var before = program.live_allocations()
+    var rows = List<List<Spot>>()
+    var index = 0
+    while index < _made {
+        var row = List<Spot>()
+        var first = Spot(index, 1)
+        row.append(first)
+        var second = Spot(2, index)
+        row.append(second)
+        rows.append(row)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    tell("rows of objects", grown)
+    var total = total_of(rows)
+    console.print("spots", total)
+    rows = List<List<Spot>>()
+    tell_what_is_left("rows of objects", before)
+}
+
+func total_of(rows: List<List<Spot>>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < rows.count {
+        var row = rows[index]
+        var at = 0
+        while at < row.count {
+            var spot = row[at]
+            total = total + spot.across + spot.down
+            at = at + 1
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func hold_rows_of_lists() {
+    var before = program.live_allocations()
+    var rows = List<List<List<Integer>>>()
+    var index = 0
+    while index < _made {
+        var row = List<List<Integer>>()
+        var inner = List<Integer>()
+        inner.append(index)
+        inner.append(index * 2)
+        row.append(inner)
+        rows.append(row)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    tell("rows of lists", grown)
+    var total: Long = 0
+    index = 0
+    while index < rows.count {
+        var row = rows[index]
+        var at = 0
+        while at < row.count {
+            var inner = row[at]
+            var sum: Long = inner.sum()
+            total = total + sum
+            at = at + 1
+        }
+        index = index + 1
+    }
+    console.print("sum", total)
+    rows = List<List<List<Integer>>>()
+    tell_what_is_left("rows of lists", before)
+}
+
+func grow_while_a_row_of_objects_is_filled() {
+    var before = program.live_allocations()
+    var rows = List<List<Spot>>()
+    var index = 0
+    while index < _made {
+        var row = List<Spot>()
+        var spot = Spot(index, 3)
+        row.append(spot)
+        var other = List<Spot>()
+        rows.append(other)
+        var again = Spot(4, rows.count)
+        row.append(again)
+        rows.append(row)
+        index = index + 1
+    }
+    var total = total_of(rows)
+    console.print("grown in between", rows.count, total)
+    rows = List<List<Spot>>()
+    tell_what_is_left("grown in between", before)
+}
+
+func grow_a_row_after_its_append() {
+    var before = program.live_allocations()
+    var rows = List<List<Mark>>()
+    var index = 0
+    while index < _made {
+        var row = List<Mark>()
+        var first = Mark(index, 1)
+        row.append(first)
+        rows.append(row)
+        var second = Mark(2, index)
+        row.append(second)
+        index = index + 1
+    }
+    var total = marks_of(rows)
+    var grown = program.live_allocations() - before
+    tell("grown after the append", grown)
+    console.print("marks", rows.count, total)
+    rows = List<List<Mark>>()
+    tell_what_is_left("grown after the append", before)
+}
+
+func marks_of(rows: List<List<Mark>>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < rows.count {
+        var row = rows[index]
+        var at = 0
+        while at < row.count {
+            var mark = row[at]
+            total = total + mark.across + mark.down
+            at = at + 1
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func ask_for_a_row() {
+    var before = program.live_allocations()
+    var rows = List<List<Integer>>()
+    var index = 0
+    while index < _made {
+        var row = List<Integer>()
+        row.append(index)
+        row.append(index + 1)
+        rows.append(row)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    tell("asked rows", grown)
+    crash rows[3]
+    var sum: Long = rows[3].sum()
+    console.print("the asked row", rows[3].count, sum)
+}

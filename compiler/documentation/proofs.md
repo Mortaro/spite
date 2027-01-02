@@ -211,17 +211,40 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A chain is asked about each side once
 
 - **Status**: built (mortaro/spite#1160), beside [A chain of `or` reads each left side once](#a-chain-of-or-reads-each-left-side-once).
-- **Rule**: each link of `a or b or c ...` (and of `and`) asks three things about everything to its left: does it run
-  a call, is it quiet (does reading it again change nothing), and is its answer known while compiling. A link's left
-  side is the link below plus one more side, so the builder keeps the answer it gave for the link below and asks only
-  about the side that was added. A chain of n links is asked in n steps, not n squared.
-- **Falls back**: the whole left side is asked when the last answer was about another expression: a chain inside a
-  right side leaves the outer chain's answer as it was, a side that folded forgets it, and what was found unknown is
-  kept only until the next expression that is not the next link down is built.
-- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`,
-  `is_known_to_call`, `part_to_ask`, `remember_the_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
-  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
+- **Rule**: each link of `a or b or c ...` (and of `and`) asks two things about everything to its left: is it quiet
+  (does reading it again change nothing), and is its answer known while compiling. A link's left side is the link below
+  plus one more side, so the builder keeps the answer it gave for the link below and asks only about the side that was
+  added. Whether a side runs a call is asked of that side alone, when it is built
+  ([Each side of a condition is logged where it runs](#each-side-of-a-condition-is-logged-where-it-runs)). A chain of n
+  links is asked in n steps, not n squared.
+- **Falls back**: the whole left side is asked when the last answer was about another expression: what was found unknown
+  is kept only until the next expression that is not the next link down is built.
+- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`), `quiet_conditions.spite` (`is_a_quiet_left`),
+  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`), `logged_sides.spite` (`log_a_side`).
 - **Checked by**: tests/compiling/a_large_function_takes_the_work_its_size_asks, tests/functions/a_function_of_more_than_32768_blocks_is_built.
+
+### Each side of a condition is logged where it runs
+
+- **Status**: built (mortaro/spite#2162), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: what a side of an `and` or an `or` proves stands from the end of that side on, and every later side that lets
+  something run may undo it, in the condition itself and after it. Whether a side does is asked of what was built
+  (`WhatRuns.lets_something_run`), not of what is written, so a call in the value of a text, an `equals` or another
+  operator the program wrote, the constructor of a cast, an item of a list and the wait for a started call count like a
+  plain call. Each side is logged once, in order, after it is built, and the tree of the `and` or `or` keeps where its
+  right side starts in that log (`BinaryExpression.right_starts_at`). What a side proved is stamped with that place, so
+  `"{turns()}" == "x" and kept.class == Cat and kept.name == "cat"` keeps the class: `turns` ran before it was asked. A
+  path proven twice stands from the last time.
+- **Buys**: no class or presence check holds on after a call that no name shows, and a call that can't change the value,
+  or ran before the check, still ends nothing.
+- **Falls back**: a side that lets nothing run is not logged. The log of the whole condition that an `if`, a `while`, a
+  `fallback` or a `crash` writes for its other readers would repeat the sides, so reads after it skip it
+  (`leave_the_second_log_behind`). After a `while` the sides are logged again, since the condition ran once more
+  (`log_the_sides_again`, `StatementsState.log_shift`), and a `crash` that holds values for its report takes the places
+  from the condition it built (`take_the_places`).
+- **Lives in**: `building/logged_sides.spite`, `operators.spite` (`logic_value`, `right_condition_of`), `statements.spite`
+  (`note_where_the_left_ends`, `stamp_the_facts`), `scope.spite` (`stamp_each_fact`), `what_runs.spite` (`lets_something_run`).
+- **Checked by**: tests/conditions/a_call_no_name_shows_ends_what_a_condition_proved,
+  tests/conditions/a_call_that_changes_nothing_ends_nothing.
 
 ### An `if` that leaves proves the rest
 
@@ -256,6 +279,23 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/conditions/an_else_starts_with_the_opposite, tests/loops/a_condition_proves_presence_for_what_follows;
   tests/conditions/an_else_after_an_and_proves_nothing, tests/missing_values/a_write_in_an_else_undoes_what_it_starts_with,
   tests/paths/path_narrow_else.
+
+### An `else` knows the one class that is left
+
+- **Status**: built (mortaro/spite#2116, D5819).
+- **Rule**: a denied class test of a union, `path.class == T` or `path.class.satisfies_type(T)`, narrows the path to the one
+  member that is left, when exactly one is. It is read where every other denied fact is, so it holds in an `else`, after an
+  `if` that leaves and after a `while`. The members ruled out are those of the denied test, of the earlier sides of an `or`
+  and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
+  narrowed. A link whose condition runs a call ends what the chain rules out, and a side that runs one ends what the sides
+  of its `or` rule out. Where an earlier test was needed, the proof stands from that test on, so a call that no name shows
+  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does.
+- **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
+- **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),
+  called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
+  `built_up_to_its_else_if`).
+- **Checked by**: tests/conditions/an_else_knows_the_one_class_left.
 
 ### What follows a `while` starts with the opposite of its condition
 
@@ -413,7 +453,7 @@ long chain still reads each left side once, as below. The building itself reads 
   The cast of a literal that was [worked out while compiling](#a-cast-literal-is-a-t) runs nothing, so it changes nothing: `Quad()` with
   `var color: Color = "#ffffff"` keeps every proof, though reading a color from a text fills a list
   (`Call.is_worked_out_while_compiling`, tests/constructors/a_literal_cast_keeps_what_was_proven).
-  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it ([Each side of a condition is logged where it runs](#each-side-of-a-condition-is-logged-where-it-runs)).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
@@ -1968,8 +2008,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ... of `String`, `Buffer`, `List`, `DynamicLibrary` and
-  `ForeignCallback`) and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute
-  of the same name in any other class is an attribute like all others.
+  `ForeignCallback`, [known by their declaration](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration))
+  and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute of the same name
+  in any other class is an attribute like all others.
   A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
@@ -2174,8 +2215,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **A `crash` it makes useless** is removed only when the value can't count as false and the dictionary stays kept to
   itself in the whole block. Otherwise the `crash` is kept and proves the key on its own.
 - **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
-  value is used, naming the first eight keys. A number that would only [become 0 on its own
-  line](../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line) is refused too: it would always be 0.
+  value is used, naming the first eight keys.
 - **Cost**: one walk of the statements after each such declaration, only in the program's own files.
 - **Lives in**: `high_intermediary_representation/building/remembered_keys.spite` and `kept_dictionary.spite`.
 - **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,
@@ -2363,6 +2403,9 @@ The names and places of all skipped tests are written into the text that `Spite.
 While a program is built, each function it reaches is asked for once for every place that uses it. A place that is written as a plain call or read notes itself too. So
 when as many calls were noted as the function was needed, the calls are all there are. A `type`, a union, a member template or a function passed as a value needs the
 function without such a call, and then the numbers differ and the function stays.
+
+Before the calls are counted, the proof asks whether a `type` that the class is given to declares the function, or the attribute its getter or setter stands for.
+Such a function stays, with no error.
 
 A function that hands on what another such function hands on goes first. The other one follows in the next round, when its callers are written anew.
 
