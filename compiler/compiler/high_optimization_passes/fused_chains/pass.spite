@@ -18,6 +18,9 @@ var is_waiting = false
 var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var maps_apart = MapsApart(no_high, chain, proving)
+var program_steps = ProgramSteps(no_high, building, chain)
+var given_lists = GivenLists(chain, program_steps)
+var gathering_loops = GatheringLoops(given_lists, program_steps)
 var library_members = Symbols.LibraryMembers()
 var keeps_to_its_first_items: Boolean
 
@@ -93,6 +96,9 @@ func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     chain = Chain(context.program, building)
     proving = Proofs.ChainsLeaveTheirList.Proof(high)
     maps_apart = MapsApart(high, chain, proving)
+    program_steps = ProgramSteps(high, building, chain)
+    given_lists = GivenLists(chain, program_steps)
+    gathering_loops = GatheringLoops(given_lists, program_steps)
     built = List<HighIntermediaryRepresentation.HighFunction>()
 }
 
@@ -112,7 +118,12 @@ func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
     var rewriting = HighOptimizationPasses.Rewriting(this)
     walked_function = function.function
     is_waiting = false
+    program_steps.is_waiting = false
+    given_lists.is_waiting = false
+    gathering_loops.take_out_of(function)
+    given_lists.hand_on_in(function.body)
     rewriting.rewrite_block(function.body)
+    is_waiting = is_waiting or program_steps.is_waiting or given_lists.is_waiting
     fallback is_waiting
     waiting_functions.append(function)
 }
@@ -127,6 +138,14 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     chain.read_from(call)
     is_waiting = is_waiting or chain.is_waiting_for_a_body
+    if not chain.is_a_chain and not is_waiting {
+        fallback program_steps.has_one_in(call)
+        var asked = program_steps.converted(call)
+        chain.read_from(asked)
+        is_waiting = is_waiting or chain.is_waiting_for_a_body or program_steps.is_waiting
+        fallback chain.is_a_chain and not is_waiting
+        fallback given_lists.in_order.may_merge(chain.steps)
+    }
     fallback chain.is_a_chain and not is_waiting
     var first = chain.first_list
     crash chain.steps.first
@@ -146,7 +165,10 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     while index < chain.calls.count {
         var step = chain.calls[index]
         step.arguments.each(arguments.append)
-        building.replaced(step.function)
+        if not program_steps.is_a_loop_member(step.function) {
+            var replaced = program_steps.original_of(step.function)
+            building.replaced(replaced)
+        }
         index = index + 1
     }
     chain.functions_opened.each(building.replaced)
