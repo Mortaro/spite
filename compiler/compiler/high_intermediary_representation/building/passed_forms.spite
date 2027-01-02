@@ -84,28 +84,25 @@ func written_call(
 
 # ../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
 func is_written_for_each_call(owner: Model.ClassModel, function: Model.FunctionModel): Boolean {
-    var declaration = function.declaration
-    fallback declaration
-    fallback declaration.body == null and not function.name.starts_with("_")
+    fallback function.declaration
+    fallback function.declaration.body == null and not function.name.starts_with("_")
     var library = Mapping.LibraryFile()
-    fallback library.holds(declaration.path)
-    return walked_element_of(owner) != null or owner.key.starts_with("Dictionary_of_")
+    fallback library.holds(function.declaration.path)
+    return walked_element_of(owner) or owner.key.starts_with("Dictionary_of_")
 }
 
 # ../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
 func can_be_written(function: Model.FunctionModel, taken: List<Model.ParameterModel>): Boolean {
     fallback taken.count == 1
     var first = taken[0]
-    crash first != null
     var passed = first.parameter_type
     fallback passed.kind == 'function' and not passed.is_nullable
     var signature = passed.signature_or_empty()
     fallback signature.answer
-    var declared = function.parameters.first
-    if declared == null {
+    if function.parameters.first == null {
         return true
     }
-    var declared_signature = declared.parameter_type.signature_or_empty()
+    var declared_signature = function.parameters.first.parameter_type.signature_or_empty()
     fallback declared_signature.answer
     var fitting = Fitting(context, values)
     return fitting.satisfies(signature.answer, declared_signature.answer)
@@ -141,7 +138,7 @@ func written_under(
         return known
     }
     var first = taken[0]
-    crash first != null
+    crash first
     var signature = first.parameter_type.signature_or_empty()
     crash signature.answer
     var own_type = owner.type_of_an_instance()
