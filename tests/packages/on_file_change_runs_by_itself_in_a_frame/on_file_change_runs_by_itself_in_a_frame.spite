@@ -1,0 +1,26 @@
+uses program = Program()
+
+var _heard = List<String>()
+var _most_frames = 3000
+var _watcher = FileSystemWatcher()
+
+# ../../../standard_library/documentation/files.md#filesystemwatcher
+func test_on_file_change_runs_by_itself_in_a_frame() {
+    var folder = Directory(".spite/on_file_change_runs_by_itself_in_a_frame")
+    crash folder.create()
+    var note = File(".spite/on_file_change_runs_by_itself_in_a_frame/note.txt")
+    crash _watcher.on_file_change(folder, heard)
+    crash note.write_string("nobody calls deliver_changes")
+    var one_millisecond = Duration(1, 'milliseconds')
+    var frames = 0
+    while _heard.is_empty and frames < _most_frames {
+        frames = frames + 1
+        program.sleep(one_millisecond)
+    }
+    crash _heard.count == 1
+    crash note.remove()
+}
+
+func heard(path: String) {
+    _heard.append(path)
+}

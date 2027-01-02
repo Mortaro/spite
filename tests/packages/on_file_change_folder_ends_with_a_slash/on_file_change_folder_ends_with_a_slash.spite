@@ -1,0 +1,20 @@
+var _heard = List<String>()
+
+# ../../../standard_library/documentation/files.md#filesystemwatcher
+func test_on_file_change_folder_ends_with_a_slash() {
+    var folder = Directory(".spite/on_file_change_folder_ends_with_a_slash/")
+    crash folder.create()
+    var note = File(".spite/on_file_change_folder_ends_with_a_slash/note.txt")
+    var watcher = FileSystemWatcher()
+    crash watcher.on_file_change(folder, heard)
+    crash note.write_string("a folder written with a slash")
+    watcher.wait_for_changes()
+    watcher.deliver_changes()
+    crash _heard.count == 1
+    crash _heard[0].ends_with("/note.txt")
+    crash note.remove()
+}
+
+func heard(path: String) {
+    _heard.append(path)
+}

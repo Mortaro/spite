@@ -1,5 +1,4 @@
 uses console = Console()
-uses program = Program()
 
 var filling = Filling()
 
@@ -24,35 +23,9 @@ func ALoopThatMayEndEarlySetsNoRoomAside() {
     }
     var shrinking = filling.from_what_shrinks(items)
     show("its list shrinks", shrinking)
-    var lines = _report().replace("\r", "").split("\n")
-    var reasons = lines.filter(_is_a_reason)
-    reasons.each(_show_a_reason)
 }
 
 func show(what: String, bytes: Buffer) {
     var grew_as_before = bytes.reserved_bytes <= bytes.filled_bytes * 2 or bytes.reserved_bytes < 100
     console.print("{what}:", bytes.filled_bytes, grew_as_before)
-}
-
-func _is_a_reason(line: String): Boolean {
-    return line.contains("filling.spite:") and line.contains("its room grows as it is filled")
-}
-
-func _show_a_reason(line: String) {
-    var at = line.index_of("a loop adds")
-    crash at != null
-    var line_end = line.length
-    var reason = line.slice(at, line_end)
-    crash reason != null
-    console.print(reason)
-}
-
-func _report(): String {
-    var path = program.executable_path()
-    crash path
-    var folder = path.parent()
-    var report_path = folder.joined("report.md")
-    var text = File(report_path).read_as_string()
-    crash text != null
-    return text
 }

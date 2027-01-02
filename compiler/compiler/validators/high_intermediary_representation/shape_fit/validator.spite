@@ -275,3 +275,29 @@ func mistake(context: HighIntermediaryRepresentation.Building.Context, text: Str
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(context, text)
 }
+
+# ../../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func lacking_function(shown: String, shape: String, member: String): String {
+    return "'{shown}' does not fit type '{shape}': it has no function '{member}'"
+}
+
+# ../../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func lacking_attribute(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    shape: String,
+    member: String,
+    attribute: Model.AttributeModel?,
+    wanted: Model.FunctionModel,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
+): String? {
+    if attribute == null {
+        return "'{shown}' does not fit type '{shape}': it has no attribute '{member}'"
+    }
+    var needed = fitting.type_the_member_holds(wanted)
+    fallback needed
+    fallback not fitting.fits_the_needed_type(attribute.attribute_type, needed)
+    var found_shown = shown_with_an_article(context, attribute.attribute_type)
+    var wanted_shown = shown_with_an_article(context, needed)
+    return "'{shown}' does not fit type '{shape}': attribute '{member}' is {found_shown}, but the type needs {wanted_shown}"
+}

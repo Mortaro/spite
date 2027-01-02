@@ -3,7 +3,7 @@
 uses scalars = Model.Scalars()
 
 var shown = ""
-var refusal = ""
+var is_refused = false
 var declared: HighIntermediaryRepresentation.Statements.Declare? = null
 var operand_places = List<String>()
 var operand_names = List<String>()
@@ -73,16 +73,16 @@ func is_a_scalar(of_type: Model.Type?): Boolean {
 # ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
 func read_the_operands() {
     read_the_receiver(call.receiver)
-    fallback refusal.is_empty
+    fallback not is_refused
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
         if not argument.value_type.members.is_empty or not is_a_plain_kind(argument.value_type) {
-            give_up("it is handed a value that could be of several classes, or a function")
+            give_up()
             return
         }
         if not is_read_at_once(argument) {
-            give_up("it is handed the answer of another call")
+            give_up()
             return
         }
         index = index + 1
@@ -112,7 +112,7 @@ func read_the_receiver(receiver: Compiler.Value?) {
             return
         }
     }
-    give_up("it is called on neither its own object, one of its attributes, nor a local")
+    give_up()
 }
 
 func is_read_at_once(value: Compiler.Value): Boolean {
@@ -165,17 +165,16 @@ func is_a_plain_conversion(kind: HighIntermediaryRepresentation.Values.Conversio
     return kind == 'narrow' or kind == 'to_decimal' or kind == 'to_whole' or kind == 'narrow_decimal'
 }
 
-func give_up(reason: String) {
-    fallback refusal.is_empty
-    refusal = reason
+func give_up() {
+    is_refused = true
 }
 
 # ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
 func study(built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>) {
-    fallback refusal.is_empty
+    fallback not is_refused
     var owner = _high.model.class_named(call.function.owner)
     if owner == null or owner.is_singleton {
-        give_up("it is called on a singleton")
+        give_up()
         return
     }
     var everywhere = studied_with(built_by_key, _owned)
@@ -184,7 +183,7 @@ func study(built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighF
 }
 
 func study_alone(built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>) {
-    fallback refusal.is_empty and alone == null
+    fallback not is_refused and alone == null
     var only_its_own = studied_with(built_by_key, _shared)
     fallback only_its_own
     alone = only_its_own
@@ -204,24 +203,24 @@ func studied_with(
         index = index + 1
     }
     if not proof.proves_a_call(call.function, _owned, origins) {
-        give_up(proof.why_refused)
+        give_up()
         return null
     }
     if proof.deferred.first {
         var changing = _high.model.class_named(proof.deferred.first.owner)
         crash changing
-        give_up("it changes the singleton `{changing.shown}`")
+        give_up()
         return null
     }
     var reached = List<String>()
     proof.add_the_reached(reached)
     var asked = reached.find(is_of_a_singleton)
     if asked != null {
-        give_up("it calls `{asked}`, of a singleton")
+        give_up()
         return null
     }
     if proof.read_singletons.first != null {
-        give_up("it reads the singleton `{proof.read_singletons.first}`")
+        give_up()
         return null
     }
     call.arguments.each(proof.hold_a_value)
@@ -229,7 +228,7 @@ func studied_with(
     proof.hold_a_value(call.receiver)
     var endings = Endings(_high)
     if endings.may_run(proof.held_types) or endings.may_run_of(proof.fresh_classes) {
-        give_up("it may let go of `{endings.found}`, whose end runs code")
+        give_up()
         return null
     }
     return proof

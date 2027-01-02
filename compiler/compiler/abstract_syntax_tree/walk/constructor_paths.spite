@@ -586,11 +586,11 @@ func calls_its_own_function(value: Compiler.Expression?): Boolean {
 func a_binary_calls_its_own_function(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var links = [binary]
     var lowest = binary
-    var next = called_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = called_left_link_of(lowest)
+        next = lowest.left_link
     }
     var found = calls_its_own_function(lowest.left)
     var index = links.count - 1
@@ -601,14 +601,6 @@ func a_binary_calls_its_own_function(binary: AbstractSyntaxTree.Shapes.Expressio
         index = index - 1
     }
     return found
-}
-
-func called_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func a_call_reaches_its_own_function(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
@@ -657,11 +649,11 @@ func mentions(value: Compiler.Expression?, name: String): Boolean {
 func mentions_in_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, name: String): Boolean {
     var links = [binary]
     var lowest = binary
-    var next = mentioned_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = mentioned_left_link_of(lowest)
+        next = lowest.left_link
     }
     var found = mentions(lowest.left, name)
     var index = links.count - 1
@@ -672,14 +664,6 @@ func mentions_in_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
         index = index - 1
     }
     return found
-}
-
-func mentioned_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func mentions_in_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Boolean {

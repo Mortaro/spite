@@ -48,7 +48,7 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            low_intermediary_representation/written_functions, which crashes on
                                            a call of a function never written
     outputs                                the texts (high and low representations, generated classes, the
-                                           optimisation report, the crash map), then the target's `run` (generators/windows_x64 or linux_x64)
+                                           crash map), then the target's `run` (generators/windows_x64 or linux_x64)
                                            and the executable with its function map
 
 The outputs stage runs the generator after writing the texts, so a refusal while emitting still leaves the
@@ -63,7 +63,7 @@ lowering's state) is let go when each returns. After the lowering, a build that 
 lets go of the high program too, keeping only its crash sites (`HighProgram.with_only_its_crash_sites`), and the
 outputs let go of the symbols and the model (`Outputs.let_go_of_the_sources`). The high side is read again only by
 a reload (`--hot-reload` or a session's reload, which keep the whole program for the next one, D569), and by
-`--inspect` and `--optimization-report`, which keep it as before. Measured on the compiler's own
+`--inspect`, which keeps it as before. Measured on the compiler's own
 build (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers
 it keeps and the guards noted for the proofs, which hold it (`Context.let_go_of_its_readers`), also before a program is
@@ -77,7 +77,7 @@ built functions keeps the high side until the compiler ends (`HighProgram.is_wor
 
 The low side goes the same way: a pass is let go when it has run, with everything it noted, and a function that leaves the
 program (`LoweredProgram.leave_out`) keeps its key and its place, which the function map and a crash report read, and
-lets go of its body. Only `--optimization-report` still reads such a body, so a build that writes one keeps it.
+lets go of its body.
 
 ## A stage's passes
 
@@ -114,7 +114,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 
 ### A pass says whether it runs
 
-The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). `should_run` changes no statement and no instruction. It answers from what the
+The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). So does each turn of [the check of another turn](#another-turn-for-every-pass). `should_run` changes no statement and no instruction. It answers from what the
 representation says (`high.is_optimized`, a list that is empty), and a pass that acts on the facts of a proof makes that proof there, lets it `prove`, and then answers:
 
 | Pass | The proofs it asks |
@@ -186,6 +186,47 @@ times. So it first looks for what it can't do without, with one walk that makes 
 
 To find such a place, compare two compilers on the same program with a sampling profiler. What grows is seldom the pass itself: it's the allocating and freeing of its
 lists, which shows under the names of the lists.
+
+### Another turn for every pass
+
+With `SPITE_COMPILER_CHECKS=another_turn` a build runs the passes as always, and then gives each pass, in the order of its first run, one more
+turn by itself on what the others finished: the high passes where the high stage ends, the low passes where the low stage ends, before the
+generator gives out registers. It writes each function before and after, so a turn that only swaps one instruction for another is seen too,
+and tells one line for each pass:
+
+```text
+another turn: Compiler.LowOptimizationPasses.DeadCode changes 3 of 120 functions, 1 of them keeping their size; instructions 4100 to 4088, functions 120 to 120; 2 of them changed by no turn before, instructions 310 to 302; first Shop.restock: 'r4 = r2' became 'r5 = r3'; a second turn changes 0
+another turn: Compiler.LowOptimizationPasses.LiveValues changes nothing
+another turn: Compiler.LowOptimizationPasses.StaticSingleAssignment takes none: its registers are joined again only by EdgeCopies and VersionCoalescing
+```
+
+Each line also counts the changed functions that no turn before changed, with their size before and after: what the pass finds on
+the finished program, apart from what it finds in the work of the turns before it. A pass that changes something runs a second time right away, and "a second turn changes" says whether it still found something in its own fresh
+result: then it either has a fault or should go on by itself until nothing changes. A pass whose turn at the end would break what the passes after it
+settle says why with `no_other_turn(): String`, and gets none. Before each low turn every function's register count is
+[settled](#a-pass-that-adds-a-register-counts-it), and a pass that named a register past it is told. The turns stay in the executable, so the program it builds must run and answer as the
+one built without the check: where it doesn't, the pass keeps something it shouldn't. `diagnostics/another_turn.spite` compares;
+a build that doesn't ask pays one test at the end of each stage.
+
+#### What the turns found
+
+Measured on 2027-01-01 over hello, two small programs, the workbench and the compiler (9,020,427 instructions after the low passes). The
+numbers are instructions, in the functions no turn before had changed:
+
+| Pass | Found | What came of it |
+|---|---|---|
+| `JumpThreading` | blocks `CheckedRanges.SettledRanges` leaves unreached, and jumps to a block that only jumps: -43 in a small program, -1,571 in the workbench, -32,898 in the compiler | the unreached blocks are [cleared where they are left](optimizations.md#a-branch-the-ranges-decide-leaves-no-block-behind), and the workbench went from 181,145 to 179,913; the jumps to a jump are open, -378 in the workbench after that |
+| `UnreachedFunctions`, low | functions nothing calls once `IdenticalFunctions` and the turns before have run: -13 in a small program | too small to run again |
+| `Inlining`, `CompileTimeEvaluation` | more to inline and answer: +250 in hello, +265,390 in the compiler | costs more than it gives |
+| `StaticSingleAssignment`, `EdgeCopies`, `VersionCoalescing` | the same code renamed and joined again | nothing |
+| the cleaning (`DeadCode`, `SharedCopies`, `SettledJumps`, `ShapedBlocks`) | only what the turns before them changed | nothing of its own |
+
+A second turn right after the first still changes something in these passes, the functions of the compiler in brackets. In the small programs
+and hello it is `FilledRooms`, `LoopInvariants`, `ObjectPlacement` with `PlacedAgain`, `VectorLoops`, `SettledJumps` and `Inlining`. In the compiler
+they are `OwnFreeBlocks` (1,346), `FilledRooms` (909), `LoopInvariants` (626), `VectorLoops` (459), `SettledJumps` (327), `Inlining` (193),
+`CompileTimeEvaluation` (137), `CheckedRanges` (111), `SpecializedCalls` (106), `SplitClasses` (84), `SharedCopies` (28), `GroupedBlocks` (22),
+`LateInlining` (21), `SingletonLocks` (21), `ShapedBlocks` (12), `SettledRanges` (12), `AppendedRuns` (9), `BandedLoops`, `JumpThreading` (4 each),
+`CallsApart` (3), `CopyPropagation` and `VersionCoalescing` (1 each). Which of them is a fault and which should go on by itself is open.
 
 ### The proofs, in order
 
@@ -273,7 +314,7 @@ after it sees the life the name has.
 Then, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
 file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
 bytes still stand as written. Then `fixpoint_worklists` asks the proof `fixpoint_loops`, which studies each
-fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
+fixed-point loop
 ([proofs.md](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
 The pass replaces each loop the proof accepted in a production build with a worklist
 ([optimizations.md](optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)).
@@ -337,11 +378,11 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    (`HighProgram.steady_class_object_values`), and turns a call that only answers one
    of them, on a known class object, into that constant, leaving out a local holding a class object nothing reads
    any more ([optimizations.md](optimizations.md#a-read-of-what-a-class-object-holds-is-its-answer)).
-   Right before the next, `unread_fields`: a field of a reflection class nothing reads has no slot, no write and no
+   Right before the next, `unread_fields`, which asks [the proof of what nothing reads](proofs.md#a-field-of-a-reflection-class-that-nothing-reads): a field of a reflection class nothing reads has no slot, no write and no
    constructor argument. Then `unread_fills` hands each fill whose class object no function and no reached fill
    reads any more to the next ([optimizations.md](optimizations.md#a-class-object-nothing-reads-is-never-filled)),
    after leaving out of each fill the collections nothing reads (`unread_parts.spite`). Then `static_class_objects`
-   records each class object kept that no `drop()` at exit can see (`HighProgram.static_class_objects`): the lowering
+   records each class object kept (`HighProgram.static_class_objects`): the lowering
    writes it in the executable's data, whole when its fill only gives it constants and class objects, and otherwise
    runs its fill once before the entry ([optimizations.md](optimizations.md#a-class-object-is-static-data)).
 5. `unreached_functions`: a function only the calls those passes replaced reached is dropped.
@@ -426,12 +467,16 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
    lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
    that only read them, as each of those functions now stands. `rows_that_lend` then marks the rows that only borrow what they are
-   filled with, and `items_held_apart` the items a name holds while another list is written. Last, the proof `constant_text_holders` follows every text from where it is made to
+   filled with, and `items_held_apart` the items a name holds while another list is written. Then the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
    It runs on the final representation because identity, unlike equality, is not kept by the passes: a read
    `untouched_attributes` rebuilds, for one, makes its text again.
+   After it, in a release build, the pass `working_memory` marks on each function the attributes a call from outside
+   only works with (`HighFunction.empties_at_its_end`), which the lowering empties at each of its returns
+   ([optimizations.md](optimizations.md#what-a-call-only-works-with-goes-at-its-end)). It reads the finished
+   calls, so it comes last.
 
 Passes 2 to 15 run only when the program is lowered (not with `--validate-unreached`). Passes 7 to 15 make the decisions the
 lowering reads, so the lowering only lowers; they read nothing a later high pass changes. The layout and the studies of calls
@@ -691,7 +736,7 @@ every function on every thread before the first low pass, since lowering writes 
 by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
 reading all the instructions again to find the highest (mortaro/spite#963). The count may be higher than the highest
 register left, so two kinds still read the instructions: the generator, and a pass that numbers new registers from the
-highest one used, so that the frame stays as small (`lent_text_rooms`, and only in a function it gives a room). Checked by
+highest one used, so that the frame stays as small (`lent_text_rooms` and `lent_object_rooms`, and only in a function that gives a room). Checked by
 tests/failure/low_passes_read_the_register_count.
 
 ### An object in the pass list keeps nothing between runs
@@ -857,26 +902,6 @@ arithmetic moves or copies its check with it (inlining, unrolling, the pairing o
 that removes an arithmetic as dead or hoists it as invariant leaves a checked one where it is; one that proves the
 result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, `common_subexpressions`, a fold into a constant). The
 emitter writes the check with its arithmetic, as a jump to a cold stop, and writes nothing for the check itself.
-
-## A made object carries its declaration
-
-`--optimization-report` says which objects, lists and copies a build asks memory for. That is decided last, by the low passes,
-long after the declaration they come from is gone from the code. So with the report asked for, the lowering puts a `MadeSite`
-(`low_intermediary_representation/made_site.spite`: function, line, name, class) on the instruction that asks for the memory: an
-`Allocate`, or the call that answers a new object. Without the report no instruction carries one.
-
-- A pass that moves the instruction keeps the site. Where a call is inlined or worked out while compiling, what the function
-  returns also gets the site of the caller's declaration (`answering`), so the object counts for both. `pair.copy()` is found that
-  way: the function that asks for the memory is two calls further in.
-- A pass that places an object in the frame moves its site to the function's `framed_sites`.
-- The report reads what is left (`printers/optimization_report/placements.spite`): a declaration is on the heap when an
-  instruction that asks for memory still carries its site. One the program makes in several places is listed when any of them
-  still asks.
-
-A check without a build (`--validate-unreached` alone) lowers nothing. There the report lists what a line of the function may let
-go, and says that a build may still keep some of it in the frame.
-
-The low representation doesn't print the site, so its text is the same with and without the report.
 
 ## A join is read from its shape
 
@@ -1078,7 +1103,7 @@ nothing outside the root finds it by accident. `Json.Note` written elsewhere rea
 (`FolderMap.reached_last`), after the library's own.
 
 No author sees the key: a class's shown name leaves the outer part out (`FolderMap.written_name_of`), and so do the
-diagnostics printer, the optimisation report, the texts a program halts with, the `.functions` map a crash report reads its
+diagnostics printer, the texts a program halts with, the `.functions` map a crash report reads its
 names from, the lines a reload answers and the compile server's log (`RootKeys.shown`). A text an author wrote is never
 changed. Code that asks for the class around a root asks `SymbolTable.outer_class_of` or `DescribedNames.namespace_of`,
 which answer none. The code a session writes stands among the library's classes, where `Json` is the library's, so it names a
@@ -1108,7 +1133,7 @@ refused at every compile.
 Only names that are no library member stay texts elsewhere: class names, command-line flags, the system's own
 routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, the markup's `parent` and `children`,
 and the members the language gives a function value, a walk or a stored attribute rather than a library class
-(`instance`, `value`, `declaration`, `map_names`).
+(`instance`, `value`, `declaration`, `map_name`).
 
 ### What a pass may know a member by
 
@@ -1417,7 +1442,7 @@ signatures; `collections` the list, dictionary and object literals, the index an
 names, members, getters, attributes and what a build setting reads; `walked_lists` the walks over the classes, values
 and attributes a class declares; `arguments` the arguments of a call, their spreading and the refusals of a value passed;
 `calls` the calls, constructions, member calls, preset constructors and function values; `templates` the specialising of a member
-template, pattern matching and the template match; `naming` plurals and inflection; `questions` the value calls,
+template, pattern matching and the template match; `questions` the value calls,
 the reflection questions, the waits and writes questions and the folded counts. A caller outside names the concern:
 `operators.condition_of`, `fitting.fitted`.
 
@@ -1437,7 +1462,7 @@ what the whole left side proves, asks again whether it is known while compiling 
 ### An operation is written out only when asked
 
 A `MachineOperation` keeps how it was written for the texts that name it: the constant overflow error, the overflow
-check's message in the executable, the optimization report and `--inspect=high-ir`. Its `WrittenOperation` holds the
+check's message in the executable and `--inspect=high-ir`. Its `WrittenOperation` holds the
 expression it was built from (`expression`, `shows_its_sides` when its sides are the operation's left and right,
 `before` for the `0 - ` of a negation), and `Printers.Spite.WrittenOperationPrinter` writes the text (`text`,
 `left_text`, `right_text`) only when one of those asks. An operation the compiler made itself (`total + measure(item)`,
@@ -2836,7 +2861,7 @@ a file and never changes its input.
   `Fixes.Fixes` writes what it prints ([Fixes](#fixes)); `--inspect=classes` writes its merged classes as
   `printers/final_class` prints them.
 - `printers/diagnostics`, `printers/high_intermediary_representation`, `printers/low_intermediary_representation`,
-  `printers/optimization_report`, `printers/machine_code`. `--inspect` with `high-ir`, `low-ir` and `machine-code` writes the two
+  `printers/machine_code`. `--inspect` with `high-ir`, `low-ir` and `machine-code` writes the two
   representations and the machine code next to the executable, as `<program>.high_ir.txt`, `<program>.low_ir.txt` and
   `<program>.machine_code.txt`.
 
@@ -2849,37 +2874,11 @@ file, gathers the functions' texts until about 16 MiB wait, appends them joined 
 at the end. A large program's low representation passes 2 GiB, which no text or Buffer holds, so it is written as it
 is printed. The file is the same text the join of every function would be.
 
-### The optimisation report sorts each section once
+### A text is put in order once
 
-A section of the optimisation report (`printers/optimization_report/section.spite`) keeps its lines in the order they
-were added, with a dictionary of the lines it holds so a repeated line is left out at once, and the line numbers of each
-file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
-the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
-and a sorted insert for every line. The crash map and the digest of the compiler's own sources are put in order the same
-way (`text_order.spite`).
-
-### A link to a parent is reported
-
-The section "Links to a parent" (`printers/optimization_report/parent_links.spite`) lists each attribute that names a
-class which keeps the attribute's own class: `Player.team` names a `Team`, and `Team.players` holds `Player`s. Each line
-says what becomes of the link today:
-
-- **It can be lost:** `BackReferences.holds_no_count` answers yes, so it reads `null` once nothing else holds the parent.
-  The line names the attribute that stops a held child from keeping its parent
-  ([proofs.md](proofs.md#a-held-child-keeps-its-parent)).
-- **It is kept without a count:** a held child keeps its parent. Where an attribute of the parent takes a child that no
-  function links in the same way, the line says that it may hold a child of another parent. In a tree of one class it
-  keeps every node above as well ([proofs.md](proofs.md#a-held-node-keeps-the-whole-way-up)).
-- **It is kept:** it is counted. A build says whether the count for cycles frees the two (both in one component of
-  `LoweredProgram.cycle_capable`); `--validate-unreached` lowers nothing, so there the line says only that it is counted.
-
-A line also says whether some function links the two both ways (`BackReferences.linked`), and whether one class stands on
-both sides or two. Where the parent is itself such a child of another class, it names the longest chain. Two attributes that name each other's class
-are one line: the one that can be lost, or the first by name. A library class made for the program's classes
-(`TreeNode<Piece>`) is listed too. The walk reads the class graph and the study of back references once the program is
-lowered, so it changes nothing that is built.
-
-**Checked by:** tests/optimizing/links_to_a_parent_are_reported.
+The crash map and the digest of the compiler's own sources keep their lines in the order they were added, and are sorted
+once before they are written: their files by name, then each file's lines by number, lines on the same number in the order
+they came (`text_order.spite`). So a hundred thousand lines cost one sort, not a search and a sorted insert for every line.
 
 ## Passes
 
@@ -3020,9 +3019,8 @@ drop away records it on the function's `proven_drops` (`object_placement` for th
 an unreached holder and a value handed uncounted to its keeper). A function `unreached_functions` leaves out or
 `identical_functions` folds into another keeps its own sites on the program's `left_out_functions`, so a constructor
 inlined everywhere, or a class whose free function another class's replaced, still lists its drops at their lines. `--inspect=low-ir` prints each as `| site: ...` and each proven
-one as `proven, no drop written: ...`; `--optimization-report` lists those of the program's own files under "Drop
-places". The sites are read only by those printers: no pass decides anything from them, so the program built is the
-same with or without them. So a build that writes neither leaves them out (`LoweringSettings.keeps_the_drop_places`):
+one as `proven, no drop written: ...`. The sites are read only by that printer: no pass decides anything from them, so the program built is the
+same with or without them. So a build that does not write the low representation leaves them out (`LoweringSettings.keeps_the_drop_places`):
 the compiler's own build held a million of them with their texts (mortaro/spite#684).
 
 ### The list let go at exit

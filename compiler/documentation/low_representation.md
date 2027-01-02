@@ -60,6 +60,12 @@ counted there: `_called_from_c_Shop.open$0`. A version lowered after the units, 
 (`Shop.open$unguarded`), has no unit and counts from its own start: `_called_from_c_Shop.open$unguarded$apart$0`. A number counted over
 the whole program would change with every other function, and a reload would write such an entry again each time.
 
+### What the program holds is looked up
+
+Whether the program has a function already is asked for every function that is made once, and a large program holds sixty thousand. So each join first
+notes the names of what the program holds (`LoweredProgram.note_the_lowered`), and the question looks there. It walks only the few functions added since.
+The question itself writes nothing, because it is also asked while a function is lowered, and that may write only its own unit.
+
 ## Equal texts are one text
 
 An instruction carries texts: the attribute a load reads (`Order.total`), the function a call names, the place a check

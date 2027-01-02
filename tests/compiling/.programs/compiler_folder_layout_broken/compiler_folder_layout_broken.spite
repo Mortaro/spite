@@ -18,6 +18,15 @@ var stage_folders = [
     "proofs"
     "symbols"
 ]
+var rule_folders = ["validators/abstract_syntax_tree", "validators/reading", "validators/tree_rules"]
+var fix_folders = [
+    "fixes/abstract_syntax_tree"
+    "fixes/after_building"
+    "fixes/after_late_reading"
+    "fixes/after_reading"
+    "fixes/before_asking"
+    "fixes/while_reading"
+]
 
 # ../../../../compiler/documentation/architecture.md#the-folders
 func CompilerFolderLayoutBroken() {
@@ -31,6 +40,10 @@ func CompilerFolderLayoutBroken() {
     make_a_folder(documentation_path)
     copy_the_layout_check()
     stage_folders.each(write_a_stage)
+    var validators_path = compiler_copy.joined("validators")
+    make_a_folder(validators_path)
+    rule_folders.each(write_a_rule_folder)
+    fix_folders.each(write_a_fix_folder)
     write_the_entry()
     var printer_folder = compiler_copy.joined("printers/folder_without_printer")
     var printers_path = compiler_copy.joined("printers")
@@ -45,8 +58,6 @@ func CompilerFolderLayoutBroken() {
     var wanted_entry = wanted_error("crash holds_its_entry", "Compiler.LowOptimizationPasses.PassWithoutEntry")
     judge_a_refusal("--validate-unreached", wanted_entry)
     remove_a_folder(low_pass_folder)
-    var validators_path = compiler_copy.joined("validators")
-    make_a_folder(validators_path)
     var command_line_path = compiler_copy.joined("validators/command_line")
     make_a_folder(command_line_path)
     var other_command_line_path = compiler_copy.joined("validators/command_line")
@@ -83,6 +94,20 @@ func write_a_stage(name: String) {
     crash name_path
     var folder = compiler_copy.joined(name_path)
     write_a_folder(folder, name)
+}
+
+func write_a_rule_folder(name: String) {
+    var name_path: Path? = name
+    crash name_path
+    var folder = compiler_copy.joined(name_path)
+    write_a_folder(folder, "every_rule")
+}
+
+func write_a_fix_folder(name: String) {
+    var name_path: Path? = name
+    crash name_path
+    var folder = compiler_copy.joined(name_path)
+    write_a_folder(folder, "every_fix")
 }
 
 func write_the_entry() {

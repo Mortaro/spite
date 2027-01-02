@@ -8,6 +8,7 @@ uses clock = Clock()
 var pending = List<String>()
 var last_change = Duration(0, 'nanoseconds')
 
+var _for_functions = List<String>()
 var _heard_paths = List<String>()
 var _heard = List<Observer<String>>()
 var _quiet_time = Duration(100, 'milliseconds')
@@ -70,7 +71,10 @@ func now_and_on_file_change(target: Target, function: Spite.Function<String, Not
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#filesystemwatcher
 func deliver_changes() {
-    var changed = changes()
+    _collect()
+    fallback not _for_functions.is_empty and _is_quiet()
+    var changed = _for_functions
+    _for_functions = List<String>()
     var at = 0
     while at < changed.count {
         _tell(changed[at])
@@ -103,7 +107,9 @@ func _tell(path: String) {
     var at = 0
     while at < _heard.count {
         var watched = _heard_paths[at]
-        var inside = path.starts_with("{watched}/") or path == watched
+        crash watched != null
+        var below = _joined(watched, "")
+        var inside = path.starts_with(below) or path == watched
         if inside {
             _heard[at].notify(path)
         }
@@ -126,6 +132,9 @@ func _note(path: String) {
     last_change = clock.elapsed()
     if not pending.contains(path) {
         pending.append(path)
+    }
+    if not _heard.is_empty and not _for_functions.contains(path) {
+        _for_functions.append(path)
     }
 }
 

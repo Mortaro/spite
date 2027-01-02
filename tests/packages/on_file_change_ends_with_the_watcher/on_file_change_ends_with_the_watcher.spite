@@ -1,0 +1,42 @@
+var _heard = List<String>()
+
+# ../../../standard_library/documentation/files.md#filesystemwatcher
+func test_on_file_change_ends_with_the_watcher() {
+    var folder = Directory(".spite/on_file_change_ends_with_the_watcher")
+    crash folder.create()
+    var note = File(".spite/on_file_change_ends_with_the_watcher/note.txt")
+    registers_and_goes_on(folder)
+    crash _heard.is_empty
+    crash note.write_string("nobody holds the watcher")
+    var another = FileSystemWatcher()
+    crash another.watch_for_changes(folder)
+    crash note.write_string("told to the other one, so the system has said it")
+    another.wait_for_changes()
+    another.deliver_changes()
+    crash _heard.is_empty
+    crash note.remove()
+}
+
+func registers_and_goes_on(folder: Directory) {
+    var watcher = FileSystemWatcher()
+    crash watcher.on_file_change(folder, heard)
+}
+
+func heard(path: String) {
+    _heard.append(path)
+}
+
+func test_on_file_change_and_changes_do_not_take_from_each_other() {
+    var folder = Directory(".spite/on_file_change_and_changes")
+    crash folder.create()
+    var note = File(".spite/on_file_change_and_changes/note.txt")
+    var watcher = FileSystemWatcher()
+    crash watcher.on_file_change(folder, heard)
+    crash note.write_string("both are told")
+    watcher.wait_for_changes()
+    var asked = watcher.changes()
+    crash asked.count == 1
+    watcher.deliver_changes()
+    crash _heard.count == 1
+    crash note.remove()
+}
