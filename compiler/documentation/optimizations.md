@@ -10719,7 +10719,13 @@ func ask() {
 Asking a full cache in 8 million such passes took 0.24 seconds on one thread and 0.79 on four. With 50 steps of
 arithmetic in each pass, bands take two thirds of the time running in order takes, and with 200 steps less than half.
 
-**When it does not apply:** a pass whose own weight is a guess, which is [measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
+**A pass whose own weight is a guess**, such as one whose loop ends at a number the item holds, is
+[measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item) however long its list is, and the rest runs in order when
+the item it measured took less than 512 ticks of the processor's counter (`keep_a_light_item_in_order` in
+`high_optimization_passes/banded_loops/measured_starts.spite`). Before, the guess alone chose the bands, and twenty walks over 200,000 passes of 20 steps
+that asked a full cache took 0.82 seconds on four threads and 0.45 on one. A pass of 40 steps takes about 440 ticks, and there
+bands and one thread take the same time; with 60 steps bands take half. The item measured may be the first to ask for its key, so it can
+weigh more than the passes after it (`tests/optimizing/a_guessed_pass_that_asks_a_cache_is_measured`).
 
 **What a program can observe:** the time.
 
