@@ -1,11 +1,12 @@
 uses console = Console()
-uses program = Program()
+uses code = WrittenCode()
 
 var numbers = List<Integer>()
 var least = 3
 
 # ../../../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
 func AFunctionAskedOftenKeepsItsLastAnswer() {
+    load "../../../.shared/written_code"
     fill()
     var total = 0
     var round = 0
@@ -106,45 +107,18 @@ func counted(from: List<Integer>): Integer {
 
 # ../../../../compiler/documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func show_what_is_kept() {
-    var path = program.executable_path()
-    crash path
-    var stem = path.with_extension("")
-    var text_path: Path? = "{stem}.high_ir.txt"
-    crash text_path
-    var text = File(text_path).read_as_string()
-    crash text != null
-    var whole = "\n{text}"
-    var functions = whole.split("\nfunction AFunctionAskedOftenKeepsItsLastAnswer.")
-    var shown = [
-        "AFunctionAskedOftenKeepsItsLastAnswer"
-        "fill"
-        "above"
-        "get_over_the_least"
-        "taken"
-        "once"
-        "counted"
-    ]
-    var index = 0
-    while index < functions.count {
-        var function = functions[index].split("\nfunction ").first
-        crash function != null
-        var name = function.split("(").first
-        crash name != null
-        if shown.contains(name) {
-            var asks = kept_in(function)
-            var marks = marks_in(function)
-            console.print("{name}:", asks, "asks,", marks, "marks")
-        }
-        index = index + 1
-    }
+    show("AFunctionAskedOftenKeepsItsLastAnswer")
+    show("fill")
+    show("above")
+    show("get_over_the_least")
+    show("taken")
+    show("once")
+    show("counted")
 }
 
-func kept_in(function: String): Integer {
-    var parts = function.split("$fresh = 1")
-    return parts.count - 1
-}
-
-func marks_in(function: String): Integer {
-    var parts = function.split("$fresh = 0")
-    return parts.count - 1
+func show(name: String) {
+    var lines = code.high("AFunctionAskedOftenKeepsItsLastAnswer.{name}")
+    var asks = code.how_many(lines, "$fresh = 1")
+    var marks = code.how_many(lines, "$fresh = 0")
+    console.print("{name}:", asks, "asks,", marks, "marks")
 }

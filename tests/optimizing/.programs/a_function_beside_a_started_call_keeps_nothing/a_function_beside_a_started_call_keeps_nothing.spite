@@ -1,11 +1,12 @@
 uses console = Console()
-uses program = Program()
+uses code = WrittenCode()
 
 var feed = Feed()
 var frames = 0
 
 # ../../../../compiler/documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func AFunctionBesideAStartedCallKeepsNothing() {
+    load "../../../.shared/written_code"
     var one_millisecond = Duration(1, 'milliseconds')
     var seen = 0
     while seen == 0 {
@@ -33,17 +34,6 @@ func above(lowest: Integer): Integer {
 }
 
 func show_what_is_kept() {
-    var path = program.executable_path()
-    crash path
-    var stem = path.with_extension("")
-    var text_path: Path? = "{stem}.high_ir.txt"
-    crash text_path
-    var text = File(text_path).read_as_string()
-    crash text != null
-    var functions = text.split("\nfunction AFunctionBesideAStartedCallKeepsNothing.above(")
-    crash functions.last != null
-    var own = functions.last.split("\nfunction ").first
-    crash own != null
-    var parts = own.split("$fresh")
-    console.print("kept answers:", parts.count - 1)
+    var lines = code.high("AFunctionBesideAStartedCallKeepsNothing.above")
+    code.tell("kept answers", lines, "$fresh")
 }

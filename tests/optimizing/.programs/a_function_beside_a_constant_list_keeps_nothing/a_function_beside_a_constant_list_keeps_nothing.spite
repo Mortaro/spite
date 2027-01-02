@@ -1,11 +1,12 @@
 uses console = Console()
-uses program = Program()
+uses code = WrittenCode()
 
 var words = ["cactus", "spider", "cave"]
 var numbers = [1, 5, 7]
 
 # ../../../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
 func AFunctionBesideAConstantListKeepsNothing() {
+    load "../../../.shared/written_code"
     var found = 0
     var round = 0
     while round < 2 {
@@ -45,17 +46,6 @@ func above(lowest: Integer): Integer {
 }
 
 func show_what_is_kept() {
-    var path = program.executable_path()
-    crash path
-    var stem = path.with_extension("")
-    var text_path: Path? = "{stem}.high_ir.txt"
-    crash text_path
-    var text = File(text_path).read_as_string()
-    crash text != null
-    var functions = text.split("\nfunction AFunctionBesideAConstantListKeepsNothing.above(")
-    crash functions.last != null
-    var own = functions.last.split("\nfunction ").first
-    crash own != null
-    var parts = own.split("$fresh")
-    console.print("kept answers:", parts.count - 1)
+    var lines = code.high("AFunctionBesideAConstantListKeepsNothing.above")
+    code.tell("kept answers", lines, "$fresh")
 }
