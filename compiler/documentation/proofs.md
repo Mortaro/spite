@@ -6956,7 +6956,10 @@ reads every attribute it fills, in every class it reaches. What only that functi
   the same way (mortaro/spite#415); while a class is judged against a
   `type`, the class counts as fitting it inside the members, so a missing member is what the refusal names. A member whose type is a union is filled by the same union or by one of its classes; one whose type is a
   `type` by the same `type`, or by a class or a union whose classes each have the `type`'s members; one whose type
-  is a function value by a function value with the same parameter types and answer (D1255).
+  is a function value by a function value with the same parameter types and answer (D1255). A `type` whose every
+  member every value has (`class: Class`, as `Console.Shown`) is met by every value, a function value too; the `copy`
+  and `_deep_copy_in` the compiler adds to it when a value held as it is copied count as had, as they do for a class, so
+  a copy elsewhere in the program changes nothing of what fits it (`ShapeModel.is_met_by_every_value`, mortaro/spite#2188).
 - **How, for a `$T`**: the class a `$T` is given is compared with its constraint the same way, each member's types
   as well as its name (D1398), and a `type` member's own members are compared by type too, a pair of class and
   `type` already being compared counting as fitting so a `type` that names itself ends. Every member has to fit, so
