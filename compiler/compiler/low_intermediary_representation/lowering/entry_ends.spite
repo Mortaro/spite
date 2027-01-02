@@ -1,17 +1,22 @@
 # ../../../documentation/optimizations.md#a-program-that-ends-looks-for-no-free-pages
 
-var no_state = FunctionLoweringState()
-var lowering = FunctionLowering(no_state)
+var state = FunctionLoweringState()
 
-func EntryEnds(starting_lowering: FunctionLowering) {
-    lowering = starting_lowering
+func EntryEnds(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+func note_at_the_end_of(block: HighIntermediaryRepresentation.Statements.Block) {
+    fallback state.high_function and state.high_function.body === block
+    note_before_the_last_names()
 }
 
 func note_before_the_last_names() {
-    fallback lowering.state.function.key == lowering.state.program.entry_ends_the_program
+    fallback state.function.key == state.program.entry_ends_the_program
+    var lowering = FunctionLowering(state)
     var machine = MachineWriting(lowering)
     var nothing = machine.none_listed()
-    if not lowering.state.makes_work {
+    if not state.makes_work {
         machine.system_primitive("free_pages_left_alone", nothing)
         return
     }
