@@ -186,11 +186,37 @@ Waits for others to connect. The example is [above](#tcpclient-tcpconnection).
 | Write | It does |
 |---|---|
 | `server.listen_locally(8080)` | lets programs on this computer connect. `false` if it can't, usually because another program has the port |
+| `server.listen_at_any_free_port()` | lets programs on this computer connect, at a port that the system chooses. `server.port` says which one: 0 while nothing listens |
 | `server.listen_everywhere(8080)` | lets everybody connect who can reach this computer. Windows may ask whether you allow that |
 | `server.listen_at(address, 8080)` | only on the one network that has this address |
 | `server.accept()` | waits for the next one and answers a `Tcp.Connection`. `null` if the server doesn't listen |
 | `server.close()` | stops listening. Connections you already have go on |
 | `server.closed` | answers whether it doesn't listen |
+
+Two programs can't listen at one port, so a program that only talks to itself, such as a test, lets the system choose. `Http.Server`,
+`Tls.Server` and `Udp.Server` have the same `listen_at_any_free_port()` and `port`, and a `WebSocket.Server` answers the port of its `Http.Server`.
+
+```gdscript title=any_free_port/any_free_port.spite entry network
+uses console = Console()
+
+func AnyFreePort() {
+    var server = Tcp.Server()
+    console.print(server.port)
+    crash server.listen_at_any_free_port()
+    var here: IpAddress = "127.0.0.1"
+    var client = Tcp.Client()
+    crash client.connect(here, server.port)
+    console.print(client.remote_port == server.port)
+    client.close()
+    server.close()
+    console.print(server.port)
+}
+```
+```output
+0
+true
+0
+```
 
 Nothing on a plain TCP connection is secret, and nobody proves who they are. For that there is [TLS](#tlsclient-tlsconnection).
 
@@ -247,6 +273,7 @@ Open it first. Only a `Udp.Server` has the first three, only a `Udp.Client` the 
 | Write | It does |
 |---|---|
 | `server.open_locally(8080)` | for this computer only. Port 0 lets the system choose |
+| `server.listen_at_any_free_port()` | for this computer only, on a port that the system chooses. `server.port` says which |
 | `server.open_everywhere(8080)` | for everybody who can reach this computer |
 | `server.open_at(address, 8080)` | only on the network that has this address |
 | `client.open()` | for everybody, on a port the system chooses |
@@ -257,7 +284,7 @@ Each answers `false` if it can't, usually because another program has the port. 
 |---|---|
 | `client.send_to(address, 8080, bytes)` | sends one datagram. `true` means that it left, not that it arrived. `false` if it is too large, can't go there, or the socket isn't open |
 | `client.receive()` | waits for the next one and answers a `Udp.Datagram`. `null` once it is closed |
-| `client.port` | answers its port. **Stops the program** if it isn't open |
+| `client.port` | answers its port. **Stops the program** if it isn't open. A `Udp.Server` answers 0 then |
 | `client.close()` | closes it |
 
 Keep a datagram under about 1200 bytes. Larger ones get lost more often, and more than 65507 bytes can't be sent at all.
@@ -449,6 +476,7 @@ Give it a certificate, and it works like a [`Tcp.Server`](#tcpserver).
 |---|---|
 | `server.certificate = certificate` | what it shows to those who connect, with the private key. Set it first |
 | `server.listen_locally(8443)`, `server.listen_everywhere(8443)`, `server.listen_at(address, 8443)` | starts listening. `false` if it can't, or if there is no certificate with a private key |
+| `server.listen_at_any_free_port()` | the same on this computer only, at a port that the system chooses. `server.port` says which, and is 0 while nothing listens |
 | `server.accept()` | waits for the next one and answers a `Tls.Connection`, or `null` if the server doesn't listen |
 | `server.close()` | stops listening |
 
