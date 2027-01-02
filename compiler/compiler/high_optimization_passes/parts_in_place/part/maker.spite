@@ -4,6 +4,8 @@ var library_members = Symbols.LibraryMembers()
 var integer = Model.Type('scalar', "Integer")
 var counting: HighIntermediaryRepresentation.HighFunction? = null
 var starting: HighIntermediaryRepresentation.HighFunction? = null
+var items = RunOfItems()
+var is_a_list = false
 var built: HighIntermediaryRepresentation.HighFunction
 
 var _count: Compiler.Value? = null
@@ -19,6 +21,9 @@ func get_part_class(): String {
 
 func only_copies_a_part(): Boolean {
     var statements = built.body.statements
+    if is_a_list {
+        return only_copies_items(statements)
+    }
     var steps = statements.count - 3
     fallback steps >= 0
     var index = 0
@@ -28,6 +33,23 @@ func only_copies_a_part(): Boolean {
         index = index + 1
     }
     return makes_the_part(statements[steps], statements[steps + 1], statements[steps + 2])
+}
+
+# ../../../../documentation/optimizations.md#a-part-of-a-list-that-is-only-read-is-read-where-it-stands
+func only_copies_items(statements: List<Compiler.Statement>): Boolean {
+    fallback items.is_the_last_of(statements, part_class)
+    crash items.start and items.end
+    _start = items.start
+    var counted = HighIntermediaryRepresentation.Values.MachineOperation(
+        integer,
+        'subtract',
+        items.end,
+        items.start,
+        null,
+    )
+    counted.is_proven_to_fit = true
+    _count = counted
+    return true
 }
 
 func is_a_number(step: Compiler.Statement?): Boolean {
@@ -74,6 +96,11 @@ func is_the_local(value: Compiler.Value?, name: String): Boolean {
 
 func write_the_places() {
     crash _count and _start
+    if is_a_list {
+        counting = place_function("count", _count, 0)
+        starting = place_function("start", _start, 0)
+        return
+    }
     counting = place_function("count", _count, -1)
     starting = place_function("start", _start, 0)
 }
@@ -90,22 +117,61 @@ func place_function(
     function.parameters = built.function.parameters.copy()
     var copying = HighOptimizationPasses.BodyCopy(this)
     var body = HighIntermediaryRepresentation.Statements.Block(built.body.line)
+    var kept = built.body.statements.count - 3
+    if is_a_list {
+        kept = built.body.statements.count - 2
+    }
     var index = 0
-    while index < built.body.statements.count - 3 {
+    while index < kept {
         var step = built.body.statements[index]
-        var copied = copying.statement_of(step)
-        if copied.class == HighIntermediaryRepresentation.Statements.If {
-            var nothing = HighIntermediaryRepresentation.Values.WholeNumber(integer, without_a_part, false)
-            var leaving = HighIntermediaryRepresentation.Statements.Return(nothing, copied.line)
-            copied.then_branch.statements = [leaving]
+        crash step
+        if not is_a_list or not items.is_the_made_list(step) {
+            var copied = copying.statement_of(step)
+            if copied.class == HighIntermediaryRepresentation.Statements.If {
+                var leaving = leaving_with(without_a_part, copied.line)
+                copied.then_branch.statements = [leaving]
+            }
+            body.statements.append(copied)
         }
-        body.statements.append(copied)
         index = index + 1
+    }
+    if is_a_list and what == "count" {
+        add_the_empty_walks(body, copying)
     }
     var place = copying.value_of(answered)
     var answering = HighIntermediaryRepresentation.Statements.Return(place, built.body.line)
     body.statements.append(answering)
     return HighIntermediaryRepresentation.HighFunction(function, body)
+}
+
+func leaving_with(without_a_part: Integer, line: Integer): Compiler.Statement {
+    var nothing = HighIntermediaryRepresentation.Values.WholeNumber(integer, without_a_part, false)
+    return HighIntermediaryRepresentation.Statements.Return(nothing, line)
+}
+
+# ../../../../documentation/optimizations.md#a-part-of-a-list-that-is-only-read-is-read-where-it-stands
+func add_the_empty_walks(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    copying: HighOptimizationPasses.BodyCopy,
+) {
+    crash items.start and items.end
+    var boolean = Model.Type('scalar', "Boolean")
+    var none = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    var first = copying.value_of(items.start)
+    var below = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', first, none, null)
+    add_a_leaving(body, below)
+    var last = copying.value_of(items.end)
+    var from = copying.value_of(items.start)
+    var past = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', last, from, null)
+    add_a_leaving(body, past)
+}
+
+func add_a_leaving(body: HighIntermediaryRepresentation.Statements.Block, condition: Compiler.Value) {
+    var leaving = HighIntermediaryRepresentation.Statements.Block(body.line)
+    var leaving_with_value = leaving_with(0, body.line)
+    leaving.statements.append(leaving_with_value)
+    var asked = HighIntermediaryRepresentation.Statements.If(condition, leaving, null, body.line, "")
+    body.statements.append(asked)
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {

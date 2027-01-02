@@ -13,6 +13,14 @@ func ABodyRecordNamesWhatItMissed() {
     check(folder, "body_reads")
     check(folder, "body_reads,drop_a_read")
     check(folder, "body_read")
+    var literal_folder = build.program.joined("a_body_record_names_what_it_missed_inner/literal")
+    make_the_folder(literal_folder)
+    copy_over(literal_folder, "inner_literal.txt", "literal.spite")
+    check(literal_folder, "body_reads")
+    var fixed_folder = build.program.joined("a_body_record_names_what_it_missed_inner/fixed")
+    make_the_folder(fixed_folder)
+    copy_over(fixed_folder, "inner_fixed.txt", "fixed.spite")
+    check(fixed_folder, "body_reads")
 }
 
 func check(folder: Path, checks: String) {
@@ -38,6 +46,12 @@ func show_a_check_line(line: String) {
     var trimmed = line.trimmed
     if trimmed.starts_with("a record missed what it read: ") {
         console.print(trimmed)
+    }
+    if trimmed.starts_with("it says: ") or trimmed.starts_with("it would say: ") {
+        var parts = trimmed.split(" | ")
+        var shown = parts[0]
+        crash shown
+        console.print(shown)
     }
     if trimmed.starts_with("body reads: ") {
         var parts = trimmed.split(", ")

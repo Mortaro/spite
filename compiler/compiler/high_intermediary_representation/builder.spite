@@ -8,6 +8,7 @@ uses checks = CommandLine.AskedChecks()
 uses work = CommandLine.WorkCounts()
 uses environment = Environment()
 uses test_part = Testing.Part()
+uses fixes = Fixes()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -26,6 +27,7 @@ var most_wrapping_rounds = 8
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
 var unreached_checking: HighIntermediaryRepresentation.UnreachedChecking = ReachedFunctionsChecked()
+var missed_difference = ""
 
 func Builder(starting_program: Model.ProgramModel, resolver: NameResolution.Resolver) {
     context = Building.Context(starting_program, resolver)
@@ -75,9 +77,11 @@ func build(): HighProgram {
     }
     context.late_wrappers_start_again = false
     context.builds_whole = false
+    check_the_first_callers()
     check_the_body_reads()
     check_the_fills()
     tell_the_listings()
+    tell_the_whole_listings()
     return built
 }
 
@@ -85,6 +89,12 @@ func build(): HighProgram {
 func tell_the_listings() {
     fallback checks.counts_the_searches
     error_lines.tell("listed functions: {context.listings_made} made for {context.listings_asked} asked")
+}
+
+# ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
+func tell_the_whole_listings() {
+    fallback checks.counts_the_listings
+    error_lines.tell("functions of a known class listed whole: {context.whole_function_listings}")
 }
 
 # ../../documentation/architecture.md#which-classes-stand-in-a-tree
@@ -118,6 +128,7 @@ func start_again() {
 }
 
 func built_once(): HighProgram {
+    context.first_callers.start(environment.swaps_code or checks.checks_the_first_callers)
     bridge_every_class()
     scalar_answers.settle(context.program)
     byte_enums.settle(context.program, environment.optimizes_the_program)
@@ -535,18 +546,11 @@ func start_the_frame_calls() {
     frames_started = true
     var starts = Building.Frame.Starts(context, program.built_functions, program.entry)
     starts.start_the_calls()
-    if checks.counts_the_waits_readings {
-        var readings = starts.readings
-        var bodies = program.built_functions.count
-        var studies = starts.studies
-        error_lines.tell("waits readings: {readings} for {bodies} bodies in {studies} studies")
-    }
-    program.frame_hold_paths = starts.held_paths
-    program.frame_hold_lines = starts.held_lines
-    program.frame_hold_texts = starts.held
-    program.frame_start_paths = starts.started_paths
-    program.frame_start_lines = starts.started_lines
-    program.frame_start_texts = starts.started_texts
+    fallback checks.counts_the_waits_readings
+    var readings = starts.readings
+    var bodies = program.built_functions.count
+    var studies = starts.studies
+    error_lines.tell("waits readings: {readings} for {bodies} bodies in {studies} studies")
 }
 
 func folder_of(path: String): String {
@@ -825,6 +829,8 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     work.functions_built = work.functions_built + 1
     var check = function.written_place
     fallback not gathering.has_failed(check)
+    var key = function.key
+    context.first_callers.enter(key)
     gathering.start_a_building_check(check)
     leave_open_what_a_class_decides(function)
     var queued_before = context.queued.count
@@ -850,6 +856,7 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     context.open_lines = Dictionary<Integer, Boolean>()
     context.leaves_a_statement_open = false
     gathering.start_a_check("")
+    context.first_callers.leave(key)
 }
 
 # ../../documentation/architecture.md#a-function-the-program-only-asks-about
@@ -1135,6 +1142,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_function = function
     context.body_reads.start(checks.checks_the_body_reads)
     context.object_count = 0
+    context.object_ordinals = Dictionary<String, Integer>()
     context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
@@ -1217,14 +1225,23 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     made.hidden_names = context.scope.hidden_names
     made.rests_on_one_build = context.reads_the_build_since(context.build_reads_before_the_body)
     program.built_functions.append(made)
-    keep_the_reads(function)
+    keep_the_reads(function, made)
 }
 
 # ../../documentation/high_representation.md#a-body-records-what-it-read
-func keep_the_reads(function: Model.FunctionModel) {
+func keep_the_reads(function: Model.FunctionModel, made: HighFunction) {
     fallback context.body_reads.is_on
     var key = function.key
     context.kept_reads[key] = context.body_reads.text
+    context.kept_digests[key] = digest_of(made)
+}
+
+# ../../documentation/high_representation.md#checking-the-records
+func digest_of(made: HighFunction): String {
+    var text = printed(made)
+    var digest = Model.Digest()
+    digest.add_text(text)
+    return digest.digest_text
 }
 
 # ../../documentation/high_representation.md#checking-the-records
@@ -1234,6 +1251,7 @@ func check_the_body_reads() {
     var told = Building.ToldBefore()
     var before = Building.Checkpoint(context, program)
     var missed = List<String>()
+    var differences = List<String>()
     var same = 0
     var noticed = 0
     var index = 0
@@ -1248,6 +1266,7 @@ func check_the_body_reads() {
             var shown = first.function.shown_owner
             var name = first.function.written_name
             missed.append("{shown}.{name}")
+            differences.append(missed_difference)
         }
         index = index + 1
     }
@@ -1257,9 +1276,19 @@ func check_the_body_reads() {
     while line_index < missed.count {
         var body = missed[line_index]
         error_lines.tell("a record missed what it read: {body}")
+        var difference = differences[line_index]
+        crash difference != null
+        error_lines.tell(difference)
         line_index = line_index + 1
     }
     error_lines.tell("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
+}
+
+# ../../documentation/high_representation.md#checking-the-first-callers
+func check_the_first_callers() {
+    fallback checks.checks_the_first_callers and not gathering.has_found_something
+    var check = Building.FirstCallersCheck(context)
+    check.tell()
 }
 
 # ../../documentation/architecture.md#checking-the-fills
@@ -1336,17 +1365,27 @@ func line_at(lines: List<String>, index: Integer): String {
 }
 
 # ../../documentation/high_representation.md#checking-the-records
+func digest_at_the_end_of_its_build(made: HighFunction): String {
+    var kept = context.kept_digests[made.function.key]
+    if kept {
+        return kept
+    }
+    return digest_of(made)
+}
+
+# ../../documentation/high_representation.md#checking-the-records
 func read_again(first: HighFunction): String {
     var function = first.function
     fallback first.is_from_the_source and function.declaration and not function.is_synthetic
+    var owner = context.program.class_named(function.owner)
+    fallback owner and fixes.later_trees[owner.file.path] == null
     var key = function.key
     var first_reads = ""
     var kept = context.kept_reads[key]
     if kept {
         first_reads = kept
     }
-    var first_printer = Printers.HighIntermediaryRepresentation.Printer(first)
-    var first_text = first_printer.text()
+    var first_digest = digest_at_the_end_of_its_build(first)
     var count_before = program.built_functions.count
     context.site_ordinals = Dictionary<String, Integer>()
     context.body_reads.forgets_one = checks.drops_a_read
@@ -1354,16 +1393,22 @@ func read_again(first: HighFunction): String {
     context.body_reads.forgets_one = false
     fallback program.built_functions.count > count_before
     var again = program.built_functions[count_before]
-    var again_printer = Printers.HighIntermediaryRepresentation.Printer(again)
-    var again_text = again_printer.text()
+    var again_digest = digest_at_the_end_of_its_build(again)
     var again_reads = context.body_reads.text
     program.built_functions.truncate(count_before)
-    if again_text == first_text {
+    if again_digest == first_digest {
+        return "same"
+    }
+    var first_now = digest_of(first)
+    if again_digest == first_now {
         return "same"
     }
     if again_reads != first_reads {
         return "noticed"
     }
+    var first_text = printed(first)
+    var again_text = printed(again)
+    missed_difference = first_difference(first_text, again_text)
     return "missed"
 }
 
@@ -1393,6 +1438,9 @@ func build_defaults(class_key: String) {
     var owner = context.program.class_named(class_key)
     crash owner
     var function = context.defaults_model_of(class_key)
+    var key = function.key
+    context.first_callers.note_a_need(key)
+    context.first_callers.enter(key)
     if owner.bound_types.count > 0 {
         var walk = AbstractSyntaxTree.Walk(owner.file)
         var null_defaults = Validators.TreeRules.NullDefault.Validator()
@@ -1406,6 +1454,7 @@ func build_defaults(class_key: String) {
     finish(function, body)
     mark_the_defaults(body)
     default_order.note(owner, groups, body)
+    context.first_callers.leave(key)
 }
 
 # ../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need

@@ -1,0 +1,261 @@
+# ../../documentation/architecture.md#another-turn-for-every-pass
+
+singleton
+
+uses checks = CommandLine.AskedChecks()
+uses error_lines = ErrorLines()
+
+var _written = Dictionary<String, String>()
+var _sizes = Dictionary<String, Integer>()
+var _size = 0
+var _size_before = 0
+var _functions = 0
+var _functions_before = 0
+var _changed = 0
+var _kept_their_size = 0
+var _first_changed = ""
+var _first_is_untouched = false
+var _touched = Dictionary<String, Boolean>()
+var _untouched = 0
+var _untouched_size_before = 0
+var _untouched_size = 0
+var _first_line_before = ""
+var _first_line_after = ""
+var _low_checks = LowIntermediaryRepresentation.Checks()
+var _operands = LowOptimizationPasses.Operands()
+var _uncounted = 0
+var _first_uncounted = ""
+var _longest_shown_line = 160
+var _shown_before_a_difference = 40
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func begin_the_high(high: HighIntermediaryRepresentation.HighProgram) {
+    _touched = Dictionary<String, Boolean>()
+    note_the_high(high)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func begin_the_low(low: LowIntermediaryRepresentation.LoweredProgram) {
+    _touched = Dictionary<String, Boolean>()
+    note_the_low(low)
+}
+
+func note_the_high(high: HighIntermediaryRepresentation.HighProgram) {
+    start_over()
+    high.built_functions.each(note_a_high_function)
+}
+
+func note_the_low(low: LowIntermediaryRepresentation.LoweredProgram) {
+    start_over()
+    low.lowered_functions.each(note_a_low_function)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func compare_the_high(high: HighIntermediaryRepresentation.HighProgram): Integer {
+    var before = _written
+    var sizes_before = _sizes
+    note_the_high(high)
+    return compared_with(before, sizes_before)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func compare_the_low(low: LowIntermediaryRepresentation.LoweredProgram): Integer {
+    var before = _written
+    var sizes_before = _sizes
+    note_the_low(low)
+    return compared_with(before, sizes_before)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func found(measure: String): String {
+    fallback _changed != 0
+    var shown = "changes {_changed} of {_functions} functions, {_kept_their_size} of them keeping their size"
+    var growth = "{measure} {_size_before} to {_size}, functions {_functions_before} to {_functions}"
+    var untouched = "{_untouched} of them changed by no turn before, {measure} {_untouched_size_before} to {_untouched_size}"
+    var first = first_change
+    if _uncounted > 0 {
+        return "{shown}; {growth}; {untouched}; {first}; {uncounted_text}"
+    }
+    return "{shown}; {growth}; {untouched}; {first}"
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func get_first_change(): String {
+    return "first {_first_changed}: '{_first_line_before}' became '{_first_line_after}'"
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell(pass: String, finding: String, again: Integer) {
+    if finding.is_empty {
+        error_lines.tell("another turn: {pass} changes nothing")
+        return
+    }
+    if again == 0 {
+        error_lines.tell("another turn: {pass} {finding}; a second turn changes 0")
+        return
+    }
+    error_lines.tell("another turn: {pass} {finding}; a second turn changes {again}, {first_change}")
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell_a_refusal(pass: String, reason: String) {
+    error_lines.tell("another turn: {pass} takes none: {reason}")
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell_a_pass_that_asks_not_to_run(pass: String) {
+    error_lines.tell("another turn: {pass} asks not to run")
+}
+
+# ../../documentation/architecture.md#a-pass-that-adds-a-register-counts-it
+func settle_the_register_count(function: LowIntermediaryRepresentation.LowFunction) {
+    var most = _operands.most_register_of(function)
+    fallback most > function.register_count
+    _uncounted = _uncounted + 1
+    if _first_uncounted.is_empty {
+        _first_uncounted = function.key
+    }
+    function.register_count = most
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell_the_uncounted_before() {
+    fallback _uncounted > 0
+    error_lines.tell("another turn: before the turns, {uncounted_text}")
+}
+
+func get_uncounted_text(): String {
+    return "{_uncounted} functions name a register past their count, first {_first_uncounted}"
+}
+
+func start_over() {
+    _uncounted = 0
+    _first_uncounted = ""
+    _written = Dictionary<String, String>()
+    _sizes = Dictionary<String, Integer>()
+    _size_before = _size
+    _functions_before = _functions
+    _size = 0
+    _functions = 0
+}
+
+func note_a_high_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var printer = Printers.HighIntermediaryRepresentation.Printer(built)
+    var written = printer.text()
+    var lines = written.lines()
+    note(built.function.key, written, lines.count)
+}
+
+func note_a_low_function(function: LowIntermediaryRepresentation.LowFunction) {
+    settle_the_register_count(function)
+    var printer = Printers.LowIntermediaryRepresentation.Printer(function)
+    var own_size = 0
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        own_size = own_size + _low_checks.operation_count(block.instructions)
+        index = index + 1
+    }
+    var text_written = printer.text()
+    note(function.key, text_written, own_size)
+}
+
+func note(key: String, written: String, own_size: Integer) {
+    _written[key] = written
+    _sizes[key] = own_size
+    _size = _size + own_size
+    _functions = _functions + 1
+}
+
+func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<String, Integer>): Integer {
+    _changed = 0
+    _kept_their_size = 0
+    _first_changed = ""
+    _first_is_untouched = false
+    _untouched = 0
+    _untouched_size_before = 0
+    _untouched_size = 0
+    var keys = _written.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        compare_a_function(key, before[key], sizes_before[key])
+        index = index + 1
+    }
+    var earlier_keys = before.keys()
+    index = 0
+    while index < earlier_keys.count {
+        var key = earlier_keys[index]
+        var size_before = sizes_before[key]
+        if not _written.contains(key) and size_before != null {
+            note_a_change(key, before[key], "", size_before, 0)
+        }
+        index = index + 1
+    }
+    return _changed
+}
+
+func compare_a_function(key: String, written_before: String?, size_before: Integer?) {
+    var written = _written[key]
+    var size = _sizes[key]
+    crash written and size != null
+    if written_before == null or size_before == null {
+        note_a_change(key, "", written, 0, size)
+        return
+    }
+    fallback written != written_before
+    note_a_change(key, written_before, written, size_before, size)
+    fallback size_before == size
+    _kept_their_size = _kept_their_size + 1
+}
+
+func note_a_change(key: String, written_before: String?, written: String, size_before: Integer, size: Integer) {
+    _changed = _changed + 1
+    var is_untouched = not _touched.contains(key)
+    _touched[key] = true
+    if is_untouched {
+        _untouched = _untouched + 1
+        _untouched_size_before = _untouched_size_before + size_before
+        _untouched_size = _untouched_size + size
+    }
+    fallback _first_changed.is_empty or is_untouched and not _first_is_untouched
+    _first_changed = key
+    _first_is_untouched = is_untouched
+    var lines_before = List<String>()
+    if written_before {
+        lines_before = written_before.lines()
+    }
+    var lines = written.lines()
+    var index = 0
+    while index < lines_before.count and index < lines.count and lines_before[index] == lines[index] {
+        index = index + 1
+    }
+    var line_before = line_at(lines_before, index)
+    var line = line_at(lines, index)
+    var first_difference = 0
+    while first_difference < line_before.length and first_difference < line.length and line_before.byte_at(first_difference) == line.byte_at(first_difference) {
+        first_difference = first_difference + 1
+    }
+    _first_line_before = around(line_before, first_difference)
+    _first_line_after = around(line, first_difference)
+}
+
+func around(line: String, place: Integer): String {
+    var start = place - _shown_before_a_difference
+    if start < 0 {
+        start = 0
+    }
+    var end = start + _longest_shown_line
+    if end > line.length {
+        end = line.length
+    }
+    var shown = line.slice(start, end)
+    crash shown != null
+    return shown
+}
+
+func line_at(lines: List<String>, index: Integer): String {
+    fallback index < lines.count
+    var line = lines[index]
+    return line.trimmed
+}

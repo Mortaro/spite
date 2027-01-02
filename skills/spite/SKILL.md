@@ -93,7 +93,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    result, and deleting it only costs time. A cache inside the program is sealed with a key of this user and machine, so
    a copied `.spite` folder is made again; a folder named by `--cache-path` or the environment's `CACHE_PATH` outside the
    program can be copied to another machine (Windows or Linux, same compiler version) and used there.
-   A place the program's files name (`executable_path`, `optimization_report` in `spite/build.spite`,
+   A place the program's files name (`executable_path` in `spite/build.spite`,
    `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
    environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
    is read but never rewritten (its fixes are errors).
@@ -111,7 +111,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    - A line is ordinary code run in the program: an expression answers its value, a statement runs. `program` is
      the entry instance and its attributes and functions are named bare (`player.health`, `World().entity_count()`).
    - `var strongest = monsters[1]` and `func healthy(): Integer { ... }` stay for later lines.
-   - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions`,
+   - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions` (also `Monster.attribute_declarations` and
+     `Monster.function_declarations`, the names D5060 chose for a class; an instance keeps `attributes` and `functions`),
      `Program().live_allocations()`.
    - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
@@ -348,7 +349,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
   (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
   the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
-  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable` and `Settings`
+  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Settings` and `Tree.Placed`
   are never named or reopened (`Fault()` without `Spite.` is refused too; your own class of that name is fine). Every loaded folder is a root class
   named after it (`weather/forecast.spite` is `Weather.Forecast`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
@@ -533,7 +534,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - `==` and `!=` take a `T?` on either side with no narrowing: `maybe_name == "ada"`. A member read through a `T?` is compared with no narrowing only in the condition of a `fallback` or a `crash`: `fallback made.kind == "make"` ends the function when `made` is null (the `T?` in front is read once and asked for presence; `label.length == 0` holds for `""`). Everywhere else (`var`, argument, `if`, `while`, `return`) write `made and made.kind == "make"`; for `!=` choose `not made or made.kind != "make"` (holds with nothing there) or `made and made.kind != "make"`. A `return` in a function answering a plain `Boolean`, or an `if` without `else` that ends a function with no answer, is healed into `fallback made` in front of the line.
 - A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
-- Comparisons beside each other: `left < 0 == right < 0` is written `(left < 0) == (right < 0)` for you, and `low < value < high` becomes `low < value and value < high` (`fixed:`; with a call in the middle it is refused: keep the value in a `var` first). A `Boolean` has no order: `ready < true` is refused like `ready.less_than(true)`, and `<`, `<=`, `>`, `>=` on an enum and on any class that writes no `less_than`/`greater_than` too (give an enum a function that answers a number: `ranks.sort_by(experience)`).
+- Comparisons beside each other: `left < 0 == right < 0` is written `(left < 0) == (right < 0)` for you, and `low < value < high` becomes `low < value and value < high` (`fixed:`; with a call in the middle it is refused: keep the value in a `var` first). A `Boolean` has no order: `ready < true` is refused like `ready.less_than(true)`, and `<`, `<=`, `>`, `>=` on an enum and on any class that writes no `less_than`/`greater_than` too (give an enum a function that answers a number: `ranks.sort_by(experience)`). Arithmetic follows its left side: `1 + mood`, `10 - mood` and `1 < mood` take the enum's number, `mood + 1` and `-mood` are refused (`+` and `*` swapped to `1 + mood` where a number is asked). An enum value becomes the value of another enum with the same name: `var tonemap: Gpu.Tonemap = curve` when every value has its namesake there, otherwise `Gpu.Tonemap?`, `null` for a value it lacks; with no name in common it is refused.
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. Where it always fits, `var small: Tiny? = count` with a plain check of `small` behind it is rewritten to the plain type with a `fixed:` line. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count == 1001`
@@ -595,7 +596,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   child held from elsewhere keeps its parent and the whole family (`child.parent = null` cuts it) when only the
   parent's own attributes, `List`s and `Dictionary`s (of its class, or of one `type` or union) hold the child, and in a tree of one class (`Panel` in `Panel`)
   the whole way up to the root; otherwise `parent` reads
-  `null` once nothing else holds the parent, and `--optimization-report` names what prevents it. A
+  `null` once nothing else holds the parent. A
   plain `var parent: Parent` frees only when no child outlives its parent: made by it (`Child(name, this)`), kept only
   in its list, used only while the parent is held by `this`, a parameter or an outer-block local never assigned again;
   never returned, stored elsewhere, copied or handed to a function value, and neither class's `drop()` reads the list

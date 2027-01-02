@@ -8,6 +8,7 @@ var library = Mapping.LibraryFile()
 var state = FunctionLoweringState()
 
 var _word = 8
+var _resumed_body = 32
 
 func FunctionLowering(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -248,9 +249,21 @@ func suspend_at(point: Integer) {
     var number = constant(point)
     var stored = LowIntermediaryRepresentation.Instructions.Store(frame, 0, number, 'bits_64', "", false)
     emit(stored)
+    note_the_body_it_waits_in(frame)
     var zero = constant(0)
     var returned = LowIntermediaryRepresentation.Instructions.Return(zero, -1, true)
     emit(returned)
+}
+
+# ../../../documentation/hot_reload.md#started-work-finishes-in-the-code-it-began-in
+func note_the_body_it_waits_in(frame: Integer) {
+    fallback state.program.settings.swaps_code
+    var body = new_register()
+    var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(body, state.function.key)
+    found.is_its_own_body = true
+    emit(found)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(frame, _resumed_body, body, 'bits_64', "", false)
+    emit(stored)
 }
 
 func blocks(key: String): Boolean {
@@ -367,7 +380,10 @@ func take_parameter(parameter: Model.ParameterModel) {
     state.locals[parameter.name] = value
     state.register_names[value] = parameter.name
     note_an_integer_parameter(value, parameter.parameter_type)
-    fallback travels_as_two_words(parameter.parameter_type)
+    if not travels_as_two_words(parameter.parameter_type) {
+        note_the_values_of_a_parameter(value, parameter.parameter_type)
+        return
+    }
     var presence = new_register()
     state.local_presences[parameter.name] = presence
     fallback carries_its_class(parameter.parameter_type)
@@ -381,6 +397,20 @@ func note_an_integer_parameter(register: Integer, of_type: Model.Type) {
     }
     var fits = meanings.fits_an_integer(of_type)
     state.function.integer_parameters.append(fits)
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func note_the_values_of_a_parameter(register: Integer, of_type: Model.Type) {
+    fallback not of_type.is_nullable
+    var enumeration = state.layout.program.enum_of(of_type)
+    if enumeration {
+        state.function.parameter_values[register] = enumeration.numbers.copy()
+        return
+    }
+    fallback of_type.kind == 'scalar'
+    var scalar = scalars.of(of_type.name)
+    fallback scalar and not scalar.is_a_number and scalar.size == 1
+    state.function.parameter_values[register] = [0, 1]
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted

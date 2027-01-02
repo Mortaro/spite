@@ -1,0 +1,81 @@
+uses console = Console()
+uses program = Program()
+
+var other = Other()
+
+var _most_seconds = 30
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func AServerEndsWhenAnotherTookItsPlace() {
+    if other.is_asked() {
+        other.take_the_place()
+        return
+    }
+    var child = other.child_folder()
+    make_a_folder(child)
+    var made_folder = child.joined(".spite")
+    make_a_folder(made_folder)
+    var build_folder = child.joined(".spite/build")
+    make_a_folder(build_folder)
+    var served_path = child.joined("served.spite")
+    other.write_a_text(served_path, "func Served() \{ }\n")
+    var port_path = child.joined(".spite/build/served.compile_server")
+    remove_a_file(port_path)
+    var stop_path = child.joined(".spite/build/served.compile_server_stop_FIRST")
+    remove_a_file(stop_path)
+    var watching_path = child.joined(".spite/build/served.compile_server_watch_FIRST")
+    other.write_a_text(watching_path, "FIRST")
+    build_it(child)
+    start_the_other()
+    serve(child)
+    var left = File(port_path).read_as_string()
+    crash left
+    console.print("the port of the other server stays:", left == other.note)
+}
+
+func build_it(child: Path) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var words = other.words()
+    var building = Process(compiler, words)
+    building.working_directory = child
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    building.with_errors = true
+    crash building.run() == 0
+}
+
+func serve(child: Path) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var words = other.words()
+    words.append("--compile-server=FIRST")
+    var serving = Process(compiler, words)
+    serving.working_directory = child
+    serving.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    serving.time_limit = Duration(_most_seconds, 'seconds')
+    serving.with_errors = true
+    var code = serving.run()
+    console.print("the server ended by itself:", not serving.was_stopped)
+    fallback code != null
+    console.print("it answered", code)
+}
+
+func start_the_other() {
+    var own = program.executable_path()
+    crash own
+    var no_arguments = List<String>()
+    var taking = Process(own, no_arguments)
+    taking.environment_variables[other.request_name] = "yes"
+    crash taking.start()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

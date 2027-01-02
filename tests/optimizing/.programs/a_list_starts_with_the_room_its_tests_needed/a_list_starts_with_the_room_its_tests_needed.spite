@@ -1,0 +1,227 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _far_more_words_than_the_tests_gave = 300
+var _tests: List<Path> = ["Shelf.test_a_shelf_keeps_its_long_words", "Shelf.test_evens_are_mostly_few", "Shelf.test_odds_are_mostly_three"]
+
+func AListStartsWithTheRoomItsTestsNeeded() {
+    var shelf = build.program.joined("programs/shelf")
+    var notes = shelf.joined(".spite/build/tested_rooms")
+    var tested = printed_by(shelf, ["--test"])
+    console.print(tested)
+    var index = 0
+    while index < _tests.count {
+        var named = _tests[index]
+        show_the_notes(notes, named)
+        index = index + 1
+    }
+    show_a_second_full_run(shelf, notes)
+    show_a_release_test_run(shelf, notes)
+    var first = built(shelf, ["--release", "--inspect=high-ir"])
+    show_the_rooms(first, "with the notes")
+    var first_bytes = bytes_of(first)
+    var again = built(shelf, ["--release"])
+    var again_bytes = bytes_of(again)
+    console.print("the same bytes again:", first_bytes == again_bytes)
+    show_what_it_answers(again, "with the notes")
+    var with_notes = memory_of(shelf)
+    var holder = Directory(notes)
+    crash holder.remove_all()
+    var plain = built(shelf, ["--release", "--inspect=high-ir"])
+    show_the_rooms(plain, "without notes")
+    show_what_it_answers(plain, "without notes")
+    var without_notes = memory_of(shelf)
+    var fewer_bytes = with_notes.bytes < without_notes.bytes
+    console.print("100000 calls hold fewer bytes with the notes:", fewer_bytes)
+    var as_many = with_notes.allocations == without_notes.allocations
+    console.print("and make as many allocations:", as_many, with_notes.lists, "lists")
+}
+
+func memory_of(shelf: Path): Memory {
+    var counting = built(shelf, ["--release", "--debug-memory"])
+    var answer = ran_with(counting, "CALLS", "yes")
+    var lines = answer.split("\n")
+    var memory = Memory()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var words = line.split(" ")
+        if line.starts_with("lists ") and words.count == 4 {
+            var lists = words[1]
+            var written = words[3]
+            var bytes: Long? = written
+            crash bytes
+            memory.lists = lists
+            memory.bytes = bytes
+        }
+        if line.starts_with("allocations:") and words.count == 4 {
+            var allocations = words[1]
+            memory.allocations = allocations
+        }
+        index = index + 1
+    }
+    return memory
+}
+
+func show_what_it_answers(executable: Path, when: String) {
+    var few = ran(executable, "one a three b seven")
+    console.print(when, "for few words:", few)
+    var many = List<String>()
+    var index = 0
+    while index < _far_more_words_than_the_tests_gave {
+        many.append("word{index}")
+        index = index + 1
+    }
+    var written = many.join(" ")
+    var answer = ran(executable, written)
+    console.print(when, "for many words:", answer)
+}
+
+func printed_by(folder: Path, flags: List<String>): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, flags)
+    running.working_directory = folder
+    running.with_errors = true
+    crash running.run() == 0
+    var printed = running.read_output_as_string()
+    crash printed != null
+    return printed.trimmed
+}
+
+func built(folder: Path, flags: List<String>): Path {
+    var printed = printed_by(folder, flags)
+    var lines = printed.split("\n")
+    crash lines.last != null
+    var path: Path? = lines.last.trimmed
+    crash path
+    if path.is_rooted {
+        return path
+    }
+    return folder.joined(path)
+}
+
+func show_the_notes(folder: Path, named: Path) {
+    var noted = noted_file(folder, named)
+    var text = noted.read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var shown = line.replace("\t", " = ")
+        console.print("noted:", shown)
+        index = index + 1
+    }
+}
+
+func noted_file(folder: Path, named: Path): File {
+    var noted_path = folder.joined(named)
+    return File(noted_path)
+}
+
+func written_times(notes: Path): List<Instant> {
+    var times = List<Instant>()
+    var index = 0
+    while index < _tests.count {
+        var named = _tests[index]
+        var written = noted_file(notes, named).last_written()
+        crash written
+        times.append(written)
+        index = index + 1
+    }
+    return times
+}
+
+func are_the_same(before: List<Instant>, after: List<Instant>): Boolean {
+    fallback before.count == after.count
+    var index = 0
+    while index < before.count {
+        var first = before[index]
+        var second = after[index]
+        fallback first == second
+        index = index + 1
+    }
+    return true
+}
+
+func show_a_second_full_run(shelf: Path, notes: Path) {
+    var before = written_times(notes)
+    var tested = printed_by(shelf, ["--test"])
+    console.print(tested)
+    var after = written_times(notes)
+    var same = are_the_same(before, after)
+    console.print("a second full run writes nothing:", same)
+}
+
+func show_a_release_test_run(shelf: Path, notes: Path) {
+    var before = written_times(notes)
+    var tested = printed_by(shelf, ["--test", "--release", "--inspect=high-ir,low-ir"])
+    var lines = tested.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.ends_with("_ir.txt") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+    var after = written_times(notes)
+    var same = are_the_same(before, after)
+    console.print("a release test run leaves the notes:", same)
+    var executable = shelf.joined(".spite/build/shelf_test")
+    show_the_rooms(executable, "in a release test run")
+    var low: Path = ".spite/build/shelf_test.low_ir.txt"
+    var low_path = shelf.joined(low)
+    var text = File(low_path).read_as_string()
+    crash text != null
+    var names_the_notes = text.contains("Spite.TestedRooms")
+    console.print("a release test run names the notes:", names_the_notes)
+}
+
+func show_the_rooms(executable: Path, when: String) {
+    var stem = executable.written.replace(".exe", "")
+    var high: Path? = "{stem}.high_ir.txt"
+    crash high
+    var text = File(high).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            var named = line.replace("function ", "").split("(")
+            crash named.count > 0
+            function = named[0]
+        }
+        if line.contains("._reserve(") and function.starts_with("Shelf.") and function != "Shelf.call_often" {
+            var parts = line.trimmed.split(" | ")
+            crash parts.count > 0
+            console.print(when, "in", function, parts[0])
+        }
+        index = index + 1
+    }
+}
+
+func bytes_of(executable: Path): Buffer {
+    var bytes = File(executable).read_as_buffer()
+    crash bytes != null
+    return bytes
+}
+
+func ran(executable: Path, words: String): String {
+    return ran_with(executable, "WORDS", words)
+}
+
+func ran_with(executable: Path, name: String, value: String): String {
+    var no_arguments = List<String>()
+    var running = Process(executable, no_arguments)
+    running.environment_variables[name] = value
+    running.with_errors = true
+    crash running.run() == 0
+    var printed = running.read_output_as_string()
+    crash printed != null
+    return printed.trimmed
+}

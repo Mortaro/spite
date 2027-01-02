@@ -150,6 +150,7 @@ var fill_features = ""
 var described_fields_read = Dictionary<String, Boolean>()
 var function_walks = List<UnrolledWalk>()
 var fingerprints_asked = false
+var whole_function_listings = 0
 var facts_asked = List<HighIntermediaryRepresentation.Values.Function.Fact>()
 var reach_asked = List<Model.FunctionModel>()
 var reach_asked_keys = Dictionary<String, Boolean>()
@@ -173,6 +174,7 @@ var written_call_count = 0
 var written_calls_described = 0
 var getter_sites = List<GetterSite>()
 var copied_calls = List<GetterSite>()
+var first_callers = FirstCallers()
 var plain_calls = List<GetterSite>()
 var handed_on_calls = List<GetterSite>()
 var handed_on_needs = List<GetterSite>()
@@ -275,6 +277,7 @@ var late_asked_functions = List<Model.FunctionModel>()
 var late_facts: Facts? = null
 var body_reads = BodyReads()
 var kept_reads = Dictionary<String, String>()
+var kept_digests = Dictionary<String, String>()
 var finds_late_questions = false
 var builds_an_if_condition = false
 var known_function_lists = Dictionary<String, String>()
@@ -764,6 +767,7 @@ func need(function: Model.FunctionModel) {
     note_a_handed_on_need(function)
     hand_on_an_undecided_fallback(function)
     var key = function.key
+    first_callers.note_a_need(key)
     if queued_keys.contains(key) {
         asked.note_a_called(key)
         return

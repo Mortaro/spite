@@ -261,6 +261,30 @@ func unknown(number: Integer): Integer {
     return number
 }
 
+# ../../README.md#a-test-that-reads-the-optimised-code
+func unbounded(number: Integer): Integer {
+    var never = File("never_written.txt")
+    if never.exists() {
+        var text = never.read_as_string()
+        crash text != null
+        var written: Integer? = text
+        crash written != null
+        return written
+    }
+    return number
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func unbounded_text(text: String): String {
+    var never = File("never_written.txt")
+    if never.exists() {
+        var written = never.read_as_string()
+        crash written != null
+        return written
+    }
+    return text
+}
+
 func lines_of(lines: List<String>, name: String): List<String> {
     return lines_below(lines, "function {name}: ")
 }
@@ -294,4 +318,399 @@ func beside_the_program(ending: String): List<String> {
     var text = file.read_as_string()
     crash text != null
     return text.split("\n")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func bands_of(name: String): Integer {
+    return bands_naming("_parallel_{name}$band")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func bands_naming(part: String): Integer {
+    var found = 0
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        var name = line.split(": ").first
+        crash name != null
+        if line.starts_with("function _parallel_") and name.contains(part) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func walk_bands_of(function: String): Integer {
+    return bands_naming("_range_{function}$bands")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_bands(words: String, name: String) {
+    crash has_function(name)
+    var found = bands_of(name)
+    console.print("{words} in bands: {found}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_walk_bands(words: String, function: String) {
+    var found = walk_bands_of(function)
+    console.print("{words} in bands: {found}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func in_order(names: List<String>): Integer {
+    var found = 0
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        crash has_function(name)
+        if bands_of(name) == 0 {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_bands_naming(words: String, part: String) {
+    var found = bands_naming(part)
+    console.print("{words} in bands: {found}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func checks_in(file: String): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        var fields = line.split(" | ").last
+        crash fields != null
+        var place = fields.split(" path=").last
+        crash place != null
+        var path = place.split(" owner=").first
+        crash path != null
+        var is_ours = path == file or path.ends_with("/{file}")
+        if line.starts_with("    check that it fits, at line ") and is_ours {
+            var shown = shown_in(fields)
+            var at = line.replace("    check that it fits, at line ", "").split(" ").first
+            crash at != null
+            var check = "{at}: `{shown}`"
+            if not found.contains(check) {
+                found.append(check)
+            }
+        }
+        index = index + 1
+    }
+    return found.sort_by(line_of_a_check)
+}
+
+func shown_in(fields: String): String {
+    var after = fields.split(" shown=").last
+    crash after != null
+    var shown = after.split(" type_name=").first
+    crash shown != null
+    return shown
+}
+
+func line_of_a_check(check: String): Integer {
+    var written = check.split(":").first
+    crash written != null
+    var number: Integer? = written
+    crash number != null
+    return number
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_checks(file: String) {
+    var checks = checks_in(file)
+    var index = 0
+    while index < checks.count {
+        var check = checks[index]
+        var shown = check.split(": ").last
+        crash shown != null
+        console.print("{shown} keeps its overflow check")
+        index = index + 1
+    }
+    console.print("checks kept in {file}: {checks.count}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func goes_on(name: String): Boolean {
+    return has_function("{name}$step")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_frames(words: String, name: String) {
+    var going_on = goes_on(name)
+    console.print("{words} lets the frame go on: {going_on}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func functions_naming(part: String): Integer {
+    var found = 0
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        var name = line.split(": ").first
+        crash name != null
+        if line.starts_with("function ") and name.contains(part) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func stores(function: String, field: String): Integer {
+    var lines = low(function)
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("    bits_") and line.contains(", in {field} |") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func texts_made_in(function: String): Integer {
+    var lines = low(function)
+    var kind = "= {class_id_of_a_text} | class_key= "
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = allocate ") and line.contains("class_key=String ") {
+            found = found + 1
+        }
+        if line.contains(" in the frame |") and made_in_the_room(lines, index, kind) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func made_in_the_room(lines: List<String>, room: Integer, kind: String): Boolean {
+    var index = room + 1
+    while index < lines.count and index <= room + 6 {
+        var line = lines[index]
+        if line.contains(kind) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func get_class_id_of_a_text(): Integer {
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.contains("class_key=String ") and line.contains(" class_id=") {
+            var after = line.split(" class_id=").last
+            crash after != null
+            var number = after.split(" ").first
+            crash number != null
+            var id: Integer? = number
+            crash id != null
+            return id
+        }
+        index = index + 1
+    }
+    crash false
+    return 0
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func counts_the_link(field: String): Boolean {
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.starts_with("    bits_") and line.contains(", in {field} |") {
+            var source = line.split(" = r").last
+            crash source != null
+            var register = source.split(",").first
+            crash register != null
+            if retains_before(index, "    retain r{register} |") {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func retains_before(store: Integer, retain: String): Boolean {
+    var index = store - 1
+    while index >= 0 and index >= store - 3 {
+        var line = _low[index]
+        crash line != null
+        if line.starts_with(retain) {
+            return true
+        }
+        index = index - 1
+    }
+    return false
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func takes_a_lock(class: String): Boolean {
+    var heading = "function {class}."
+    var is_inside = false
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with(heading)
+        }
+        if is_inside and line.contains(" = _waits_lock(") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func lock_of(function: String): String {
+    var lines = low(function)
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = _waits_lock(") {
+            var after = line.split(" = _waits_lock(r").last
+            crash after != null
+            var register = after.split(")").first
+            crash register != null
+            return data_in(lines, "    r{register} = address of data ")
+        }
+        index = index + 1
+    }
+    return "none"
+}
+
+func data_in(lines: List<String>, start: String): String {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(start) {
+            var label = line.replace(start, "").split(" ").first
+            crash label != null
+            return "data {label}"
+        }
+        index = index + 1
+    }
+    return "not in data"
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func mentions(text: String): Integer {
+    var found = 0
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.contains(text) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func made_on_the_heap(class: String): Integer {
+    return mentions(" = allocate ") - mentions_without(" = allocate ", "class_key={class} ")
+}
+
+func mentions_without(text: String, left_out: String): Integer {
+    var found = 0
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.contains(text) and not line.contains(left_out) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func drop_notes(function: String, name: String): List<String> {
+    var lines = low(function)
+    var notes = List<String>()
+    var index = 0
+    while index < lines.count {
+        var note = drop_note_in(lines[index], "`{name}` at line ")
+        if not note.is_empty and not notes.contains(note) {
+            notes.append(note)
+        }
+        index = index + 1
+    }
+    return notes
+}
+
+func drop_note_in(line: String, named: String): String {
+    var parts = line.split(" | ")
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var is_a_note = part.starts_with("site: ") or part.starts_with("  proven, no drop written: ")
+        if is_a_note and part.contains(named) {
+            var note = part.split(named).last
+            crash note != null
+            return "{named}{note}"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_drop_notes(function: String, name: String) {
+    var notes = drop_notes(function, name)
+    crash not notes.is_empty
+    var ordered = notes.sort_by(line_of_a_note)
+    var index = 0
+    while index < ordered.count {
+        console.print(ordered[index])
+        index = index + 1
+    }
+}
+
+func line_of_a_note(note: String): Integer {
+    var after = note.split(" at line ").last
+    crash after != null
+    var number = after.split(":").first
+    crash number != null
+    var line: Integer? = number
+    crash line != null
+    return line
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func drop_lines(function: String, name: String): String {
+    var notes = drop_notes(function, name)
+    var lines = List<String>()
+    var index = 0
+    while index < notes.count {
+        var note = notes[index]
+        var after = note.split(" at line ").last
+        crash after != null
+        var line = after.split(":").first
+        crash line != null
+        if not lines.contains(line) {
+            lines.append(line)
+        }
+        index = index + 1
+    }
+    return lines.join(" ")
 }

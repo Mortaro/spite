@@ -135,6 +135,23 @@ changed, and it doesn't grow while the program runs.
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
 that no function starts there.
 
+### Started work finishes in the code it began in
+
+A [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) that waits keeps its registers in a frame of its own, and is stepped again
+when its wait is over. If the next step went in at the function's start, a save that changed the function would run the new body with the old frame: another
+numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). The start is where a reload
+[writes its jump](#a-function-gets-its-jump-when-it-changes), so a step goes in by **its resuming entry** instead: a few bytes after the function's last
+instruction that do its first one, `push rbp`, and jump on to the instruction behind it (`write_the_resuming_entry`). Nothing writes into these bytes, and the
+reload library copies them with the function. So each time a step stops to wait, it writes the address of that entry into its frame (`note_the_body_it_waits_in`,
+an address that `is_its_own_body`), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there. A function that
+waits for its first call has no body yet and never stops to wait, so it has no such entry.
+
+- **Work that was waiting when the save came** finishes on the old code, as a loop that runs does. What it calls goes through the slots, so it gets the new code.
+- **Work started after the save** begins in the new code, since its first step goes through the slot.
+- **The reload never waits for started work**, however long it runs: it stops its thread at the next check point, as any other.
+
+Only a build that swaps code does this; another build steps by the function's name.
+
 ### An old body never reads an attribute that is gone
 
 A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made
@@ -184,9 +201,10 @@ Code is written through `_write_code`, the one part that each system does in its
 
 - **Linux** never makes the page writable. It maps a fresh page, copies the running one into it with the jump, makes it runnable,
   and moves it over the old one with `mremap`. A thread that runs there meanwhile runs the old page or the new one, both whole.
-- **Windows** makes the bytes writable and runnable for the write with `VirtualProtect`, writes them, makes them runnable and
-  readable again and flushes the instruction cache. A page there is never only writable, since the thread that writes may be running on
-  that very page.
+- **Windows** can't put another page in the place of one of the executable's own. So it takes the right to run from the page, makes it
+  writable, writes, and turns both round again. While that lasts, [nothing may run on the page](#windows-writes-code-from-a-page-of-its-own).
+
+So on both systems a page of code is either writable or runnable, and never both at once.
 
 Each of these system calls makes its own `DynamicLibrary` in the function that calls it, the form the compiler follows while
 compiling ([a declaration only a call reads is never made](optimizations.md#a-declaration-only-a-call-reads-is-never-made)), so a
@@ -194,6 +212,42 @@ build that swaps code carries no declaration and no reflection for them.
 
 What stays in memory for a change is the page the jump was written into, once for each page. The program has no slot: a function that never
 changes costs nothing in writable memory.
+
+### A change reaches every copy of a function
+
+A function may stand in the program more than once, and a change has to reach each of them:
+
+- **Inside other functions**: never here. A build that swaps code
+  [inlines nothing](optimizations.md#small-functions-are-inlined) and writes no copy of a callee for one call, so every caller goes through the
+  function's start. The callers themselves keep their own code when it changes.
+- **Once for each type**: `Pot<Integer>.told` and `Pot<String>.told` are two functions with two starts. A save that changes the generic class writes
+  both again, and each start gets its jump.
+
+### Windows writes code from a page of its own
+
+Between the two calls of `VirtualProtect` the page with the jump can't run. Two kinds of thread would fall over that: the one that
+writes, since `_write_code` and what it calls are ordinary functions of the program that may lie on that very page, and any thread that comes
+back from C or looks whether the stop is over. Being stopped doesn't help there, since a stopped thread still runs the program's code to wait.
+
+So the program makes a page with a little machine code at its first write (`_make_the_writing_page`), and no jump is ever written into that one. It is filled
+while it is writable and then only runs, as a library does. Two routines stand in it, and a second page behind it holds a counter:
+
+| Routine | What it does |
+|---|---|
+| **the writing** (address, bytes, count) | adds 1 to the counter, makes the pages writable and no longer runnable, moves the bytes, makes the pages runnable and no longer writable, adds 1 to the counter, answers whether the system did it |
+| **the fault handler** (the first that the system asks) | looks only at a fault because a page can't run, and leaves every other one to the next handler |
+
+The handler decides so about a page that couldn't run:
+
+1. The counter is odd, so a write is going on: it rests for a millisecond and looks again.
+2. The system says that the page can run: the write has ended since the fault. The thread goes on at the same instruction.
+3. The counter has changed since step 1: another write came in between, so it looks again.
+4. Otherwise it's a real fault, and the next handler [reports it](../../documentation/failure.md#what-a-native-fault-reports).
+
+So no thread can ever run half of a jump: it finds the old bytes, or waits and finds the new ones.
+
+The machine code stands in `standard_library/windows/spite/hot_reload.spite`, one text for each step. Distances inside it are fixed: the handler begins at byte 96, the addresses
+of `VirtualProtect`, `VirtualQuery` and `Sleep` at byte 512, and the counter at byte 4096.
 
 ### A library is runnable or writable
 
@@ -223,8 +277,15 @@ takes the last one away, would change every crash in the program and in the libr
 
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
-stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
-defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
+stands. A value that the program wrote is left alone. Texts are compared by content. It includes attributes that the program adds to a class of the library,
+and so its settings in `Environment`.
+
+A default that makes an object, such as `var insets = Insets(4)`, has no value to keep in the manifest. So a quick reload keeps the statements of the old
+`_attribute_defaults` that made it (`OldObjectDefaults`). The settling makes the old default once for each class, at the first object of that class it finds
+(`the_old_default`, which keeps it for the walk), and compares every object with it, with `==` (`settle_the_objects`). So a constructor that prints or opens
+something runs once at a save, not once for each object, and the old default is let go when the walk is done. Only where they are equal does the new default
+go in: an object whose attribute the program replaced, or whose default object it changed inside, keeps what it has. A reload compiled in full has no old
+statements, and leaves every object as it is.
 
 Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
 class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
@@ -360,18 +421,20 @@ A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard
 ### A compile server translates a changed body alone
 
 The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on a
-free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_a_free_port`, which only the compiler has), and writes the port and its own id
+free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_any_free_port`), and writes the port and its own id
 into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
 
 It answers a save itself (`QuickReload`) when
 
 - it holds exactly the build that the program runs,
-- the changed files declare the same things as before: the same classes, enums and function signatures. Changed defaults, new private attributes and
-  [new private functions](#a-new-private-function-is-swapped-in) are fine,
+- the changed files declare the same things as before: the same classes, enums and function signatures. Changed defaults, new private attributes,
+  [removed attributes](#a-removed-attribute-is-dropped), [attributes of another type](#an-attribute-of-another-type-is-laid-out-again),
+  [enum values added last](#an-enum-value-added-last-is-swapped-in) and [new private functions](#a-new-private-function-is-swapped-in) are fine,
 - and what the whole program rests on stays the same: which functions wait, which singletons are locked, what a function may write.
 
 It then builds the functions of the changed files again, lowers those that came out different, and writes them as a library. Everything else gets the answer
-`full` and is [compiled in full](#a-full-answer-is-compiled-by-the-server).
+`full` and is [compiled in full](#a-full-answer-is-compiled-by-the-server). When a class declares other things than before, the log names every line of the class
+that is gone or new after `differing` (`ClassSkeletons.differing_lines`).
 
 A public attribute with a new default also has every function that names it built again.
 
@@ -604,6 +667,9 @@ holds the gate and finds none, the watcher writes the stop file and removes its 
 one whose run was killed before it got this far, finds that file gone and [starts its own server](#a-program-started-alone-starts-its-compile-server). The run itself stops
 nothing when its program ends, so a copy that the program started and did not wait for keeps the server, and the end of an older run does not stop a newer run's.
 
+A watcher that can't write the stop file, because somebody is deleting the folder at that moment, tries for three seconds and then tells the server over its port all the same
+(`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
+
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. Once it holds the lock, it writes its mark,
 `<program>.compile_server_keeper_<id>`. The program looks once a second, without waiting (`_is_held_by_another`). The keeper has gone when nobody holds the lock and the mark is there, or
@@ -616,6 +682,15 @@ hears it over its port, and someone who connects there and says nothing for five
 
 Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
 the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
+
+Two runs of one program can begin together. `<program>.compile_server` tells the program one port, that of the server that wrote it last, so each server also leaves its port in
+`<program>.compile_server_port_<id>`, and its watcher reads that one (`tests/reloading/a_server_ends_when_another_took_its_place`). Else the other server would wait for a
+question for ever.
+
+One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
+run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
+(`tests/reloading/a_keeper_whose_run_is_over_says_nothing`). When the folder was deleted and made again meanwhile, the stop file is gone, but the keeper's own mark is gone with it, and that
+tells the keeper the same.
 
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
@@ -642,11 +717,20 @@ lock free removes the file and takes a free port. The port is part of the lock's
 
 The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
 (`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
-couldn't start leaves none behind, however often the keeper tries again. That process only waits for the
-lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
-server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
-free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a
-program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program). A server that a program started alone has no keeper.
+couldn't start leaves none behind, however often the keeper tries again. Once a second that process looks for three things, and ends the server at the first or the second:
+
+- the stop file of the run is there, or the program's folder is gone, or the keeper's mark is, since a folder deleted and made again holds no stop file. The keeper can't act on that
+  itself, because it waits for its server;
+- nobody listens at the port that the keeper's mark names, so the keeper ended, killed included;
+- nobody listens at the server's port, so the server is gone and the process ends too.
+
+It sends `stop <id>` to the port, which a server waiting for a question hears at once and a busy one after its work. The id in the line keeps it from stopping another run's
+server that got the same port. Without a mark it waits for the lock of `<program>.compile_server_keeper_<id>.lock` instead. The system frees that when the keeper ends, and a lock it
+cannot take because the folder is gone counts as free. It removes the keeper's file only when the run was stopped, so a
+program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program).
+
+A server that a program started alone has no keeper. It starts its own watcher, and hands it its port the same way, so the watcher needs no file to reach it. Before, a folder deleted
+right after its program ended left either kind of server in memory for good (`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
 
 ### A start whose folder is taken away ends
 
@@ -802,6 +886,21 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
 
+### A removed attribute is dropped
+
+An attribute that a save removes leaves the kept class (`QuickReload.drop_the_removed_attributes`). Its place in the running objects becomes a hole that a later new
+attribute may take ([a reload moves objects](#a-reload-moves-objects-to-new-attributes)), and the server lays the class out again, as for a new attribute. Code that
+still names the attribute doesn't compile, so the save goes `full` and is refused there. It also goes `full` if
+[an old body that may still be called reads it](#an-old-body-never-reads-an-attribute-that-is-gone) (`GoneAttributes.first_read`): the full compile refuses it with the
+name of the function and the attribute. `tests/reloading/hot_reload_a_removed_attribute_stays_quick`.
+
+### An enum value added last is swapped in
+
+A running value of an enum is its number, so values added after the others change nothing that runs. The server asks the rule of a full compile
+(`Validators.CommandLine.HotReload.check_enum_values`) whether the save only adds values last (`ChangedEnums.keep_their_numbers`), and takes the new values into
+the kept enum. Every function whose built text names the enum is built again, in any file, since a value's text and a `match` over the values are written into
+the functions that use them. Any other change to the values goes `full`, where the same rule refuses it. `tests/reloading/hot_reload_an_enum_value_added_last_stays_quick`.
+
 ### A save that links objects otherwise studies the links again
 
 Which link of a cycle holds no count is [read from how the program links its objects](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects),
@@ -914,14 +1013,16 @@ since only new code makes objects with it (`QuickReload.keys_the_running_code_ma
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
 files without the lines typed before. `tests/reloading/repl_line_describes_a_class_for_the_first_time`.
 
-### A default of another type is compiled in full
+### An attribute of another type is laid out again
 
 `var count = 3` writes no type: the attribute takes it from its default. Saving `4.5` there changes the type of the attribute, and with it the layout of the class and every
-body that reads it, while the line looks as if only a value changed. So the server works out the type of each new default before it takes a save
-(`RetypedDefaults.keep_their_types`) and leaves the save to a whole compile if the type is another one. A new value of the same type stays quick.
+body that reads it, while the line looks as if only a value changed. The same holds for a written type that changes. The tree of the file then no longer pairs with the
+kept one (`RetypedDefaults.keep_their_types`), and the server reads the file's class anew. The attribute of the new type takes the place of the old one in the kept
+class (`QuickReload.retype_the_attributes`), the class is laid out again as for a new attribute, and every function that names the attribute is built again, in any file.
 The objects already made get the new default whatever they held, since their old value has no meaning in the new type
 ([a reload moves objects](#a-reload-moves-objects-to-new-attributes)); comparing it with the old default is only for an attribute that kept its type.
-`tests/reloading/hot_reload_a_default_of_another_type_is_taken`.
+An old body that may still be called and reads the attribute sends the save `full`, as for a [removed attribute](#a-removed-attribute-is-dropped).
+`tests/reloading/hot_reload_a_default_of_another_type_is_taken`, `tests/reloading/hot_reload_an_attribute_of_another_type_stays_quick`.
 
 ### A brace that reads more is compiled in full
 
@@ -936,8 +1037,8 @@ file that isn't saved yet.
 
 ### An unread attribute is told while a session runs
 
-So during a session nothing is removed. A public attribute that nobody reads is told as an error, but the save goes in. A private one is an error at once, since only its own file could
-read it.
+So during a session nothing is removed. An attribute that nobody reads is told as an error right after the save, and the save goes in, whether the attribute is public or private
+(`tests/reloading/hot_reload_tells_a_private_attribute_a_save_adds`).
 
 The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`), from the start it writes itself on, and
 replaces that for what a save built again. The start is judged as a release build is. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
@@ -1047,9 +1148,10 @@ refused: the server answers `full`, the full compile finds the mistake, and the 
 be as before too. Otherwise the save that corrects the caller would look as if the function had not changed, and the new caller would call the old body with
 values of another type.
 
-So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes and defaults of each class that is
+So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes, defaults and enum values of each class that is
 read again, what was built and recorded, the walks and the digests of the files. Every answer `full` puts them back. The manifest needs nothing of this, since
-only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`.
+only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`,
+`tests/reloading/hot_reload_an_enum_value_of_a_refused_save_is_taken_later`.
 
 ### What a replaced function recorded goes with it
 

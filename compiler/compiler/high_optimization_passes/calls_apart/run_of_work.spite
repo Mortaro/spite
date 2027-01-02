@@ -2,7 +2,6 @@
 
 var works = List<Work>()
 var needing_a_check = List<Work>()
-var clash = ""
 var shared_texts: SharedTexts
 
 var _high: HighIntermediaryRepresentation.HighProgram
@@ -25,10 +24,7 @@ func RunOfWork(
 }
 
 func takes(next: Work): Boolean {
-    if not next.refusal.is_empty {
-        clash = next.refusal
-        return false
-    }
+    fallback not next.is_refused
     var asked = List<Work>()
     var index = 0
     while index < works.count {
@@ -50,7 +46,6 @@ func takes(next: Work): Boolean {
 # ../../../documentation/proofs.md#two-calls-that-keep-one-constant-text-stay-in-order
 func would_wait_for_a_text(earlier: Work, next: Work): Boolean {
     fallback shared_texts.outweigh(earlier, next)
-    clash = "both keep the same constant text so often that two threads would mostly wait for each other to count it"
     return true
 }
 
@@ -65,7 +60,6 @@ func note_a_check(work: Work) {
 
 func reads_its_answer(next: Work, earlier: Work): Boolean {
     fallback not earlier.name.is_empty and next.operand_names.contains(earlier.name)
-    clash = "`{next.shown}` is handed `{earlier.name}`, which `{earlier.shown}` answers"
     return true
 }
 
@@ -73,7 +67,6 @@ func writes_an_operand(earlier: Work, next: Work): Boolean {
     crash earlier.apart
     var written = next.operand_places.filter(earlier.apart.written_places.contains)
     fallback written.first != null
-    clash = "`{next.shown}` is handed {earlier.apart.shown_place(written.first)}, which `{earlier.shown}` may write"
     return true
 }
 
@@ -81,40 +74,26 @@ func writes_an_operand(earlier: Work, next: Work): Boolean {
 func is_apart_by_place(first: Work, second: Work): Boolean {
     crash first.apart
     crash second.apart
-    fallback not writes_what_the_other_uses(first, first.apart.written_places, second, second.apart.used_places)
-    return not writes_what_the_other_uses(second, second.apart.written_places, first, first.apart.used_places)
+    fallback not writes_what_the_other_uses(first.apart.written_places, second.apart.used_places)
+    return not writes_what_the_other_uses(second.apart.written_places, first.apart.used_places)
 }
 
-func writes_what_the_other_uses(
-    writing: Work,
-    written_places: List<String>,
-    using: Work,
-    used_places: List<String>,
-): Boolean {
-    var common = written_places.filter(used_places.contains)
-    fallback common.first != null
-    crash writing.apart
-    clash = "`{writing.shown}` may write {writing.apart.shown_place(common.first)}, which `{using.shown}` uses"
-    return true
+func writes_what_the_other_uses(written_places: List<String>, used_places: List<String>): Boolean {
+    return written_places.any(used_places.contains)
 }
 
 # ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
 func is_apart_by_owner(first: Work, second: Work): Boolean {
-    var why = clash
     first.study_alone(_built_by_key)
     second.study_alone(_built_by_key)
     fallback first.alone and second.alone
     fallback has_a_root(first) and has_a_root(second)
-    if calls_one_object(first, second) and not first.is_on_this {
-        clash = why
-        return false
-    }
+    fallback not calls_one_object(first, second) or first.is_on_this
     fallback not shares_its_own_object(first, second) and not shares_its_own_object(second, first)
     var first_written = first.alone.written_places
     var second_written = second.alone.written_places
-    fallback not writes_what_the_other_uses(first, first_written, second, second.alone.places_read_elsewhere)
-    fallback not writes_what_the_other_uses(second, second_written, first, first.alone.places_read_elsewhere)
-    clash = ""
+    fallback not writes_what_the_other_uses(first_written, second.alone.places_read_elsewhere)
+    fallback not writes_what_the_other_uses(second_written, first.alone.places_read_elsewhere)
     return true
 }
 
@@ -129,7 +108,6 @@ func has_a_root(work: Work): Boolean {
     if is_made_here(work.root_name) {
         return true
     }
-    clash = "`{work.root_name}`, which `{work.shown}` is called on, is not made once in this function"
     return false
 }
 
@@ -166,11 +144,10 @@ func shares_its_own_object(first: Work, second: Work): Boolean {
     crash first.alone
     crash second.alone
     if second.root_attribute and first.alone.used_places.contains(second.root_attribute.key) {
-        clash = "`{first.shown}` uses `{second.root_attribute.name}`, which `{second.shown}` is called on"
         return true
     }
     var written = first.alone.written_places.filter(is_of_the_owner)
-    return writes_what_the_other_uses(first, written, second, second.alone.used_places)
+    return writes_what_the_other_uses(written, second.alone.used_places)
 }
 
 func is_of_the_owner(place: String): Boolean {

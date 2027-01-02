@@ -367,10 +367,14 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
     var read_in_place = wanted.kind == 'scalar' or wanted.kind == 'enumeration'
     var is_a_literal = is_a_written_literal(value)
     fallback not reads_text or not read_in_place or wanted.is_nullable or is_a_literal
-    if given.kind == 'enumeration' and wanted.kind == 'scalar' and wanted.name == "Integer" {
+    if given.kind == 'enumeration' and takes_an_enum_number(wanted) {
         var integer = context.scalar_type("Integer")
         var widened = HighIntermediaryRepresentation.Values.Conversion(integer, 'widen', value, "")
         return fitted(widened, wanted)
+    }
+    if is_another_enum(given, wanted) and shares_a_name(given, wanted) {
+        var named = enum_read_into_an_enum(value, wanted)
+        return fitted(named, wanted)
     }
     fallback given.kind != 'enumeration' and given.kind != 'union'
     var owner = context.class_of(given)
@@ -1007,7 +1011,7 @@ func type_the_member_holds(member: Model.FunctionModel): Model.Type? {
     if not member.is_a_function_member {
         return member.answer
     }
-    var parameter_types = member.parameters.map_parameter_types()
+    var parameter_types = member.parameters.map_parameter_type()
     var signature = Model.Signature(parameter_types, member.answer, false)
     var made = Model.Type('function', "Spite.Function")
     made.signature = signature
@@ -1644,6 +1648,14 @@ func is_wider(wanted: Model.Type, given: Model.Type): Boolean {
     return same_family and grows and keeps_the_sign
 }
 
+# ../../../../documentation/values_and_types.md#a-sum-with-an-enum-follows-its-left-side
+func takes_an_enum_number(wanted: Model.Type): Boolean {
+    var present = wanted.present()
+    fallback wanted.kind == 'scalar' and context.is_a_number(present)
+    var integer = context.scalar_type("Integer")
+    return wanted.name == "Integer" or is_wider(wanted, integer) or values.is_a_decimal_type(wanted)
+}
+
 func are_numbers(wanted: Model.Type, given: Model.Type): Boolean {
     var both_scalars = wanted.kind == 'scalar' and given.kind == 'scalar'
     var neither_nullable = not wanted.is_nullable and not given.is_nullable
@@ -1707,6 +1719,56 @@ func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Comp
         branch.statements.append(assigned)
         var test = HighIntermediaryRepresentation.Statements.If(tested, branch, null, context.line, "")
         context.pending.append(test)
+        index = index + 1
+    }
+    return HighIntermediaryRepresentation.Values.LocalRead(wanted, local_name)
+}
+
+func is_another_enum(given: Model.Type, wanted: Model.Type): Boolean {
+    fallback given.kind == 'enumeration' and wanted.kind == 'enumeration'
+    return given.name != wanted.name
+}
+
+func shares_a_name(given: Model.Type, wanted: Model.Type): Boolean {
+    var given_enumeration = values.enum_model_of(given)
+    var wanted_enumeration = values.enum_model_of(wanted)
+    return given_enumeration.values.any(wanted_enumeration.values.contains)
+}
+
+# ../../../../documentation/values_and_types.md#an-enum-value-becomes-the-value-of-another-enum-by-its-name
+func enum_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
+    var operators = Operators(context, values)
+    var literals = Literals(context, values)
+    var given = values.enum_model_of(receiver.value_type)
+    var taken = values.enum_model_of(found)
+    var wanted = found.nullable()
+    var first: Compiler.Value = HighIntermediaryRepresentation.Values.NullConstant(wanted)
+    if given.values.all(taken.values.contains) {
+        wanted = found.present()
+        var first_name = taken.values[0]
+        crash first_name
+        first = literals.enum_value(first_name, wanted)
+    }
+    var held = operators.held_operand(receiver)
+    values.temporary_count = values.temporary_count + 1
+    var local_name = context.scope.declare("named_{values.temporary_count}", wanted)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(local_name, wanted, first, context.line, "")
+    context.pending.append(declared)
+    var boolean = context.boolean()
+    var index = 0
+    while index < given.values.count {
+        var value_name = given.values[index]
+        if taken.values.contains(value_name) {
+            var compared = literals.enum_value(value_name, receiver.value_type)
+            var tested = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, compared, null)
+            var value = literals.enum_value(value_name, found)
+            var fitted_value = fitted(value, wanted)
+            var assigned = HighIntermediaryRepresentation.Statements.Assign(local_name, fitted_value, context.line)
+            var branch = HighIntermediaryRepresentation.Statements.Block(0)
+            branch.statements.append(assigned)
+            var test = HighIntermediaryRepresentation.Statements.If(tested, branch, null, context.line, "")
+            context.pending.append(test)
+        }
         index = index + 1
     }
     return HighIntermediaryRepresentation.Values.LocalRead(wanted, local_name)

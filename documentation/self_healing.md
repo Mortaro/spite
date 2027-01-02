@@ -108,6 +108,7 @@ shows you an error.
 | | an `else` behind a body that returns | lines of their own |
 | Asking whether something is there | `if monster.class == Monster`, `if monster != null` | `if monster` |
 | | `if not monster` | `if monster == null` |
+| Asking a class against a type | `kind == Named`, `held.class != Named`, with `Named` a `type` or a union | `kind.satisfies_type(Named)`, `not held.class.satisfies_type(Named)` |
 | Texts that are a value | `Path("../notes")`, `Color("#ff8800")` | `"../notes"`, `"#ff8800"` |
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
@@ -115,6 +116,7 @@ shows you an error.
 | | a comma between two entries of an enum or a union, or after the last | each entry on its own line |
 | | an enum value written without quotes or in double quotes | the value in single quotes |
 | | `job == "knight"`, `"knight": …` in a `switch`, with an enum | `job == 'knight'`, `'knight': …` |
+| | `var above: Integer = floor + 1`, with an enum on the left where a number is asked | `1 + floor` ([a sum follows its left side](values_and_types.md#a-sum-with-an-enum-follows-its-left-side)) |
 | | `var level = "low"` in `spite/environment.spite`, when the program only compares it with `"high"` and the like | [an enum of these texts](programs.md#a-setting-with-a-few-values-is-an-enum) |
 
 Several repairs can meet in one place. They are made one after the other in the same compile.

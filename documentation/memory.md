@@ -614,9 +614,6 @@ Each would keep the other for ever, so the one that is let go last is freed, and
 that only goes one way, such as one of former players who now play elsewhere, keeps both.
 Past 1,000 parents linked to each other that way, the next one let go is not kept.
 
-`--optimization-report` says for each pair, under "Links to a parent", whether the link is kept, and if not, which
-attribute prevents it.
-
 ### Every other cycle is freed by a count that knows it
 
 When the compiler can't tell who holds whom, it counts, and it looks for cycles where a reference to such an object is let go. A cycle that nothing

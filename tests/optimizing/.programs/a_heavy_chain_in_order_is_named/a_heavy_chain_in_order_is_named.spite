@@ -1,12 +1,13 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 var _made = 1200
 var _mix = 1009
 var _rounds = 2000
 
-# ../../../../compiler/documentation/optimizations.md#a-chain-that-stays-in-order-is-in-the-report
+# ../../../../compiler/documentation/optimizations.md#a-heavy-chain-stays-in-order
 func AHeavyChainInOrderIsNamed() {
+    load "../../../.shared/written_code"
     var particles = List<Particle>()
     while particles.count < _made {
         var particle = Particle(particles.count)
@@ -55,18 +56,7 @@ func is_far(value: Integer): Boolean {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n").filter(tells_of_order)
-    lines.each(show)
-}
-
-func tells_of_order(line: String): Boolean {
-    return line.contains("AHeavyChainInOrderIsNamed.Particle>` runs in order: ")
-}
-
-func show(line: String) {
-    var told = line.split("): ").last
-    console.print(told)
+    code.tell_bands("in_bands", "AHeavyChainInOrderIsNamed.in_bands")
+    code.tell_walk_bands("the walk of move", "move")
+    code.tell_bands("in_order", "AHeavyChainInOrderIsNamed.in_order")
 }

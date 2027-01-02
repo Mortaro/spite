@@ -51,10 +51,10 @@ func serve() {
     var outputs = Outputs(command_line)
     var quick = QuickReload(command_line, outputs)
     var server = Tcp.Server()
-    var port = server.listen_at_a_free_port()
-    if port <= 0 {
+    if not server.listen_at_any_free_port() {
         end_as_a_failure()
     }
+    var port = server.port
     listening_port_now = port
     launch.watch_the_program_for(id, port)
     if environment.writes_the_start {
@@ -417,6 +417,9 @@ func answered_the_question(
     var said = told.join(" | ")
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(log_path, "answered {first} in {took} ms at {address} for the {asking}: {said}")
+    if not quick.class_skeletons.differing.is_empty {
+        launch.append_a_line(log_path, "differing {quick.class_skeletons.differing}")
+    }
     first_calls.note_the_libraries(address, told)
     if quick.stops_the_answer(told) {
         told.append("end")

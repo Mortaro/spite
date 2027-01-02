@@ -48,6 +48,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 
 | What the program does | Technique | Measured |
 |---|---|---|
+| a pure function called in a loop with a few different whole numbers, `Boolean`s or enum values | [A pure function of few inputs becomes a table of its answers](optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers) | 175 ms to 1 ms |
 | a loop that asks the same yes or no question for each item | [A question the loop cannot change is asked before it](optimizations.md#a-question-the-loop-cannot-change-is-asked-before-it) | 2 jumps for each item to 1 |
 | a loop of a few rounds around another one, which asks for the round | [A loop around another loop](optimizations.md#a-loop-around-another-loop) | no question for each item, in three loops |
 | a function that looks up a fixed place of a table | [A constant table is read while compiling](optimizations.md#a-constant-table-is-read-while-compiling) | 4 loads and 1 test to a number |
@@ -124,6 +125,27 @@ text passed or stored, and a test that guesses wrong for a mix of short and long
 
 What it taught: an allocation is cheap here, and the compiler reads its texts far more often than it makes them. The form
 pays only for texts that are made and kept many times and seldom read, so it would have to be found as such a case.
+
+**The case: many objects that each keep a short text they were given.** A million objects in a list, each with a name
+`"id{code}"` of 3 to 5 bytes, made ten times and read once each by a comparison, with the same compiler:
+
+| How the name is kept | Time, middle of six | Live after making them | Allocations per round |
+|---|---|---|---|
+| as a text, as today | 0.83 s | 89.2 MB | 1,000,016 |
+| its 16 bytes in the object, the text made in the frame first: what the form would do | 0.41 s | 33.6 MB | 14 |
+| its 16 bytes in the object, no text made at all | 0.08 s | 32.0 MB | 14 |
+
+Half the time and a third of the memory: a kept text costs 42 ns here, where one let go at once cost 5 ns, because a
+million live blocks are freed one by one and read from all over memory. So it wins clearly for this case.
+
+**Recognising it while compiling.** No length is known while compiling (a join tests its own at run time), so the room in
+the object has to hold both forms, and its store tests the length once. Reads of such an attribute have to test the form
+too; every other text stays as it is. The compiler can find the attribute, since it sees every store and read of it in the
+program: an attribute of type `String` whose every read only reads, compares, looks up or hands the text to a call that keeps
+nothing (the rule a text in the frame follows), in a program where no function keeps a text's `Buffer`. Such a read needs
+no text of its own. One read that keeps the text (puts it into a list, answers it) would make a text at every read, so it
+leaves the attribute alone. `tests/counting/.programs/kept_names` counts all three: the case, the attribute whose name is
+handed on, and the case with names longer than 15 bytes.
 
 ## What a technique needs before it joins
 

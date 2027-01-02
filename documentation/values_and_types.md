@@ -145,7 +145,7 @@ func WrappingByName() {
 
 These checks are in every build, but the compiler leaves out each one it can prove isn't needed, for example for an index that stays below the
 length of a list ([proofs.md](proofs.md#a-range-proves-arithmetic-fits)).
-[`--optimization-report`](compiler.md#read-what-was-not-optimised) lists those that stay.
+Each one that stays is a line `check that it fits` in [the optimised code](compiler.md#see-what-an-optimisation-did).
 
 Decimals don't stop the program. `x / 0.0` is infinity, and the square root of `-1.0` is not a number. A decimal is printed with the fewest
 digits that give the same value again, so `0.1` prints `0.1`.
@@ -854,6 +854,37 @@ brunch is no course
 
 The class that declares an enum may add more cast constructors, such as `func Course(from: Float): Course?`.
 
+### An enum value becomes the value of another enum by its name
+
+Where another enum is wanted, a value becomes the value with the same name. When every value has its namesake there, nothing can go wrong;
+otherwise the place is a `T?`, which is `null` for a value the other enum doesn't have. Two enums without a name in common never fit:
+
+```gdscript title=enum_by_name/enum_by_name.spite entry
+enum Curve {
+    'linear'
+    'filmic'
+}
+
+enum Tonemap {
+    'linear'
+    'filmic'
+    'aces'
+}
+
+uses console = Console()
+
+func EnumByName() {
+    var curve: Curve = 'filmic'
+    var tonemap: Tonemap = curve
+    var strongest: Tonemap = 'aces'
+    var back: Curve? = strongest
+    console.print(tonemap, back)
+}
+```
+```output
+filmic null
+```
+
 ### Walking an enum's values
 
 ```gdscript title=enum_walk/enum_walk.spite entry
@@ -922,6 +953,34 @@ beginner
 skilled
 master
 ```
+
+### A sum with an enum follows its left side
+
+An operator answers the type of its left side, and an enum has no sum. So the number goes on the left: `1 + mood`, `10 - mood`, `2 * mood`
+and `1 < mood` take the value's number, and answer a number.
+
+```gdscript title=enum_sum/enum_sum.spite entry
+enum Floor {
+    'ground'
+    'first'
+    'second'
+}
+
+uses console = Console()
+
+func EnumSum() {
+    var floor: Floor = 'first'
+    var above = 1 + floor
+    var steps = 20 * floor
+    var is_up = 0 < floor
+    console.print(above, steps, is_up)
+}
+```
+```output
+2 20 true
+```
+
+`floor + 1` and `-floor` would be a `Floor`, so they are errors that show the line to write instead.
 
 ### Numbering an enum's values
 

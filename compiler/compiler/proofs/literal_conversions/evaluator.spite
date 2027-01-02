@@ -518,14 +518,14 @@ func does_work_when_dropped(model: Model.ClassModel): Boolean {
 func operated(operation: HighIntermediaryRepresentation.Values.MachineOperation): Held {
     var links = [operation]
     var lowest = operation
-    var next = operated_left_link_of(lowest)
+    var next = lowest.left_link
     var is_counted = true
     while next and is_counted {
         is_counted = counts_a_step()
         if is_counted {
             links.append(next)
             lowest = next
-            next = operated_left_link_of(lowest)
+            next = lowest.left_link
         }
     }
     var held = first_held(lowest, is_counted)
@@ -544,14 +544,6 @@ func first_held(lowest: HighIntermediaryRepresentation.Values.MachineOperation, 
         return given_up()
     }
     return evaluated(lowest.left)
-}
-
-func operated_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func operated_with(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Held): Held {

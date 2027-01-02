@@ -6,9 +6,11 @@ var program = Program()
 var restarts = Fixes.Restarts()
 var command_line = CommandLine()
 var told_the_console = false
+var left_its_mark = false
 
 var _rests_after_a_failure = 15
 var _rest_milliseconds = 200
+var _look_milliseconds = 1000
 
 func Keeper(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -42,8 +44,11 @@ func keep(id: String) {
     var mark_path = launch.keeper_mark_of(id)
     var standing = Tcp.Server()
     if held {
-        var port = standing.listen_at_a_free_port()
-        leave_a_mark(mark_path, port)
+        var port = 0
+        if standing.listen_at_any_free_port() {
+            port = standing.port
+        }
+        left_its_mark = has_left_a_mark(mark_path, port)
     }
     keep_a_server_running(id, launch)
     launch.remove_a_file(mark_path)
@@ -55,23 +60,30 @@ func keep(id: String) {
 }
 
 # ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
-func leave_a_mark(path: Path, port: Integer) {
+func has_left_a_mark(path: Path, port: Integer): Boolean {
     var mark = File(path)
-    fallback mark.write_string(port)
+    return mark.write_string(port)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func is_over(id: String, launch: Launch): Boolean {
+    var mark_path = launch.keeper_mark_of(id)
+    return launch.is_stopped(id) or left_its_mark and not launch.is_a_file(mark_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func keep_a_server_running(id: String, launch: Launch) {
     if environment.writes_the_start {
-        if not launch.is_stopped(id) {
+        if not is_over(id, launch) {
             run_the_start(id, launch)
         }
+        fallback not is_over(id, launch)
         var ended_path = command_line.beside_the_executable("development_start_ended")
         launch.write_a_file(ended_path, "ended")
         var ready_path = command_line.beside_the_executable("development_start")
         fallback launch.is_a_file(ready_path)
     }
-    while not launch.is_stopped(id) {
+    while not is_over(id, launch) {
         if not served_well(id, launch) {
             rest_after_a_failure(id, launch)
         }
@@ -82,7 +94,7 @@ func keep_a_server_running(id: String, launch: Launch) {
 func rest_after_a_failure(id: String, launch: Launch) {
     var rest = Duration(_rest_milliseconds, 'milliseconds')
     var rested = 0
-    while rested < _rests_after_a_failure and not launch.is_stopped(id) {
+    while rested < _rests_after_a_failure and not is_over(id, launch) {
         program.sleep(rest)
         rested = rested + 1
     }
@@ -100,6 +112,7 @@ func run_the_start(id: String, launch: Launch) {
     var starting = Process(compiler, words)
     starting.working_directory = launch.folder()
     var started = starting.run_attached()
+    fallback not is_over(id, launch)
     note_that_another_one_starts(started, launch)
 }
 
@@ -128,7 +141,7 @@ func served_well(id: String, launch: Launch): Boolean {
     var serving = Process(compiler, words)
     serving.working_directory = launch.folder()
     var served = serving.run_attached()
-    if not launch.is_stopped(id) {
+    if not is_over(id, launch) {
         note_that_another_one_starts(served, launch)
     }
     return served == 0
@@ -137,14 +150,34 @@ func served_well(id: String, launch: Launch): Boolean {
 # ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
 func end_the_server_with_its_keeper(id: String) {
     var launch = Launch(command_line)
+    var mark_path = launch.keeper_mark_of(id)
+    var keeper_port: Integer? = launch.text_of(mark_path)
+    if keeper_port != null and keeper_port > 0 {
+        look_until_the_run_or_the_keeper_ends(id, keeper_port, launch)
+        fallback not launch.is_free(environment.ends_the_server_at)
+        launch.tell_to_stop(environment.ends_the_server_at, id)
+    }
     var lock_path = launch.keeper_path_of(id)
     launch.wait_for_the_holder(lock_path)
     launch.tell_to_stop(environment.ends_the_server_at, id)
     var stop_path = launch.stop_path_of(id)
     fallback launch.is_a_file(stop_path)
-    var mark_path = launch.keeper_mark_of(id)
     launch.remove_a_file(mark_path)
     launch.remove_a_file(lock_path)
+}
+
+# ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
+func look_until_the_run_or_the_keeper_ends(id: String, keeper_port: Integer, launch: Launch) {
+    var mark_path = launch.keeper_mark_of(id)
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var waits = true
+    while waits {
+        waits = not launch.is_stopped(id) and not launch.is_free(keeper_port)
+        waits = waits and launch.is_a_file(mark_path) and not launch.is_free(environment.ends_the_server_at)
+        if waits {
+            program.sleep(pause)
+        }
+    }
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
@@ -152,7 +185,7 @@ func watch(id: String) {
     var launch = Launch(command_line)
     var watching_path = launch.watching_path_of(id)
     if not launch.is_a_file(watching_path) {
-        launch.write_a_file(watching_path, id)
+        launch.try_to_write(watching_path, id)
     }
     wait_for_the_run_to_end(launch)
     if environment.writes_the_start {
@@ -208,7 +241,7 @@ func outlast(mark: Path, gate_file: File, launch: Launch) {
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func forget_the_run(id: String, launch: Launch) {
     var stop_path = launch.stop_path_of(id)
-    launch.write_a_file(stop_path, id)
+    launch.try_to_write(stop_path, id)
     var watching_path = launch.watching_path_of(id)
     launch.remove_a_file(watching_path)
     var running_path = launch.running_path_of(id)
@@ -217,12 +250,24 @@ func forget_the_run(id: String, launch: Launch) {
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func stop_the_server(id: String, launch: Launch) {
-    var stop_path = launch.stop_path_of(id)
-    launch.write_a_file(stop_path, id)
+    leave_the_stop_file(id, launch)
     launch.stop_the_server_of(id)
     if environment.ends_the_server_at > 0 {
         launch.tell_to_stop(environment.ends_the_server_at, id)
     }
     var watching_path = launch.watching_path_of(id)
     launch.remove_a_file(watching_path)
+    fallback environment.ends_the_server_at > 0
+    launch.tell_to_stop(environment.ends_the_server_at, id)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func leave_the_stop_file(id: String, launch: Launch) {
+    var stop_path = launch.stop_path_of(id)
+    var rest = Duration(_rest_milliseconds, 'milliseconds')
+    var tries = 0
+    while tries < _rests_after_a_failure and not launch.is_stopped(id) and not launch.has_written(stop_path, id) {
+        program.sleep(rest)
+        tries = tries + 1
+    }
 }

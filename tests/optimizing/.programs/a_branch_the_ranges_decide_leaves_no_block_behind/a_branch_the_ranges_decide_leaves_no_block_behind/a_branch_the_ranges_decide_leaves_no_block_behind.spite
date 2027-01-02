@@ -1,0 +1,134 @@
+uses console = Console()
+uses program = Program()
+uses environment = Environment()
+
+# ../../../../../compiler/documentation/optimizations.md#a-branch-the-ranges-decide-leaves-no-block-behind
+func ABranchTheRangesDecideLeavesNoBlockBehind() {
+    load "../spite"
+    var numbers = List<Integer>()
+    var index = 0
+    while index < environment.items {
+        numbers.append(index % 7)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < numbers.count {
+        total = total + numbers[index]
+        index = index + 1
+    }
+    console.print("total {total}")
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var text = File(written_path).read_as_string()
+    crash text
+    console.print("instructions in blocks nothing reaches: {unreached_in(text)}")
+}
+
+func unreached_in(text: String): Integer {
+    var counted = 0
+    var blocks = List<List<String>>()
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            counted = counted + unreached_of(blocks)
+            blocks = List<List<String>>()
+        } else if line.starts_with("  block ") {
+            var block = List<String>()
+            blocks.append(block)
+        } else if line.starts_with("    ") and not blocks.is_empty {
+            var block = blocks.last
+            crash block != null
+            block.append(line.trimmed)
+        }
+        index = index + 1
+    }
+    return counted + unreached_of(blocks)
+}
+
+func unreached_of(blocks: List<List<String>>): Integer {
+    fallback not blocks.is_empty
+    var reached = List<Boolean>()
+    var index = 0
+    while index < blocks.count {
+        reached.append(false)
+        index = index + 1
+    }
+    reached[0] = true
+    var waiting = [0]
+    while not waiting.is_empty {
+        var at = waiting.remove_last()
+        crash at != null
+        var block = blocks[at]
+        crash block != null
+        var next = successors_of(block, at, blocks.count)
+        var step = 0
+        while step < next.count {
+            var successor = next[step]
+            if reached[successor] != true {
+                reached[successor] = true
+                waiting.append(successor)
+            }
+            step = step + 1
+        }
+    }
+    var counted = 0
+    index = 0
+    while index < blocks.count {
+        var block = blocks[index]
+        if reached[index] != true {
+            counted = counted + block.count
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func successors_of(block: List<String>, at: Integer, count: Integer): List<Integer> {
+    var next = List<Integer>()
+    var falls_through = true
+    var index = 0
+    while index < block.count {
+        var instruction = block[index]
+        if instruction.starts_with("jump to block ") {
+            var target = number_after(instruction, "jump to block ")
+            next.append(target)
+            falls_through = false
+        } else if instruction.contains(" jump to block ") and instruction.contains(", else to block ") {
+            var when_true = number_after(instruction, " jump to block ")
+            var when_false = number_after(instruction, ", else to block ")
+            next.append(when_true)
+            next.append(when_false)
+            falls_through = false
+        } else if instruction.starts_with("return") {
+            falls_through = false
+        }
+        index = index + 1
+    }
+    if falls_through and at + 1 < count {
+        next.append(at + 1)
+    }
+    return next
+}
+
+func number_after(instruction: String, words: String): Integer {
+    var start = instruction.index_of(words)
+    crash start != null
+    var digits = List<String>()
+    var at = start + words.length
+    while at < instruction.length and instruction.byte_at(at) >= 48 and instruction.byte_at(at) <= 57 {
+        var digit = instruction.slice(at, at + 1)
+        crash digit
+        digits.append(digit)
+        at = at + 1
+    }
+    var joined = digits.join("")
+    var number: Integer? = joined
+    crash number != null
+    return number
+}

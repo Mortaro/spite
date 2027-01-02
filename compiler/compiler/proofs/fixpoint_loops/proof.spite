@@ -86,17 +86,8 @@ func study_a_loop(
     fallback shape.recognises(block, place, loop)
     var study = LoopStudy(high, shape)
     var reasons = study.reasons()
-    if reasons.all(is_about_the_ring) and builds_worklists {
-        keep_a_worklist(block, place, loop, study)
-        return
-    }
-    var kept = "every obligation holds, and a build that can be inspected or traces fallbacks runs it as written"
-    if not reasons.is_empty {
-        kept = reasons.join("; ")
-    }
-    high.fixpoint_loop_paths.append(owner_path)
-    high.fixpoint_loop_lines.append(loop.line)
-    high.fixpoint_loop_texts.append("a fixed-point loop over `{shape.list_name}` runs every pass each round: {kept}")
+    fallback reasons.all(is_about_the_ring) and builds_worklists
+    keep_a_worklist(block, place, loop, study)
 }
 
 func is_about_the_ring(reason: String): Boolean {

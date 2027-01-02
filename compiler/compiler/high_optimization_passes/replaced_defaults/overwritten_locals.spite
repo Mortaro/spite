@@ -37,10 +37,13 @@ func leave_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
+        var is_left_out = false
         if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-            leave_out_what_is_replaced(statement, block, index)
+            is_left_out = leave_out_what_is_replaced(statement, block, index)
         }
-        index = index + 1
+        if not is_left_out {
+            index = index + 1
+        }
     }
 }
 
@@ -49,7 +52,7 @@ func leave_out_what_is_replaced(
     declared: HighIntermediaryRepresentation.Statements.Declare,
     block: HighIntermediaryRepresentation.Statements.Block,
     at: Integer,
-) {
+): Boolean {
     var made = declared.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback not made.is_never_made and made.foreign_place.is_empty
@@ -81,6 +84,7 @@ func leave_out_what_is_replaced(
         block.statements.insert(at + index, alone)
         index = index + 1
     }
+    return true
 }
 
 func place_of_the_next_value(name: String, statements: List<Compiler.Statement>, from: Integer): Integer {

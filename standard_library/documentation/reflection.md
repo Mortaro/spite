@@ -97,6 +97,7 @@ false
 |---|---|
 | `Pet.attributes` | its attributes by name, as [`AttributeDeclaration`s](#attribute-attributedeclaration), in the order you wrote them. A line that [only binds a singleton](../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute) is none |
 | `Pet.functions` | its functions by name, as [`FunctionDeclaration`s](#function-functiondeclaration-argument-call) |
+| `Pet.attribute_declarations`, `Pet.function_declarations` | the same two dictionaries under the names that do not clash with an instance's `attributes` and `functions` ([D5060](../../documentation/reflection.md#a-class-lists-its-declarations)) |
 | `Pet.enums`, `Pet.unions`, `Pet.types` | the enums, unions and types it declares, by name |
 | `Shop.nested_classes` | the classes in its folder |
 | `Pet.source_files`, `Shop.source_directories` | the files and the folders it is written in |
@@ -507,7 +508,7 @@ What a class declares with `union` and with `type`.
 | `described.owner` | both | the class that declares it |
 | `described.members` | `Union` | the classes in it, by name |
 | `described.satisfies_type(Named)` | `Union` | whether every one of them fits the `type` |
-| `described.attributes` | `Type` | what it asks for, by name, as `AttributeDeclaration`s |
+| `described.attributes`, `described.attribute_declarations` | `Type` | what it asks for, by name, as `AttributeDeclaration`s. Both names give the same dictionary, and [the longer one works on a class too](../../documentation/reflection.md#a-class-lists-its-declarations) |
 
 ```gdscript title=declared_shapes/declared_shapes.spite entry
 union Answer {

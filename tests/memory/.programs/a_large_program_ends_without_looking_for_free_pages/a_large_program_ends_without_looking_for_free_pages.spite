@@ -7,13 +7,18 @@ var _note = "look for no more free pages: the program ends"
 # ../../../../compiler/documentation/optimizations.md#a-program-that-ends-looks-for-no-free-pages
 func ALargeProgramEndsWithoutLookingForFreePages() {
     load "../../../.shared/compile_work"
-    var large = notes_of_the_end("large", "Large", _large)
-    var small = notes_of_the_end("small", "Small", _small)
-    console.print("the large program notes that it ends:", large)
-    console.print("the small one:", small)
+    var large = written_code("large", "Large", _large)
+    var small = written_code("small", "Small", _small)
+    var large_notes = large.contains(_note)
+    console.print("the large program notes that it ends:", large_notes)
+    var small_notes = small.contains(_note)
+    console.print("the small one:", small_notes)
+    var entry = lines_of(large, "function Large.Large: ")
+    var noted_first = noted_before_a_release(entry)
+    console.print("the large entry notes it before it lets go of its names:", noted_first)
 }
 
-func notes_of_the_end(name: Path, class_name: String, count: Integer): Boolean {
+func written_code(name: Path, class_name: String, count: Integer): String {
     var beside: Path = ".spite"
     var folder = beside.joined(name)
     var made = Directory(folder)
@@ -22,7 +27,9 @@ func notes_of_the_end(name: Path, class_name: String, count: Integer): Boolean {
     }
     crash made.create()
     var lines = ["uses console = Console()", "", "func {class_name}() \{", "    var answer = step_0(1)"]
-    lines.append("    console.print(answer)")
+    lines.append("    var words = List<String>()")
+    lines.append("    words.append(\"\{answer}\")")
+    lines.append("    console.print(words)")
     lines.append("}")
     var index = 0
     while index < count {
@@ -55,5 +62,42 @@ func notes_of_the_end(name: Path, class_name: String, count: Integer): Boolean {
     var low_file = File(low)
     var low_text = low_file.read_as_string()
     crash low_text != null
-    return low_text.contains(_note)
+    return low_text
+}
+
+func lines_of(text: String, heading: String): List<String> {
+    var found = List<String>()
+    var inside = false
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with(heading)
+        }
+        if inside {
+            found.append(line)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func noted_before_a_release(lines: List<String>): Boolean {
+    var noted = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("  block ") {
+            noted = false
+        }
+        if line.contains(_note) {
+            noted = true
+        }
+        if noted and line.contains(" = _release(") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
