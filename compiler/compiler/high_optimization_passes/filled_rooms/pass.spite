@@ -16,6 +16,7 @@ var has_read_the_program = false
 var walking: Model.FunctionModel? = null
 var nullable_names = List<String>()
 var rooms_made = 0
+var unasked_made = 0
 var fills = List<Compiler.Statement>()
 var targets = List<Compiler.Value>()
 var rooms = List<AddedRoom>()
@@ -49,6 +50,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 func fill_in(built: HighIntermediaryRepresentation.HighFunction) {
     walking = built.function
     rooms_made = 0
+    unasked_made = 0
     nullable_names = List<String>()
     built.function.parameters.each(note_a_parameter)
     note_the_locals(built.body)
@@ -101,15 +103,7 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         var setting_aside = List<Compiler.Statement>()
         if statement.class == HighIntermediaryRepresentation.Statements.While {
             walk_a_block(statement.body)
-            rooms_before_a_loop(statement, setting_aside)
-            var in_place = written_in_place(statement, block.statements, index)
-            if in_place and not setting_aside.is_empty {
-                var room_at_once = room_for_all(statement, in_place)
-                setting_aside = [room_at_once]
-                in_place.write_the_numbers()
-                var counting = in_place.count_set_once(statement.line)
-                block.statements.insert(index + 1, counting)
-            }
+            setting_aside = rooms_of_a_loop(statement, block, index)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
             rooms_before_a_walk(statement, setting_aside)
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
@@ -126,6 +120,29 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         }
         index = index + 1
     }
+}
+
+func rooms_of_a_loop(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    at: Integer,
+): List<Compiler.Statement> {
+    var setting_aside = List<Compiler.Statement>()
+    rooms_before_a_loop(loop, setting_aside)
+    var in_place = written_in_place(loop, block.statements, at)
+    if in_place and not setting_aside.is_empty {
+        var room_at_once = room_for_all(loop, in_place)
+        in_place.write_the_numbers()
+        var counting = in_place.count_set_once(loop.line)
+        block.statements.insert(at + 1, counting)
+        return [room_at_once]
+    }
+    fallback not setting_aside.is_empty
+    var unasked = without_asking(loop, block.statements, at, setting_aside)
+    if unasked {
+        block.statements[at] = unasked
+    }
+    return setting_aside
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -149,12 +166,12 @@ func rooms_before_a_loop(
     fallback not fills.is_empty
     var skipped = fills.copy()
     readied.each(skipped.append)
-    var body = LoopBody(quiet, loop.body, skipped)
-    keep_the_fills_from_outside(body)
-    fallback not fills.is_empty
     var condition = loop.condition
     var counter = counter_of(condition, loop.body)
-    fallback not counter.is_empty and not names_more_than_once(body, counter)
+    fallback not counter.is_empty
+    var body = LoopBody(quiet, loop.body, skipped, loop.body.statements.last)
+    keep_the_fills_from_outside(body)
+    fallback not fills.is_empty and not names_more_than_once(body, counter)
     crash condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback not body.may_leave
     is_memory_counted = false
@@ -196,6 +213,37 @@ func written_in_place(
     fallback in_place.adds_one_number(appending) and in_place.starts_empty_at_zero(statements, at)
     fallback not in_place.mentions(loop, list.name)
     return in_place
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func without_asking(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    statements: List<Compiler.Statement>,
+    at: Integer,
+    setting_aside: List<Compiler.Statement>,
+): HighIntermediaryRepresentation.Statements.If? {
+    fallback setting_aside.count == 2
+    var testing = setting_aside[1]
+    fallback testing.class == HighIntermediaryRepresentation.Statements.If
+    fallback testing.else_branch == null and testing.else_if == null
+    var list = targets[0]
+    fallback list.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        fallback target.class == HighIntermediaryRepresentation.Values.LocalRead and target.name == list.name
+        index = index + 1
+    }
+    var unasked = Unasked(asked, list, fills, unasked_made)
+    fallback unasked.applies(loop, statements, at)
+    var quick = unasked.loop_without_asking(loop)
+    unasked_made = unasked.numbered
+    testing.then_branch.statements.append(quick)
+    var kept = HighIntermediaryRepresentation.Statements.Block(loop.line)
+    kept.statements.append(loop)
+    testing.else_branch = kept
+    setting_aside.remove_at(1)
+    return testing
 }
 
 func room_for_all(loop: HighIntermediaryRepresentation.Statements.While, in_place: InPlace): Compiler.Statement {

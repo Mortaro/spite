@@ -1,0 +1,279 @@
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+
+var line = 0
+var asked: RoomsAsked
+var list: HighIntermediaryRepresentation.Values.LocalRead
+var fills: List<Compiler.Statement>
+var numbered: Integer
+
+var _mentions = 0
+var _watched = ""
+var _this_reads = 0
+var _this_reads_allowed = 0
+var _copying: Compiler.Statement? = null
+var _parameters = List<String>()
+var _given = List<String>()
+var _declared = List<String>()
+var _prefix = ""
+
+func Unasked(
+    starting_asked: RoomsAsked,
+    starting_list: HighIntermediaryRepresentation.Values.LocalRead,
+    starting_fills: List<Compiler.Statement>,
+    starting_numbered: Integer,
+) {
+    asked = starting_asked
+    list = starting_list
+    fills = starting_fills
+    numbered = starting_numbered
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func applies(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    statements: List<Compiler.Statement>,
+    at: Integer,
+): Boolean {
+    fallback not fills.is_empty
+    var index = 0
+    while index < fills.count {
+        var fill = fills[index]
+        fallback asks_only_first(fill)
+        index = index + 1
+    }
+    fallback is_made_here(statements, at)
+    _copying = null
+    fallback not mentions(loop, list.name)
+    return true
+}
+
+func asks_only_first(fill: Compiler.Statement): Boolean {
+    fallback fill.class == HighIntermediaryRepresentation.Statements.Evaluate and fill.waited == null
+    fallback fill.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback is_the_list(fill.value.receiver)
+    var called = fill.value.function
+    fallback called.parameters.count == fill.value.arguments.count
+    var body = asked.body_of(called)
+    fallback body
+    var reserving = reserve_of(called, body)
+    fallback reserving >= 0
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if index != reserving {
+            fallback is_plain(statement)
+        }
+        index = index + 1
+    }
+    return this_stays_home(body, reserving)
+}
+
+func reserve_of(called: Model.FunctionModel, body: HighIntermediaryRepresentation.Statements.Block): Integer {
+    var room = asked.room_added_by(called)
+    if room == null or room.holder or not room.guards.is_empty {
+        return -1
+    }
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func is_plain(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        return statement.value != null
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        return statement.waited == null
+    }
+    return statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func this_stays_home(body: HighIntermediaryRepresentation.Statements.Block, reserving: Integer): Boolean {
+    _this_reads = 0
+    _this_reads_allowed = 0
+    _copying = null
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if index != reserving {
+            if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and statement.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+                _this_reads_allowed = _this_reads_allowed + 1
+            }
+            var rewriting = HighOptimizationPasses.Rewriting(this)
+            var checked = statement.copy()
+            rewriting.rewrite_statement(checked)
+        }
+        index = index + 1
+    }
+    return _this_reads == _this_reads_allowed
+}
+
+func is_the_list(value: Compiler.Value?): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == list.name
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func is_made_here(statements: List<Compiler.Statement>, at: Integer): Boolean {
+    var index = at - 1
+    while index >= 0 {
+        var statement = statements[index]
+        crash statement
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == list.name {
+            fallback statement.frame_items == 0 and not statement.is_a_whole_list
+            return statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+        }
+        _copying = null
+        fallback not mentions(statement, list.name)
+        index = index - 1
+    }
+    return false
+}
+
+func mentions(statement: Compiler.Statement, name: String): Boolean {
+    _watched = name
+    _mentions = 0
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    var only = [statement]
+    var copied = copy.statements_of(only)
+    return copied.is_empty or _mentions > 0
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func loop_without_asking(
+    loop: HighIntermediaryRepresentation.Statements.While,
+): HighIntermediaryRepresentation.Statements.While {
+    _watched = ""
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    _copying = loop
+    return copy.while_of(loop)
+}
+
+func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
+    fallback fills.contains(statement)
+    crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    crash statement.value.class == HighIntermediaryRepresentation.Values.Call
+    if _copying == null {
+        return given_only(statement.value.arguments, statement.line)
+    }
+    return appended_in_place(statement.value, statement.line)
+}
+
+func given_only(arguments: List<Compiler.Value>, at: Integer): List<Compiler.Statement> {
+    var made = List<Compiler.Statement>()
+    var index = 0
+    while index < arguments.count {
+        var given = arguments[index]
+        var copy = HighOptimizationPasses.BodyCopy(this)
+        var value = copy.value_of(given)
+        var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, at)
+        made.append(evaluated)
+        index = index + 1
+    }
+    return made
+}
+
+func appended_in_place(call: HighIntermediaryRepresentation.Values.Call, at: Integer): List<Compiler.Statement> {
+    var body = asked.body_of(call.function)
+    crash body
+    var reserving = reserve_of(call.function, body)
+    numbered = numbered + 1
+    var made = List<Compiler.Statement>()
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    _prefix = ""
+    _parameters = List<String>()
+    _given = List<String>()
+    var index = 0
+    while index < call.arguments.count {
+        var given = call.arguments[index]
+        var parameter = call.function.parameters[index]
+        crash given and parameter
+        var value = copy.value_of(given)
+        var held = "___unasked_{numbered}_{parameter.name}"
+        var declared = HighIntermediaryRepresentation.Statements.Declare(held, parameter.parameter_type, value, at, "")
+        made.append(declared)
+        _parameters.append(parameter.name)
+        _given.append(held)
+        index = index + 1
+    }
+    _declared = List<String>()
+    body.statements.each(note_a_declared_name)
+    _prefix = "___unasked_{numbered}_"
+    line = at
+    var rest = List<Compiler.Statement>()
+    index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if index != reserving {
+            rest.append(statement)
+        }
+        index = index + 1
+    }
+    var copied = copy.statements_of(rest)
+    copied.each(made.append)
+    _prefix = ""
+    _parameters = List<String>()
+    _given = List<String>()
+    _declared = List<String>()
+    return made
+}
+
+func note_a_declared_name(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    _declared.append(statement.name)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if _copying == null and _watched.is_empty {
+        note_this(value)
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead and not _prefix.is_empty {
+        return list.copy()
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and not _prefix.is_empty {
+        var at = _parameters.index_of(value.name)
+        if at != null {
+            var held = _given[at]
+            crash held
+            return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, held)
+        }
+    }
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.own_node(value)
+}
+
+func note_this(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        _this_reads = _this_reads + 1
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        if value.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+            _this_reads_allowed = _this_reads_allowed + 1
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and (value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead and asked.body_of(value.function) == null) {
+        _this_reads_allowed = _this_reads_allowed + 1
+    }
+}
+
+func name_in_the_copy(name: String): String {
+    if name == _watched {
+        _mentions = _mentions + 1
+    }
+    if not _prefix.is_empty and _declared.contains(name) {
+        return "{_prefix}{name}"
+    }
+    return name
+}
+
+func line_in_the_copy(given: Integer): Integer {
+    if not _prefix.is_empty {
+        return line
+    }
+    return given
+}

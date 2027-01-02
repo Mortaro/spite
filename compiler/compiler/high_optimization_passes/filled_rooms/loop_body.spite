@@ -15,6 +15,7 @@ func LoopBody(
     starting_quiet: HighIntermediaryRepresentation.QuietValues,
     body: HighIntermediaryRepresentation.Statements.Block,
     fills: List<Compiler.Statement>,
+    step: Compiler.Statement?,
 ) {
     quiet = starting_quiet
     var index = 0
@@ -22,11 +23,19 @@ func LoopBody(
         var statement = body.statements[index]
         if fills.contains(statement) {
             read_the_arguments(statement)
+        } else if statement === step {
+            read_the_step(statement)
         } else {
             read_a_statement(statement)
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func read_the_step(step: Compiler.Statement) {
+    fallback step.class == HighIntermediaryRepresentation.Statements.Assign
+    written_names.append(step.name)
 }
 
 func read_the_arguments(statement: Compiler.Statement) {

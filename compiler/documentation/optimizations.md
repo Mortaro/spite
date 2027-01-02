@@ -5051,7 +5051,8 @@ count by a number: `append`, `append_integer_little_endian` and the rest. Severa
 
 A call of a function that does nothing but such a walk over its own list, handing each item to a function (`each`), is
 the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the other functions of the library that
-fill a list in a `while` of their own are read like any other.
+fill a list in a `while` of their own are read like any other. Their counter's step is never a reason to refuse: `index` is below an
+`Integer` when the step is taken, so `index + 1` fits, also where no proof has looked at it.
 
 **When it does not apply,** the room grows as before. Each append still compares the count with the room, except where it is
 [written in place](#a-new-list-of-numbers-is-written-in-place).
@@ -5199,6 +5200,39 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 
 **What a program can observe:** only the time. A list that would need more than the 2147483647 bytes a list can have halts before
 the loop, where it halted in one of its passes.
+
+## An append asks for no room in a loop that has it
+
+Once a loop has [set its room aside](#a-loop-that-fills-sets-its-room-aside-once), none of its appends can run out of it. So where nothing
+else can reach the list, each `append` of the loop is written out without its first question, whether there is room: only what it writes
+and counts stays (mortaro/spite#85).
+
+```gdscript piece
+func named(count: Integer): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < count {
+        made.append("word")
+        index = index + 1
+    }
+    return made
+}
+```
+
+`filled_rooms/unasked.spite` copies the loop. The copy runs where the room was set aside, with the body of each `append` in place of its
+call, less the `_reserve` it starts with; the loop as written runs where the room doesn't fit, so a list that would need more than the
+2147483647 bytes it can have halts in the same pass as before.
+
+**When it applies:** where the room is set aside for one local, the local is made in the block the loop stands in, nothing between its
+making and the loop names it, and the loop names it only in its appends. So no other name can reach the list and grow it. The called
+function begins with its `_reserve`, with nothing before it but local names, and passes its object on to nothing: it only reads and writes
+its attributes and calls what the compiler writes itself. Items of any kind, several appends in one pass and a `Buffer` alike. A new list of
+numbers filled by one `append` is [written in place](#a-new-list-of-numbers-is-written-in-place) instead.
+
+**When it does not apply:** a list that was handed out, or that the loop names anywhere else, keeps each question.
+
+**What a program can observe:** only the time. The loop's code is there twice.
+Checked by: tests/optimizing/an_append_asks_for_no_room_in_a_loop_that_has_it.
 
 ## A part that is only read is read where it stands
 

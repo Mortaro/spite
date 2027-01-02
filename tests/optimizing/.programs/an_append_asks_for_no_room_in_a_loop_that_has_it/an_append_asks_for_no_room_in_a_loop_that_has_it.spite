@@ -1,0 +1,44 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var fills = Fills()
+
+var _count = 1000
+
+# ../../../../compiler/documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func AnAppendAsksForNoRoomInALoopThatHasIt() {
+    load "../../../.shared/written_code"
+    var count = code.unknown(_count)
+    var words = fills.named(count)
+    var last_word = words.last
+    console.print("words:", words.count, last_word)
+    words.append("more")
+    console.print("goes on growing:", words.count, words.last)
+    var bytes = fills.paired(count)
+    var last_byte = bytes[bytes.filled_bytes - 1]
+    console.print("two bytes a pass:", bytes.filled_bytes, bytes.reserved_bytes, bytes[0], last_byte)
+    var none = fills.named(0)
+    var fewer_than_none = fills.paired(-3)
+    console.print("none:", none.count, fewer_than_none.filled_bytes)
+    var points = fills.placed(count)
+    var last_point = points.last
+    crash last_point
+    console.print("objects:", points.count, last_point.x)
+    var numbers = List<Integer>()
+    numbers.append(5)
+    fills.more(numbers, count)
+    console.print("a list that was there:", numbers.count, numbers.last)
+    var shown = fills.shown_first(count)
+    console.print("handed on first:", shown.count)
+    var name = "AnAppendAsksForNoRoomInALoopThatHasIt.Fills"
+    var named = code.high("{name}.named")
+    code.tell("texts written without asking", named, "._write_value(")
+    var paired = code.high("{name}.paired")
+    code.tell("bytes written without asking", paired, "._write_byte_at(")
+    var placed = code.high("{name}.placed")
+    code.tell("objects written without asking", placed, "._write_value(")
+    var more = code.high("{name}.more")
+    code.tell("a list that was there", more, "._write_value(")
+    var handed = code.high("{name}.shown_first")
+    code.tell("a list handed on first", handed, "._write_value(")
+}
