@@ -127,6 +127,24 @@ It ends with `body reads: N same, N changed with their record, N missed`. The sp
 `a_body_record_names_what_it_missed` runs it with `drop_a_read` and expects one missed body. A run over the compiler's
 own source is the measurement of D4891 made again with every record.
 
+## The first caller of a copy is replayed
+
+[A copy of a function](../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type) belongs to every call that hands it the same types, but
+an error in it names one: "in its copy for (Integer) that the call at line 2 in Panel.get_shown makes". That is the first call the build met. After a save it may be the wrong one: its line
+has moved, or the function that made the call is gone.
+
+So in a build that swaps code the function that asked first isn't all that is kept. Every body keeps its **call list** (`Building.CallList`): which functions it needed and which copies it
+asked for, in order, each copy with its line. What is asked between two bodies, such as the defaults of a class, has a list of its own. A save throws away only the
+lists of the bodies it builds again ([what a replaced function recorded goes with it](hot_reload.md#what-a-replaced-function-recorded-goes-with-it)).
+
+When an error names a copy, the lists are followed from the start of the program, each function once, in the order a whole build reaches them (`Building.FirstCallers.replay`). The first list that
+asks for the copy names the caller, as a whole build would. Nothing is replayed for a save without such an error, and a release build keeps no lists.
+
+### Checking the first callers
+
+The `first_callers` check keeps the lists in any build. Once the build settles it replays the first caller of every copy, compares it with the one the build met, and ends with
+`first callers: N compared, N replayed as another`.
+
 ## The typed desugar
 
 Most short forms become plain Spite while a file is read ([tags](reading.md#what-desugaring-a-tag-keeps-in-mind)). Some
@@ -391,7 +409,7 @@ and no more:
   privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
 - **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
   and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--inspect=classes`
-  (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
+  (`printers/instantiated_class/`) and the compile server's comparison of a saved file with the running one
   (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
 
 No optimisation or later pass asks for it. `tests/other_languages/.programs/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and

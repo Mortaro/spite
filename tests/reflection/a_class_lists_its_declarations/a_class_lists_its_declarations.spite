@@ -1,0 +1,25 @@
+var _told = List<String>()
+
+# ../../../documentation/reflection.md#a-class-lists-its-declarations
+func test_a_class_lists_its_declarations() {
+    var safe = Safe()
+    crash safe.opens(3)
+    crash safe.label == "savings"
+    Safe.attribute_declarations.each(_tell_an_attribute)
+    Safe.function_declarations.each(_tell_a_function)
+    crash _told.contains("label public")
+    crash _told.contains("_turns private")
+    crash _told.contains("opens public")
+    crash _told.contains("_is_right private")
+    crash Safe.function_declarations["_is_right"]
+    crash Safe.attribute_declarations.count == Safe.attributes.count
+    crash Safe.function_declarations.count == Safe.functions.count
+}
+
+func _tell_an_attribute(attribute: AttributeDeclaration) {
+    _told.append("{attribute.name} {attribute.visibility}")
+}
+
+func _tell_a_function(function: FunctionDeclaration) {
+    _told.append("{function.name} {function.visibility}")
+}

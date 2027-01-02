@@ -3,11 +3,12 @@ type Piece {
 }
 
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 var tree_node: TreeNode<ALiveLookupRunsAgainBesideAFoldedOne.Piece>
 
 func ALiveLookupRunsAgainBesideAFoldedOne() {
+    load "../../../.shared/written_code"
     <Camera zoom={2}>
         <Mount />
         <Lens />
@@ -29,19 +30,6 @@ func ALiveLookupRunsAgainBesideAFoldedOne() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var is_ours = line.starts_with("- [") and line.contains("a_live_lookup_runs_again_beside_a_folded_one/")
-        if line.starts_with("## Lookups that walk their parents") {
-            console.print(line)
-        } else if is_ours and line.contains("walks the parents") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    var walks = code.functions_naming(".find_first_parent_over_")
+    console.print("lookups that walk their parents:", walks)
 }

@@ -75,6 +75,7 @@ func build(): HighProgram {
     }
     context.late_wrappers_start_again = false
     context.builds_whole = false
+    check_the_first_callers()
     check_the_body_reads()
     check_the_fills()
     tell_the_listings()
@@ -118,6 +119,7 @@ func start_again() {
 }
 
 func built_once(): HighProgram {
+    context.first_callers.start(environment.swaps_code or checks.checks_the_first_callers)
     bridge_every_class()
     scalar_answers.settle(context.program)
     byte_enums.settle(context.program, environment.optimizes_the_program)
@@ -535,18 +537,11 @@ func start_the_frame_calls() {
     frames_started = true
     var starts = Building.Frame.Starts(context, program.built_functions, program.entry)
     starts.start_the_calls()
-    if checks.counts_the_waits_readings {
-        var readings = starts.readings
-        var bodies = program.built_functions.count
-        var studies = starts.studies
-        error_lines.tell("waits readings: {readings} for {bodies} bodies in {studies} studies")
-    }
-    program.frame_hold_paths = starts.held_paths
-    program.frame_hold_lines = starts.held_lines
-    program.frame_hold_texts = starts.held
-    program.frame_start_paths = starts.started_paths
-    program.frame_start_lines = starts.started_lines
-    program.frame_start_texts = starts.started_texts
+    fallback checks.counts_the_waits_readings
+    var readings = starts.readings
+    var bodies = program.built_functions.count
+    var studies = starts.studies
+    error_lines.tell("waits readings: {readings} for {bodies} bodies in {studies} studies")
 }
 
 func folder_of(path: String): String {
@@ -825,6 +820,8 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     work.functions_built = work.functions_built + 1
     var check = function.written_place
     fallback not gathering.has_failed(check)
+    var key = function.key
+    context.first_callers.enter(key)
     gathering.start_a_building_check(check)
     leave_open_what_a_class_decides(function)
     var queued_before = context.queued.count
@@ -850,6 +847,7 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     context.open_lines = Dictionary<Integer, Boolean>()
     context.leaves_a_statement_open = false
     gathering.start_a_check("")
+    context.first_callers.leave(key)
 }
 
 # ../../documentation/architecture.md#a-function-the-program-only-asks-about
@@ -1262,6 +1260,13 @@ func check_the_body_reads() {
     error_lines.tell("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
 }
 
+# ../../documentation/high_representation.md#checking-the-first-callers
+func check_the_first_callers() {
+    fallback checks.checks_the_first_callers and not gathering.has_found_something
+    var check = Building.FirstCallersCheck(context)
+    check.tell()
+}
+
 # ../../documentation/architecture.md#checking-the-fills
 func keep_the_first_fill(known: String, made: HighFunction) {
     fallback checks.checks_the_fills and not context.first_fills.contains(known)
@@ -1393,6 +1398,9 @@ func build_defaults(class_key: String) {
     var owner = context.program.class_named(class_key)
     crash owner
     var function = context.defaults_model_of(class_key)
+    var key = function.key
+    context.first_callers.note_a_need(key)
+    context.first_callers.enter(key)
     if owner.bound_types.count > 0 {
         var walk = AbstractSyntaxTree.Walk(owner.file)
         var null_defaults = Validators.TreeRules.NullDefault.Validator()
@@ -1406,6 +1414,7 @@ func build_defaults(class_key: String) {
     finish(function, body)
     mark_the_defaults(body)
     default_order.note(owner, groups, body)
+    context.first_callers.leave(key)
 }
 
 # ../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need

@@ -41,7 +41,7 @@ needs a test in the same pull request. A wrong place is a reason to send it back
 |---|---|
 | what a program does or answers, the library included | `tests/<topic>/<name>/`, a `test_` function with `crash` |
 | what the compiler refuses or rewrites | `tests/<topic>/<topic>_tests.spite` with `Compiled`, its program in `.programs/` |
-| faster or smaller code | the same file with `Started`, with a check of the listing or the report, not only of the answer |
+| faster or smaller code | the same file with `Started`, with a check of the optimised code, not only of the answer |
 | an example on a page | the page itself. Its programs run with the group `PageTests` |
 | a program that uses the compiler's own classes | nowhere: test what shows from outside. The exception is a proof or a pass that shows nowhere else |
 

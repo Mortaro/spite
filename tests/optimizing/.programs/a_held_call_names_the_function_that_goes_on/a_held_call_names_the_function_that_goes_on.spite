@@ -1,6 +1,6 @@
 uses console = Console()
+uses code = WrittenCode()
 uses program = Program()
-uses build = Build()
 
 var bell = Bell()
 var desk = Desk()
@@ -8,6 +8,7 @@ var frames = 0
 
 # ../../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
 func AHeldCallNamesTheFunctionThatGoesOn() {
+    load "../../../.shared/written_code"
     var one_millisecond = Duration(1, 'milliseconds')
     var shelf = Shelf()
     var loans = 0
@@ -22,22 +23,6 @@ func AHeldCallNamesTheFunctionThatGoesOn() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/a_held_call_names_the_function_that_goes_on.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    var printing = false
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("## ") {
-            printing = line.starts_with("## Waits that hold") or line.starts_with("## Frame work that may end")
-            if printing {
-                console.print(line)
-            }
-        } else if printing and line.starts_with("- [") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    code.tell_frames("begin", "AHeldCallNamesTheFunctionThatGoesOn.Store.begin")
+    code.tell_frames("ring", "AHeldCallNamesTheFunctionThatGoesOn.Bell.ring")
 }

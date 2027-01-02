@@ -135,6 +135,23 @@ changed, and it doesn't grow while the program runs.
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
 that no function starts there.
 
+### Started work finishes in the code it began in
+
+A [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) that waits keeps its registers in a frame of its own, and is stepped again
+when its wait is over. If the next step went in at the function's start, a save that changed the function would run the new body with the old frame: another
+numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). The start is where a reload
+[writes its jump](#a-function-gets-its-jump-when-it-changes), so a step goes in by **its resuming entry** instead: a few bytes after the function's last
+instruction that do its first one, `push rbp`, and jump on to the instruction behind it (`write_the_resuming_entry`). Nothing writes into these bytes, and the
+reload library copies them with the function. So each time a step stops to wait, it writes the address of that entry into its frame (`note_the_body_it_waits_in`,
+an address that `is_its_own_body`), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there. A function that
+waits for its first call has no body yet and never stops to wait, so it has no such entry.
+
+- **Work that was waiting when the save came** finishes on the old code, as a loop that runs does. What it calls goes through the slots, so it gets the new code.
+- **Work started after the save** begins in the new code, since its first step goes through the slot.
+- **The reload never waits for started work**, however long it runs: it stops its thread at the next check point, as any other.
+
+Only a build that swaps code does this; another build steps by the function's name.
+
 ### An old body never reads an attribute that is gone
 
 A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made
@@ -223,8 +240,15 @@ takes the last one away, would change every crash in the program and in the libr
 
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
-stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
-defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
+stands. A value that the program wrote is left alone. Texts are compared by content. It includes attributes that the program adds to a class of the library,
+and so its settings in `Environment`.
+
+A default that makes an object, such as `var insets = Insets(4)`, has no value to keep in the manifest. So a quick reload keeps the statements of the old
+`_attribute_defaults` that made it (`OldObjectDefaults`). The settling makes the old default once for each class, at the first object of that class it finds
+(`the_old_default`, which keeps it for the walk), and compares every object with it, with `==` (`settle_the_objects`). So a constructor that prints or opens
+something runs once at a save, not once for each object, and the old default is let go when the walk is done. Only where they are equal does the new default
+go in: an object whose attribute the program replaced, or whose default object it changed inside, keeps what it has. A reload compiled in full has no old
+statements, and leaves every object as it is.
 
 Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
 class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
@@ -604,6 +628,9 @@ holds the gate and finds none, the watcher writes the stop file and removes its 
 one whose run was killed before it got this far, finds that file gone and [starts its own server](#a-program-started-alone-starts-its-compile-server). The run itself stops
 nothing when its program ends, so a copy that the program started and did not wait for keeps the server, and the end of an older run does not stop a newer run's.
 
+A watcher that can't write the stop file, because somebody is deleting the folder at that moment, tries for three seconds and then tells the server over its port all the same
+(`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
+
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. Once it holds the lock, it writes its mark,
 `<program>.compile_server_keeper_<id>`. The program looks once a second, without waiting (`_is_held_by_another`). The keeper has gone when nobody holds the lock and the mark is there, or
@@ -616,6 +643,15 @@ hears it over its port, and someone who connects there and says nothing for five
 
 Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
 the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
+
+Two runs of one program can begin together. `<program>.compile_server` tells the program one port, that of the server that wrote it last, so each server also leaves its port in
+`<program>.compile_server_port_<id>`, and its watcher reads that one (`tests/reloading/a_server_ends_when_another_took_its_place`). Else the other server would wait for a
+question for ever.
+
+One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
+run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
+(`tests/reloading/a_keeper_whose_run_is_over_says_nothing`). When the folder was deleted and made again meanwhile, the stop file is gone, but the keeper's own mark is gone with it, and that
+tells the keeper the same.
 
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
@@ -642,11 +678,20 @@ lock free removes the file and takes a free port. The port is part of the lock's
 
 The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
 (`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
-couldn't start leaves none behind, however often the keeper tries again. That process only waits for the
-lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
-server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
-free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a
-program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program). A server that a program started alone has no keeper.
+couldn't start leaves none behind, however often the keeper tries again. Once a second that process looks for three things, and ends the server at the first or the second:
+
+- the stop file of the run is there, or the program's folder is gone, or the keeper's mark is, since a folder deleted and made again holds no stop file. The keeper can't act on that
+  itself, because it waits for its server;
+- nobody listens at the port that the keeper's mark names, so the keeper ended, killed included;
+- nobody listens at the server's port, so the server is gone and the process ends too.
+
+It sends `stop <id>` to the port, which a server waiting for a question hears at once and a busy one after its work. The id in the line keeps it from stopping another run's
+server that got the same port. Without a mark it waits for the lock of `<program>.compile_server_keeper_<id>.lock` instead. The system frees that when the keeper ends, and a lock it
+cannot take because the folder is gone counts as free. It removes the keeper's file only when the run was stopped, so a
+program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program).
+
+A server that a program started alone has no keeper. It starts its own watcher, and hands it its port the same way, so the watcher needs no file to reach it. Before, a folder deleted
+right after its program ended left either kind of server in memory for good (`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
 
 ### A start whose folder is taken away ends
 
@@ -936,8 +981,8 @@ file that isn't saved yet.
 
 ### An unread attribute is told while a session runs
 
-So during a session nothing is removed. A public attribute that nobody reads is told as an error, but the save goes in. A private one is an error at once, since only its own file could
-read it.
+So during a session nothing is removed. An attribute that nobody reads is told as an error right after the save, and the save goes in, whether the attribute is public or private
+(`tests/reloading/hot_reload_tells_a_private_attribute_a_save_adds`).
 
 The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`), from the start it writes itself on, and
 replaces that for what a save built again. The start is judged as a release build is. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
