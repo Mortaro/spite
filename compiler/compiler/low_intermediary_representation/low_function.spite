@@ -32,6 +32,7 @@ var packed_pairs = 0
 var ranges_asked: Long = 0
 var blocks_walked: Long = 0
 var lists_of_free_blocks = List<Integer>()
+var parameter_values = Dictionary<Integer, List<Long>>()
 var key: String
 var parameter_count: Integer
 
@@ -52,6 +53,22 @@ func let_go_of_its_body() {
     placed_objects = null
     proven_tests = null
     register_ranges = null
+}
+
+# ../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func shown_parameter_values(): String {
+    var shown = List<String>()
+    var registers = parameter_values.keys()
+    var index = 0
+    while index < registers.count {
+        var register = registers[index]
+        var values = parameter_values[register]
+        crash values != null
+        var joined = values.join(",")
+        shown.append("{register}:{joined}")
+        index = index + 1
+    }
+    return shown.join(" ")
 }
 
 func get_allocates_anything(): Boolean {

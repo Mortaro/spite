@@ -1,3 +1,5 @@
+uses checks = CommandLine.AskedChecks()
+
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var line = 0
@@ -16,7 +18,7 @@ func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
     gathered = Validators.Answer()
     walk = being_checked.walk
     questions = being_checked.questions
-    fallback not is_in_the_library
+    fallback not is_in_the_library and not checks.reads_printed_classes
     walk.expressions.each(check_found)
     walk.file.declarations.each(check_declaration)
     walk.function_declarations.each(check_function)
