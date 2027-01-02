@@ -75,6 +75,9 @@ func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing
     var function_value_owners = program.function_value_owners()
     function_value_owners.each(hold_back)
     program.owners_held_by_observers.each(hold_back)
+    if environment.swaps_code {
+        program.order.each(hold_a_place_back)
+    }
     placing.seed_the_class_ids(this)
     var index = 0
     while index < program.order.count {
@@ -931,6 +934,15 @@ func place_a_shared_back_word(key: String) {
     var end = shared_back_offset + slot_size
     fallback end > size
     sizes[key] = end
+}
+
+# ../../../documentation/hot_reload.md#an-object-a-save-subscribes-gets-a-back-word
+func hold_a_place_back(model: Model.ClassModel) {
+    var watch_names = Model.WatchNames()
+    fallback model.function_named(watch_names.telling_a_move)
+    var library = Mapping.LibraryFile()
+    fallback library.holds(model.file.path)
+    hold_back(model.key)
 }
 
 # ../../../documentation/proofs.md#a-foreigncallback-kept-by-the-object-it-calls-holds-that-object-back

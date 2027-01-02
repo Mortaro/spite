@@ -204,7 +204,8 @@ func member_for_the_entry(
     var reached = table.find(member, holder.namespace)
     var from_the_entry = table.find(member, entry.namespace)
     if reached == null {
-        if from_the_entry or is_declared_by(holder, member) {
+        var finding = Symbols.RepeatedDeclarations(table)
+        if from_the_entry or finding.is_declared_in(holder, member) {
             return member
         }
         return member_found_nowhere(member, holder, entry)
@@ -244,19 +245,6 @@ func member_found_nowhere(
     }
     var written = shortest_from(entry.namespace, owner_meant)
     return "{written}.{declared}"
-}
-
-func is_declared_by(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
-    var finding = Symbols.RepeatedDeclarations(table)
-    var index = 0
-    while index < tree.declarations.count {
-        var declaration = tree.declarations[index]
-        if finding.declares_a_type_named(declaration, name) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 # ../../../../documentation/fixes.md#a-moved-union-names-its-classes-from-where-it-lands
