@@ -114,7 +114,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 
 ### A pass says whether it runs
 
-The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). `should_run` changes no statement and no instruction. It answers from what the
+The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). So does each turn of [the check of another turn](#another-turn-for-every-pass). `should_run` changes no statement and no instruction. It answers from what the
 representation says (`high.is_optimized`, a list that is empty), and a pass that acts on the facts of a proof makes that proof there, lets it `prove`, and then answers:
 
 | Pass | The proofs it asks |
