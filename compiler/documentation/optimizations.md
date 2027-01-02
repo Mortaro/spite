@@ -5426,6 +5426,81 @@ Three passes know the shared address, so a list that starts with it is optimised
 makes its own `Buffer` at its first item instead of when it is made, and in the frame when the list never leaves its
 function (`tests/memory/buffers_in_the_frame`, `tests/memory/a_held_list_grows_in_the_frame`).
 
+## An empty list default is shared until it is changed
+
+An attribute whose default is an empty list (`var frames = List<String>()`) gave every object a list of its own, even
+when almost none of them ever holds an item: while the compiler built itself, 4.66 million such lists were alive and
+empty, 213 MB. Now the default is the address of one empty list of that class in the program's data, with a count no
+release brings to zero, and an object gets a list of its own only when something may change it.
+
+```gdscript piece
+var frames = List<String>()
+
+func note(frame: String) {
+    frames.append(frame)
+}
+
+func get_depth(): Integer {
+    return frames.count
+}
+```
+
+`get_depth()` reads the shared list. `note(frame)` first asks whether `frames` is the shared list and, only then, calls
+`_own_frames$shared()`, one function of the class that gives the object a new list; the `append` goes into that one. That
+store lets go of nothing, since the shared list is never let go. Only the default is the shared list (written by the defaults or by a constructor on its own object): a list made
+anywhere else, also `frames = List<String>()` in another function, is the object's own, so a call inside the statement that
+makes one can't put the shared list back after the test (`tests/memory/a_call_in_the_statement_can_empty_the_list_again`).
+
+**When it applies**, in a release build, to an attribute of a class of the program (not the library's, not a singleton,
+not the entry class) whose default is a library `List` made with nothing (`List<T>()`, `[]` typed as one), when:
+
+- nobody subscribes to a change of a list of that class, so the list holds nothing but its counts and its room;
+- the attribute is not reached through a `type` or a shape, and its object is not laid inside its holder or lent;
+- no code that [can run on another thread](proofs.md#no-other-thread-counts-a-class) names the holder's class: two
+  threads that both find the shared list would both give the object a list, and one would let go of the list the other
+  reads (`tests/optimizing/an_empty_list_read_by_bands_gets_no_guard`);
+- the program makes objects of the holder's class in a loop, or in a function called from one (as below): the saving
+  is one list for each object, and a class made a few times saves a few lists and pays for the test's code
+  (`tests/optimizing/programs_keep_to_their_size`);
+- no use that may change the list stands where every pass of a loop reaches it, in a function that calls itself, or in a
+  function called from such a place or taken as a value (directly or through the functions it calls). A use under an
+  `if` inside the loop counts as rare. So a program that fills the list of every object it makes pays no test
+  (`tests/optimizing/an_empty_list_filled_on_every_pass_is_not_shared`), and one that reads the lists of all and fills
+  a few saves each list it never fills;
+- its class is neither a parent [its children keep](proofs.md#a-held-child-keeps-its-parent) nor such a child, and
+  the list's items have no attribute of the holder's class (for items of a `type` or a union, no class has one): the
+  lists of a kept parent carry a flag in their count, and storing another list into it takes the marks of its children
+  off;
+- every use that may change, keep or hand on the list reads it through `this` or a local, outside the condition of a
+  `while`. Such a use gets the test in front of its statement. Inside a loop that writes none of these attributes and
+  calls none of the program's own functions, a test on `this` stands once in front of the outermost loop instead, so
+  the loop writes nothing of its object and keeps its attributes where they are
+  (`tests/optimizing/attributes_kept_beside_threads`).
+
+A use that only reads gets no test: a call on the list that writes nothing of it and answers nothing it holds (`count`,
+`is_empty`, `contains`, `join`, a walk, `==`, `copy()`), a read of one of its items, and a local that holds the list
+when every use of the local is such a call and nothing between can reach the program's own code (only library calls of
+plain lists and texts, no function values). A function of the program that the list is handed to only reads it when
+each use of that parameter is such a call, a read of a number it holds, or the same hand-over to a function that only
+reads it (`tests/memory/an_empty_list_handed_to_a_reader_makes_nothing`). Anything else, the list handed to a function
+that may write it, kept in another object,
+answered, compared by `===`, copied with its object by `copy()`, is a use that may change it. A development build, or
+one that swaps code, gives each object its own list.
+
+An attribute nothing writes has no slot and is [rebuilt where it is read](#attributes-nothing-writes-are-rebuilt-where-read).
+When its default is an empty list and every read only reads, each read is the one empty list in the data, as for
+[a list of constants](#a-list-of-constants-nothing-changes-is-made-once), instead of a new list.
+
+**What a program can observe:** fewer allocations (`--debug-memory`), a compare and a branch in front of each
+statement that may change such a list, one call the first time an object changes its list, and the memory. Reading, walking or comparing a list that stayed empty makes nothing
+(`tests/memory/empty_list_defaults_take_no_room`).
+
+**Where:** the pass `high_optimization_passes/shared_empty_lists` marks the default (`MakeObject.is_shared_while_empty`)
+and writes the tests as calls of `_is_the_shared_empty_list()` and of `_own_<attribute>$shared()`, whose store says
+`replaces_a_shared_list`; `read_parameters.spite` decides whether a function only reads the list it is handed. The lowering writes the list once into the data as an
+[empty constant table](#a-list-of-constants-nothing-changes-is-made-once) (`lowering/shared_empty_lists.spite`); when the
+layout can't write the list whole, the default is an ordinary list and the test answers no.
+
 ## A list's objects sit inside its storage
 
 A `List` of a class of the program whose objects are only ever put into it fresh and read back from it holds the
@@ -6432,7 +6507,9 @@ looks up its irregular words this way, and neither the inflection nor its tables
 else.
 
 Retaining and releasing change only the counts in the table (`table_counts` says where they stand), so an answer that
-holds the table points at the one in the data. A table met outside a call is its address and nothing more, and the
+holds the table points at the one in the data. The table met inside a call and its address met outside are one pointer,
+so a test of whether a list is [the shared empty one](#an-empty-list-default-is-shared-until-it-is-changed) holds as it
+will in the run (`tests/lists/a_constant_list_attribute_is_one_list_in_the_data`). A table met outside a call is its address and nothing more, and the
 [walk through a function's paths](#what-the-evaluation-while-compiling-stops-at) doesn't read tables: each block would
 carry their words along.
 
