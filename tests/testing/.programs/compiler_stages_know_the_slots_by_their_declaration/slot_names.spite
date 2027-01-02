@@ -1,0 +1,112 @@
+var _stages = [
+    "high_intermediary_representation"
+    "high_optimization_passes"
+    "proofs"
+    "validators"
+    "low_intermediary_representation"
+    "low_optimization_passes"
+    "generators"
+]
+var _slots = [
+    "length"
+    "buffer"
+    "buffer_filled_bytes"
+    "dynamic_library_handle"
+    "foreign_callback_address"
+    "foreign_callback_context"
+    "foreign_callback_function"
+    "foreign_callback_cell"
+]
+var _signs = ".,:;()[]\{\}<>=!?+-*/%&|^~@#$'\"\\"
+var _found = List<String>()
+
+# ../../../../compiler/documentation/architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration
+func found_in(root: Path): List<String> {
+    var index = 0
+    while index < _stages.count {
+        var stage = _stages[index]
+        crash stage
+        var stage_path: Path? = stage
+        crash stage_path
+        var place = root.joined(stage_path)
+        var folder = Directory(place)
+        _read_a_folder(folder, "{stage}/")
+        index = index + 1
+    }
+    return _found
+}
+
+# ../../../../compiler/documentation/architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration
+func compares_a_slot(line: String): Boolean {
+    var code = line.trimmed
+    fallback not code.starts_with("#")
+    if code.contains("protected_names.contains(") {
+        return code.contains("attribute")
+    }
+    fallback not code.contains("is_a_slot_of_the_lowering")
+    fallback code.contains("==") or code.contains("!=") or code.contains(".contains(")
+    var words = _words_of(code)
+    var index = 1
+    while index < words.count {
+        var before = words[index - 1]
+        var word = words[index]
+        crash before
+        crash word
+        if before.ends_with("members") and _slots.contains(word) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: _read_a_subfolder(entry, relative)
+            File: _read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    _read_a_folder(folder, "{relative}{name}/")
+}
+
+func _read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var may_name_one = line.contains("members") or line.contains("protected_names")
+        if may_name_one and compares_a_slot(line) {
+            _found.append("{relative}{name}: {line.trimmed}")
+        }
+        index = index + 1
+    }
+}
+
+func _words_of(code: String): List<String> {
+    var spaced = code
+    var index = 0
+    while index < _signs.length {
+        var sign: String? = _signs.slice(index, index + 1)
+        crash sign != null
+        spaced = spaced.replace(sign, " ")
+        index = index + 1
+    }
+    var words = spaced.split(" ")
+    words.remove_where_is_empty()
+    return words
+}
