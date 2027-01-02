@@ -5,6 +5,12 @@ var smalls = List<Small>()
 var wides = List<Wide>()
 
 var _count = 100
+var _past_the_light = 40
+var _past_the_health = 500
+var _past_two_bytes = 70000
+var _past_one_byte = 300
+var _taken_by_reflection = 201
+var _raised = 257
 
 func test_a_number_whose_whole_range_is_proven_small_takes_fewer_bytes() {
     var warming = small_bytes() + wide_bytes()
@@ -12,11 +18,11 @@ func test_a_number_whose_whole_range_is_proven_small_takes_fewer_bytes() {
     var small = small_bytes()
     var wide = wide_bytes()
     crash build.development or small < wide
-    crash at_the_limits() == "0 15 100 -3 0 100000|3 0 0 3 3 -100000|0 15 100 -3 0 100000"
+    crash at_the_limits == "0 15 100 -3 0 100000|3 0 0 3 3 -100000|0 15 100 -3 0 100000"
     var settled = Wide()
-    settled.fill(70000)
-    crash settled.health == 70000 and settled.phase == 1 and settled.far == 70000
-    crash every_write_that_breaks_the_proof() == "300 70000 -200 70000 300 257"
+    settled.fill(_past_two_bytes)
+    crash settled.shown == "70000 70000 70000 70000 1 70000"
+    crash every_write_that_breaks_the_proof == "300 70000 -200 70000 300 257"
 }
 
 func small_bytes(): Long {
@@ -45,15 +51,15 @@ func wide_bytes(): Long {
     return program.live_bytes() - before
 }
 
-func at_the_limits(): String {
+func get_at_the_limits(): String {
     var cell = Small()
-    cell.lit(40)
-    cell.hurt(-50)
+    cell.lit(_past_the_light)
+    cell.hurt(0 - _past_the_light)
     cell.lean(true)
     cell.travel(true)
     var first = cell.shown
-    cell.lit(-40)
-    cell.hurt(500)
+    cell.lit(0 - _past_the_light)
+    cell.hurt(_past_the_health)
     cell.lean(false)
     cell.turn()
     cell.turn()
@@ -61,8 +67,8 @@ func at_the_limits(): String {
     cell.travel(false)
     var second = cell.shown
     var copied = cell.copy()
-    copied.lit(15)
-    copied.hurt(-100)
+    copied.lit(_past_the_light)
+    copied.hurt(0 - _past_the_health)
     copied.lean(true)
     copied.turn()
     copied.travel(true)
@@ -70,11 +76,11 @@ func at_the_limits(): String {
     return "{first}|{second}|{copied.shown}"
 }
 
-func every_write_that_breaks_the_proof(): String {
+func get_every_write_that_breaks_the_proof(): String {
     var in_bytes = ReadFromBytes()
     in_bytes.raise()
     var bytes: Buffer = in_bytes
-    bytes.write_integer_little_endian_at(0, 300)
+    bytes.write_integer_little_endian_at(0, _past_one_byte)
     var from_bytes: ReadFromBytes? = bytes
     crash from_bytes
     var text = "\{\"level\":70000}"
@@ -85,11 +91,11 @@ func every_write_that_breaks_the_proof(): String {
     var reflected = SetByReflection()
     reflected.raise()
     reflected.attributes.each(lower)
-    var made = MadeWith(70000)
-    var given = MadeWith(300)
+    var made = MadeWith(_past_two_bytes)
+    var given = MadeWith(_past_one_byte)
     var grown = Grown()
     var index = 0
-    while index < 257 {
+    while index < _raised {
         grown.raise()
         index = index + 1
     }
@@ -97,5 +103,5 @@ func every_write_that_breaks_the_proof(): String {
 }
 
 func lower(attribute: Attribute<Integer>) {
-    attribute.value = attribute.value - 201
+    attribute.value = attribute.value - _taken_by_reflection
 }
