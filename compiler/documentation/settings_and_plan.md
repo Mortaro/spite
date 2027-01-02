@@ -337,12 +337,13 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `compile_work` | [tells at the end what the compile had to do](#what-a-compile-had-to-do) |
 | `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
 | `program_growth` | [counts the functions and their size after each pass](architecture.md#counting-what-each-pass-adds) |
+| `another_turn` | [gives every pass one more turn at the end of its stage](architecture.md#another-turn-for-every-pass) and tells what it still changes; the turns stay in the executable |
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 | `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
 | `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
 | `first_callers` | [replays the first caller of every copy from the call lists and compares it](high_representation.md#checking-the-first-callers) |
 
-A check changes no output, fix or executable, but for two: `counted_work` puts counters into the executable, because counting is what it's for, and `own_heap` changes
+A check changes no output, fix or executable, but for three: `counted_work` puts counters into the executable, because counting is what it's for, `another_turn` leaves its turns in it, so that a turn that breaks the program shows, and `own_heap` changes
 a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
 the checks there are, so a typing mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the

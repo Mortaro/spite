@@ -7,6 +7,7 @@ var ranges = LowIntermediaryRepresentation.RegisterRanges(0, 0)
 var current_block = 0
 var largest_bound: Long = 4611686018427387904
 var largest_factor: Long = 2147483648
+var took_a_branch = false
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
@@ -26,7 +27,16 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         take_the_decided_branch(block)
         block_index = block_index + 1
     }
+    if took_a_branch {
+        clear_what_no_branch_reaches()
+    }
     return function
+}
+
+# ../../../documentation/optimizations.md#a-branch-the-ranges-decide-leaves-no-block-behind
+func clear_what_no_branch_reaches() {
+    var threading = LowOptimizationPasses.JumpThreading.Pass(function)
+    threading.clear_the_unreachable()
 }
 
 func is_known(register: Integer): Boolean {
@@ -227,6 +237,7 @@ func take_the_decided_branch(block: LowIntermediaryRepresentation.LowBlock) {
         taken = last.when_false
     }
     block.instructions[count - 1] = LowIntermediaryRepresentation.Instructions.Jump(taken)
+    took_a_branch = true
 }
 
 func follow_a_constant(instruction: Compiler.Instruction, held: List<Integer>, values: List<Long>) {

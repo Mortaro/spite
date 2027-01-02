@@ -114,7 +114,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 
 ### A pass says whether it runs
 
-The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). `should_run` changes no statement and no instruction. It answers from what the
+The stage's `run` asks each pass `should_run` and calls `optimized` only after a yes (D5646). So does each turn of [the check of another turn](#another-turn-for-every-pass). `should_run` changes no statement and no instruction. It answers from what the
 representation says (`high.is_optimized`, a list that is empty), and a pass that acts on the facts of a proof makes that proof there, lets it `prove`, and then answers:
 
 | Pass | The proofs it asks |
@@ -186,6 +186,47 @@ times. So it first looks for what it can't do without, with one walk that makes 
 
 To find such a place, compare two compilers on the same program with a sampling profiler. What grows is seldom the pass itself: it's the allocating and freeing of its
 lists, which shows under the names of the lists.
+
+### Another turn for every pass
+
+With `SPITE_COMPILER_CHECKS=another_turn` a build runs the passes as always, and then gives each pass, in the order of its first run, one more
+turn by itself on what the others finished: the high passes where the high stage ends, the low passes where the low stage ends, before the
+generator gives out registers. It writes each function before and after, so a turn that only swaps one instruction for another is seen too,
+and tells one line for each pass:
+
+```text
+another turn: Compiler.LowOptimizationPasses.DeadCode changes 3 of 120 functions, 1 of them keeping their size; instructions 4100 to 4088, functions 120 to 120; 2 of them changed by no turn before, instructions 310 to 302; first Shop.restock: 'r4 = r2' became 'r5 = r3'; a second turn changes 0
+another turn: Compiler.LowOptimizationPasses.LiveValues changes nothing
+another turn: Compiler.LowOptimizationPasses.StaticSingleAssignment takes none: its registers are joined again only by EdgeCopies and VersionCoalescing
+```
+
+Each line also counts the changed functions that no turn before changed, with their size before and after: what the pass finds on
+the finished program, apart from what it finds in the work of the turns before it. A pass that changes something runs a second time right away, and "a second turn changes" says whether it still found something in its own fresh
+result: then it either has a fault or should go on by itself until nothing changes. A pass whose turn at the end would break what the passes after it
+settle says why with `no_other_turn(): String`, and gets none. Before each low turn every function's register count is
+[settled](#a-pass-that-adds-a-register-counts-it), and a pass that named a register past it is told. The turns stay in the executable, so the program it builds must run and answer as the
+one built without the check: where it doesn't, the pass keeps something it shouldn't. `diagnostics/another_turn.spite` compares;
+a build that doesn't ask pays one test at the end of each stage.
+
+#### What the turns found
+
+Measured on 2027-01-01 over hello, two small programs, the workbench and the compiler (9,020,427 instructions after the low passes). The
+numbers are instructions, in the functions no turn before had changed:
+
+| Pass | Found | What came of it |
+|---|---|---|
+| `JumpThreading` | blocks `CheckedRanges.SettledRanges` leaves unreached, and jumps to a block that only jumps: -43 in a small program, -1,571 in the workbench, -32,898 in the compiler | the unreached blocks are [cleared where they are left](optimizations.md#a-branch-the-ranges-decide-leaves-no-block-behind), and the workbench went from 181,145 to 179,913; the jumps to a jump are open, -378 in the workbench after that |
+| `UnreachedFunctions`, low | functions nothing calls once `IdenticalFunctions` and the turns before have run: -13 in a small program | too small to run again |
+| `Inlining`, `CompileTimeEvaluation` | more to inline and answer: +250 in hello, +265,390 in the compiler | costs more than it gives |
+| `StaticSingleAssignment`, `EdgeCopies`, `VersionCoalescing` | the same code renamed and joined again | nothing |
+| the cleaning (`DeadCode`, `SharedCopies`, `SettledJumps`, `ShapedBlocks`) | only what the turns before them changed | nothing of its own |
+
+A second turn right after the first still changes something in these passes, the functions of the compiler in brackets. In the small programs
+and hello it is `FilledRooms`, `LoopInvariants`, `ObjectPlacement` with `PlacedAgain`, `VectorLoops`, `SettledJumps` and `Inlining`. In the compiler
+they are `OwnFreeBlocks` (1,346), `FilledRooms` (909), `LoopInvariants` (626), `VectorLoops` (459), `SettledJumps` (327), `Inlining` (193),
+`CompileTimeEvaluation` (137), `CheckedRanges` (111), `SpecializedCalls` (106), `SplitClasses` (84), `SharedCopies` (28), `GroupedBlocks` (22),
+`LateInlining` (21), `SingletonLocks` (21), `ShapedBlocks` (12), `SettledRanges` (12), `AppendedRuns` (9), `BandedLoops`, `JumpThreading` (4 each),
+`CallsApart` (3), `CopyPropagation` and `VersionCoalescing` (1 each). Which of them is a fault and which should go on by itself is open.
 
 ### The proofs, in order
 
