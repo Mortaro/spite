@@ -1,0 +1,67 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _told_by_the_program = ["mood", "answered quickly", "spite.fault"]
+
+# ../../../../compiler/documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func HotReloadAnEnumValueAddedLastStaysQuick() {
+    var outside = build.program.joined("hot_reload_an_enum_value_added_last_stays_quick")
+    var child = outside.joined("moods")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var server_log = child.joined(".spite/build/moods.compile_server.log")
+    remove_a_file(server_log)
+    var server_note = child.joined(".spite/build/moods.compile_server")
+    remove_a_file(server_note)
+    var moods_file = child.joined("moods.spite")
+    copy_a_text("moods.txt", moods_file)
+    var ticker_file = child.joined("ticker.spite")
+    copy_a_text("ticker.txt", ticker_file)
+    var gauge_file = child.joined("gauge.spite")
+    copy_a_text("gauge.txt", gauge_file)
+    var second_gauge_text = child.joined("second_gauge.txt")
+    copy_a_text("second_gauge.txt", second_gauge_text)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback _told_by_the_program.any(trimmed.starts_with)
+    console.print(trimmed)
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
