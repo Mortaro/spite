@@ -6282,6 +6282,26 @@ in order there without `Loud` as well, since the shape could be another pass's i
   (`band_a_loop`).
 - **Checked by**: tests/optimizing/a_list_an_attribute_holds_is_appended_to_in_bands.
 
+### An item added only when its list lacks it merges without doubles
+
+- **Status**: built for a list [the rule above](#a-list-the-function-made-is-appended-to-by-chunks) parts by chunks (mortaro/spite#1340 box 2).
+- **Rule**: a pass may ask the list whether it holds a value when the question guards the only append to it:
+  `if not kinds.contains(item.kind) { kinds.append(item.kind) }`, with nothing else in that `if`, no `else`, and the same
+  read (a name, or attributes read through one) in both calls. Every read of the list in the loop stands in such a guard.
+  The values are whole numbers, decimals, `Boolean`s, enum values or texts, which `==` compares without running code of the
+  program. In bands each chunk asks only its own part, so a part holds each value once, at its first place in the chunk.
+  After the join the parts are joined in the order of the chunks, and an item the list already holds is left out. A value
+  is then added where its first place in the whole list comes, which is where running in order adds it, and a list given
+  to the function with items in it keeps them first.
+- **Costs**: the thread that joins asks the whole list once for each item of each part. Running in order asked it once for
+  each item of the loop, which are at least as many.
+- **Falls back**: the loop runs in order when the list is also appended to outside such a guard, when the `if` does anything
+  more (a second append, a count), or when the values are objects, whose `==` may run the program's code.
+- **Missing**: a dictionary written only when it lacks the key; a guard that asks a different list than it appends to.
+- **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite` (`guards_in`), `chunked_appends.spite`
+  (`add_what_is_missing`), `owned/writes.spite` (`is_a_parted_append`).
+- **Checked by**: tests/optimizing/band_passes_add_what_their_list_lacks.
+
 ### A dictionary the passes only write gets its entries from the chunks
 
 - **Status**: built for a dictionary held by a local or a parameter (mortaro/spite#436, D5749).
