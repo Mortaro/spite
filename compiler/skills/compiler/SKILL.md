@@ -578,6 +578,10 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 
 That is a win (D5644). Don't drop it because it slows down other programs: make the compiler find its case.
 
+The same goes for one that looks useless (D5797). A number measured over the compiler or an ordinary program is only an average.
+Before you write "not worth it": name the program it would help most, write it, and measure it. Give the idea up only when
+no such program wins clearly, or the compiler can't recognise it. Write down both measurements.
+
 1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
    sentence needs the name of a class, it isn't a case yet.
 2. **Find it while compiling.** A program without the case gets the same code as before, byte for byte. Nothing asks while the program runs.
