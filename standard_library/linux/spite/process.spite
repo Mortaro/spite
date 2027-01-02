@@ -69,7 +69,7 @@ func start(): Boolean {
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-process-you-started
-func get_is_running(): Boolean {
+func _runs_yet(): Boolean {
     fallback _started_child > 0 and _started_ended_with == null
     var fields = _fields_of(_started_child)
     var state = fields[0]
@@ -95,12 +95,12 @@ func stop(): Boolean {
     }
     _system.stop_process(-_started_child, _kill_signal)
     var looks = 0
-    while looks < _longest_stop_looks and get_is_running() {
+    while looks < _longest_stop_looks and _runs_yet() {
         _rest_a_moment()
         looks = looks + 1
     }
-    fallback not get_is_running()
-    close_its_input()
+    fallback not _runs_yet()
+    _close_the_input()
     var status = _status_when_ended(_started_child)
     _started_child = 0
     if _started_ended_with == null and status != null {
@@ -110,13 +110,13 @@ func stop(): Boolean {
 }
 
 func ask_to_close(): Boolean {
-    fallback get_is_running()
+    fallback _runs_yet()
     var asked = _system.kill(-_started_child, _asks_to_close)
     return asked == 0
 }
 
 func _let_go_of_the_started() {
-    close_its_input()
+    _close_the_input()
     if _output_reading >= 0 {
         _system.close(_output_reading)
         _output_reading = -1
@@ -124,7 +124,7 @@ func _let_go_of_the_started() {
     _output_ended = true
     _waiting_output = Buffer(0)
     _looked_through = 0
-    var has_ended = not get_is_running()
+    var has_ended = not _runs_yet()
     var child = _started_child
     _started_child = 0
     _started_ended_with = null
@@ -239,7 +239,7 @@ func _started_in_touch(): Integer {
     return child
 }
 
-func close_its_input() {
+func _close_the_input() {
     fallback _input_writing >= 0
     _system.close(_input_writing)
     _input_writing = -1

@@ -150,7 +150,7 @@ func start(): Boolean {
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-process-you-started
-func get_is_running(): Boolean {
+func _runs_yet(): Boolean {
     fallback _started_process != 0 and _started_ended_with == null
     var waited = _wait_for_single_object(_started_process, 0)
     if waited != _finished_waiting {
@@ -174,8 +174,8 @@ func stop(): Boolean {
     }
     _terminate_process(_started_process, 1)
     _wait_for_object(_started_process, _longest_stop_milliseconds)
-    fallback not get_is_running()
-    close_its_input()
+    fallback not _runs_yet()
+    _close_the_input()
     _close_if_open(_started_job)
     _close_if_open(_started_process)
     _started_job = 0
@@ -185,13 +185,13 @@ func stop(): Boolean {
 }
 
 func ask_to_close(): Boolean {
-    fallback get_is_running() and _has_a_console()
+    fallback _runs_yet() and _has_a_console()
     var asked = kernel._send_a_console_event(_a_break, _started_number)
     return asked != 0
 }
 
 func _let_go_of_the_started() {
-    close_its_input()
+    _close_the_input()
     _close_if_open(_output_reading)
     _output_reading = 0
     _output_ended = true
@@ -244,7 +244,7 @@ func _launched_in_touch(flags: Integer, startup: Buffer, information: Buffer): B
     return true
 }
 
-func close_its_input() {
+func _close_the_input() {
     _close_if_open(_input_writing)
     _input_writing = 0
 }
