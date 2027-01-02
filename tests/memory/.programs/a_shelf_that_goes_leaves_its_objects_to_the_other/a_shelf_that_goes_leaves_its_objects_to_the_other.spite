@@ -1,0 +1,54 @@
+type Piece {
+    name: String
+    tree_node: TreeNode<AShelfThatGoesLeavesItsObjectsToTheOther.Piece>
+}
+
+uses witness = Witness()
+
+func AShelfThatGoesLeavesItsObjectsToTheOther() {
+    load "../../../.shared/witness"
+    var lamp = Lamp()
+    place_in_both(lamp, false)
+    var pot = Pot()
+    place_in_both(pot, false)
+    var lamp_2 = Lamp()
+    place_in_both(lamp_2, true)
+    var pot_2 = Pot()
+    place_in_both(pot_2, true)
+}
+
+func place_in_both(piece: AShelfThatGoesLeavesItsObjectsToTheOther.Piece, stays_first: Boolean) {
+    var stays = Shelf()
+    if stays_first {
+        stays.items.append(piece)
+    }
+    place_for_a_moment(piece, stays)
+    var lamp = Lamp()
+    stays.items.append(lamp)
+    show("one more", piece, stays)
+    stays.items.clear()
+    show("cleared", piece, stays)
+}
+
+func place_for_a_moment(piece: AShelfThatGoesLeavesItsObjectsToTheOther.Piece, stays: Shelf) {
+    var shelf = Shelf()
+    shelf.goes = true
+    shelf.name = "the shelf that goes"
+    shelf.items.append(piece)
+    if stays.items.is_empty {
+        stays.items.append(piece)
+    }
+    show("both", piece, stays)
+}
+
+func show(moment: String, piece: AShelfThatGoesLeavesItsObjectsToTheOther.Piece, shelf: Shelf) {
+    var placed = shelf.tree_node.find_direct_children(AShelfThatGoesLeavesItsObjectsToTheOther.Piece)
+    var names = placed.map_name()
+    var shown = names.join(" ")
+    var above = "nobody"
+    var parent = piece.tree_node.parent
+    if parent.class == Shelf {
+        above = parent.name
+    }
+    witness.tell("{piece.name}, {moment}: {shown}, under {above}")
+}
