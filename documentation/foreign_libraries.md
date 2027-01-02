@@ -485,7 +485,7 @@ func report(_severity: Integer, _data: Long): Boolean {
     return false
 }
 
-func drop() {
+func dispose_foreign_resources() {
     stop_listening()
 }
 
@@ -560,7 +560,7 @@ func handle_message(window: Long, message: UnsignedInteger, word: UnsignedLong, 
 
 What to know about it:
 
-- **Keep it as long as C may call.** Hold it in the object that it is for, and tell C to stop in that object's `drop()`, as above. A call after that stops
+- **Keep it as long as C may call.** Hold it in the object that it is for, and tell C to stop in that object's `dispose_foreign_resources()`, as above. A call after that stops
   the program with a message.
 - **It doesn't keep its object alive** when the object itself holds it.
 - **C may call from a thread of its own.** Then the function may use only its locals, attributes that hold values, and singletons. The compiler checks
@@ -689,7 +689,7 @@ The class around a library is called a binding. Nobody who uses it should have t
 - **Spite names**: `open_database` and not `db_open_v2`.
 - **An enum for a status**, with a name for each number. A number that you don't know is a `crash`.
 - **`null` for what isn't there**, and not `0`.
-- **An object for a handle**, which gives it back in its `drop()`. That is [all a `drop()` does](memory.md#drop-only-gives-back-what-c-gave).
+- **An object for a handle**, which gives it back in its `dispose_foreign_resources()`. That is [all a `dispose_foreign_resources()` does](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave).
 - **A `String` for text**, and not an address.
 
 This is one for a library that compresses blocks:
@@ -744,7 +744,7 @@ func packing_of(code: Integer): Packing {
     crash
 }
 
-func drop() {
+func dispose_foreign_resources() {
     _destroy(handle)
 }
 
