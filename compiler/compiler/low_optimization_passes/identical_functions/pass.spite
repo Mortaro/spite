@@ -261,6 +261,7 @@ func add_the_shared(calling: List<Integer>, found: List<Integer>, seen: Dictiona
 
 func fold_each_group() {
     var kept = Dictionary<Integer, String>()
+    var kept_functions = Dictionary<Integer, LowIntermediaryRepresentation.LowFunction>()
     var index = 0
     while index < alike.count {
         var function = alike[index]
@@ -268,6 +269,7 @@ func fold_each_group() {
         crash number != null
         if pinned.contains(function.key) and not kept.contains(number) {
             kept[number] = function.key
+            kept_functions[number] = function
         }
         index = index + 1
     }
@@ -278,14 +280,29 @@ func fold_each_group() {
         crash number != null
         if not kept.contains(number) {
             kept[number] = function.key
+            kept_functions[number] = function
         }
         var first = kept[number]
         crash first != null
         if first != function.key and not pinned.contains(function.key) {
             folded.folds(function.key, first)
+            var staying = kept_functions[number]
+            crash staying
+            keep_only_the_values_both_hold(staying, function)
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func keep_only_the_values_both_hold(
+    staying: LowIntermediaryRepresentation.LowFunction,
+    folded_in: LowIntermediaryRepresentation.LowFunction,
+) {
+    var staying_values = staying.shown_parameter_values()
+    var folded_values = folded_in.shown_parameter_values()
+    fallback staying_values != folded_values
+    staying.parameter_values = Dictionary<Integer, List<Long>>()
 }
 
 func written_of_function(index: Integer): FunctionText {
