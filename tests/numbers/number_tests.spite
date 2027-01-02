@@ -503,6 +503,14 @@ func test_wider_float_under_double() {
     crash program.is_refused(["wider_float_under_double.spite:6: error: 'narrow + wide' is an addition in Float, since arithmetic takes the left side's type, and the right side is a Double, which would be cut to fit: write the Double first ('wide + narrow'), or store the right side in a Float first if it fits one (in WiderFloatUnderDouble.WiderFloatUnderDouble)"])
 }
 
+func test_a_small_number_stops_on_overflow_where_it_did() {
+    var program = Started("numbers", "a_small_number_stops_on_overflow_where_it_did")
+    program.arguments = ["--by=-20"]
+    crash program.answers(["80"])
+    program.arguments = ["--by=2147483647"]
+    crash program.stops(["spite: 'health + by' does not fit in an Integer (100 + 2147483647), at a_small_number_stops_on_overflow_where_it_did/crate.spite:4 in Crate.heal"])
+}
+
 func test_a_sum_that_does_not_fit_stops_before_the_chain() {
     var program = Started("numbers", "a_sum_that_does_not_fit_stops_before_the_chain")
     crash program.stops(["active a", "size a", "active b", "size b", "found false", "spite: 'least * 2' does not fit in an Integer (2000000000 * 2), at a_sum_that_does_not_fit_stops_before_the_chain/a_sum_that_does_not_fit_stops_before_the_chain.spite:17 in ASumThatDoesNotFitStopsBeforeTheChain.print_the_sizes"])

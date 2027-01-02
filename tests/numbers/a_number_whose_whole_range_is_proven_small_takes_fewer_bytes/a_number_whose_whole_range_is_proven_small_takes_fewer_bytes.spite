@@ -1,0 +1,101 @@
+uses build = Build()
+uses program = Program()
+
+var smalls = List<Small>()
+var wides = List<Wide>()
+
+var _count = 100
+
+func test_a_number_whose_whole_range_is_proven_small_takes_fewer_bytes() {
+    var warming = small_bytes() + wide_bytes()
+    crash warming > 0
+    var small = small_bytes()
+    var wide = wide_bytes()
+    crash build.development or small < wide
+    crash at_the_limits() == "0 15 100 -3 0 100000|3 0 0 3 3 -100000|0 15 100 -3 0 100000"
+    var settled = Wide()
+    settled.fill(70000)
+    crash settled.health == 70000 and settled.phase == 1 and settled.far == 70000
+    crash every_write_that_breaks_the_proof() == "300 70000 -200 70000 300 257"
+}
+
+func small_bytes(): Long {
+    smalls.clear()
+    var before = program.live_bytes()
+    var index = 0
+    while index < _count {
+        var made = Small()
+        made.turn()
+        smalls.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func wide_bytes(): Long {
+    wides.clear()
+    var before = program.live_bytes()
+    var index = 0
+    while index < _count {
+        var made = Wide()
+        made.fill(index)
+        wides.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func at_the_limits(): String {
+    var cell = Small()
+    cell.lit(40)
+    cell.hurt(-50)
+    cell.lean(true)
+    cell.travel(true)
+    var first = cell.shown
+    cell.lit(-40)
+    cell.hurt(500)
+    cell.lean(false)
+    cell.turn()
+    cell.turn()
+    cell.turn()
+    cell.travel(false)
+    var second = cell.shown
+    var copied = cell.copy()
+    copied.lit(15)
+    copied.hurt(-100)
+    copied.lean(true)
+    copied.turn()
+    copied.travel(true)
+    copied.kind = 0
+    return "{first}|{second}|{copied.shown}"
+}
+
+func every_write_that_breaks_the_proof(): String {
+    var in_bytes = ReadFromBytes()
+    in_bytes.raise()
+    var bytes: Buffer = in_bytes
+    bytes.write_integer_little_endian_at(0, 300)
+    var from_bytes: ReadFromBytes? = bytes
+    crash from_bytes
+    var text = "\{\"level\":70000}"
+    var json: Json? = text
+    crash json
+    var from_json: ReadFromJson? = json
+    crash from_json
+    var reflected = SetByReflection()
+    reflected.raise()
+    reflected.attributes.each(lower)
+    var made = MadeWith(70000)
+    var given = MadeWith(300)
+    var grown = Grown()
+    var index = 0
+    while index < 257 {
+        grown.raise()
+        index = index + 1
+    }
+    return "{from_bytes.level} {from_json.level} {reflected.level} {made.level} {given.level} {grown.level}"
+}
+
+func lower(attribute: Attribute<Integer>) {
+    attribute.value = attribute.value - 201
+}

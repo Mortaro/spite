@@ -126,13 +126,12 @@ func note_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.
 func note_an_attribute_write(statement: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var key = statement.attribute.key
     fallback candidates.contains(key) and not unbounded.contains(key)
-    var value = statement.value
-    if value == null {
+    if statement.value == null {
         unbounded[key] = true
         return
     }
     written_keys.append(key)
-    written_values.append(value)
+    written_values.append(statement.value)
 }
 
 # ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
@@ -144,7 +143,7 @@ func settle_the_ranges() {
         while index < written_keys.count {
             var key = written_keys[index]
             var value = written_values[index]
-            crash key != null and value
+            crash value
             widen_by(key, value)
             index = index + 1
         }
@@ -207,9 +206,7 @@ func found_range(value: Compiler.Value): Proofs.Ranges.NumberRange? {
 func range_of_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead): Proofs.Ranges.NumberRange? {
     var key = read.attribute.key
     fallback candidates.contains(key)
-    if unbounded.contains(key) {
-        return null
-    }
+    fallback not unbounded.contains(key)
     return ranges[key]
 }
 
@@ -217,19 +214,16 @@ func range_of_a_conversion(conversion: HighIntermediaryRepresentation.Values.Con
     var kind = conversion.kind
     fallback kind == 'widen' or kind == 'narrow' or kind == 'proven'
     fallback not conversion.value_type.is_nullable
-    var converted = conversion.converted
-    fallback converted and converted.value_type.kind == 'scalar' and not converted.value_type.is_nullable
-    return range_of(converted)
+    fallback conversion.converted and conversion.converted.value_type.kind == 'scalar' and not conversion.converted.value_type.is_nullable
+    return range_of(conversion.converted)
 }
 
 func range_of_an_operation(
     operation: HighIntermediaryRepresentation.Values.MachineOperation,
 ): Proofs.Ranges.NumberRange? {
-    var left = operation.left
-    var right = operation.right
-    fallback left and right
-    var left_range = range_of(left)
-    var right_range = range_of(right)
+    fallback operation.left and operation.right
+    var left_range = range_of(operation.left)
+    var right_range = range_of(operation.right)
     var operator = operation.operator
     if operator == 'add' {
         fallback is_a_step(left_range) and is_a_step(right_range)
@@ -288,13 +282,16 @@ func range_of_a_call(call: HighIntermediaryRepresentation.Values.Call): Proofs.R
     }
     fallback call.arguments.count == 1
     var given = call.arguments[0]
-    crash given
     var other = range_of(given)
     if name == library_members.number_minimum {
-        return Proofs.Ranges.NumberRange(receiver.lowest.minimum(other.lowest), receiver.highest.minimum(other.highest))
+        var lowest = receiver.lowest.minimum(other.lowest)
+        var highest = receiver.highest.minimum(other.highest)
+        return Proofs.Ranges.NumberRange(lowest, highest)
     }
     if name == library_members.number_maximum {
-        return Proofs.Ranges.NumberRange(receiver.lowest.maximum(other.lowest), receiver.highest.maximum(other.highest))
+        var lowest = receiver.lowest.maximum(other.lowest)
+        var highest = receiver.highest.maximum(other.highest)
+        return Proofs.Ranges.NumberRange(lowest, highest)
     }
     if name == library_members.number_bits_and or name == library_members.number_intrinsic_bits_and {
         return masked(receiver, other)
@@ -303,16 +300,19 @@ func range_of_a_call(call: HighIntermediaryRepresentation.Values.Call): Proofs.R
 }
 
 # ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
-func clamped(lowest: Compiler.Value?, highest: Compiler.Value?): Proofs.Ranges.NumberRange? {
-    fallback lowest and highest
-    var low = range_of(lowest)
-    var high = range_of(highest)
-    return Proofs.Ranges.NumberRange(low.lowest.minimum(high.lowest), low.highest.maximum(high.highest))
+func clamped(low_end: Compiler.Value?, high_end: Compiler.Value?): Proofs.Ranges.NumberRange? {
+    fallback low_end and high_end
+    var low = range_of(low_end)
+    var high = range_of(high_end)
+    var lowest = low.lowest.minimum(high.lowest)
+    var highest = low.highest.maximum(high.highest)
+    return Proofs.Ranges.NumberRange(lowest, highest)
 }
 
 func masked(left: Proofs.Ranges.NumberRange, right: Proofs.Ranges.NumberRange): Proofs.Ranges.NumberRange? {
     if left.lowest >= 0 and right.lowest >= 0 {
-        return Proofs.Ranges.NumberRange(0, left.highest.minimum(right.highest))
+        var highest = left.highest.minimum(right.highest)
+        return Proofs.Ranges.NumberRange(0, highest)
     }
     if left.lowest >= 0 {
         return Proofs.Ranges.NumberRange(0, left.highest)
