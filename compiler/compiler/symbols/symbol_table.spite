@@ -31,6 +31,9 @@ var replacing_classes = List<String>()
 var replaced_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var replacing_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var replacing_function_classes = List<String>()
+var emptied_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var filling_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var filling_function_classes = List<String>()
 var added_functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var added_function_classes = List<String>()
 var added_function_first_paths = List<String>()
@@ -1370,10 +1373,21 @@ func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration:
 
 # ../../../documentation/classes_and_files.md
 func note_a_reopening(replaced: Compiler.Declaration, replacing: Compiler.Declaration) {
+    note_a_body_given_to_an_empty_declaration(replaced, replacing)
     var library = Mapping.LibraryFile()
     fallback not library.holds(merging_path)
     note_a_reopened_attribute(replaced, replacing)
     note_a_reopened_function(replaced, replacing)
+}
+
+# ../../../documentation/packages.md#a-function-without-a-body
+func note_a_body_given_to_an_empty_declaration(replaced: Compiler.Declaration, replacing: Compiler.Declaration) {
+    fallback replaced.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback replacing.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback replaced.body == null and replacing.body
+    emptied_functions.append(replaced)
+    filling_functions.append(replacing)
+    filling_function_classes.append(merging_class)
 }
 
 func note_a_reopened_attribute(replaced: Compiler.Declaration, replacing: Compiler.Declaration) {

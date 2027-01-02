@@ -1,0 +1,19 @@
+uses standard_library = Mapping.StandardLibrary()
+
+var library = Mapping.LibraryFile()
+
+# ../../../../../documentation/packages.md#a-function-without-a-body
+func check(
+    empty: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    filled: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    reopened_class: String,
+): Validators.Answer {
+    fallback library.holds(empty.path)
+    var there = "{standard_library.shown(filled.path)}:{filled.line}"
+    var text = "'{empty.name}' has no body here, and another file of the class writes it ({there}): only a function whose body the compiler supplies is written without one, so delete this declaration and let the file that has the body be the only one"
+    var problem = Diagnostics.Problem(empty.path, empty.line, text)
+    problem.class_name = reopened_class
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
+}
