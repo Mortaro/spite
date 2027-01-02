@@ -133,7 +133,8 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 ### HotReload
 
 - `_write_a_slot(slot, value)`: writes 8 bytes at an address of the program.
-- `_placed_runnable(bytes, address, size)`: puts new code at its place and makes it runnable; an empty text, or what went wrong.
+- `_placed_runnable(bytes, address, size, code_size)`: puts new code at its place and makes it runnable; an empty text, or what went wrong.
+- `_write_code(at, written)`: writes a few bytes into code that runs, such as the jump to a function's new version.
 - `_address_of_an_import(library, name)`: where a system function is; 0 when there is none. Always 0 on Linux, whose programs carry what they call.
 - `_missing_import_told(library, name)`: the sentence for such a missing function.
 - `_settle_the_new_code(address, size)`: makes the processor read the new code. Nothing to do on Linux.
