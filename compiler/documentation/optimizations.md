@@ -3442,6 +3442,36 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A dictionary that never changes is looked up by its keys
+
+mortaro/spite#2097, D5814. When [one table in the data](#a-list-of-constants-nothing-changes-is-made-once) stands for a dictionary
+attribute, the compiler knows every key it holds. A read by a key only known while the program runs is then a call of a function
+made for exactly these keys, `_known$<attribute>(key)`, which answers what the dictionary would, `null` for a key it lacks:
+
+```gdscript piece
+var _worths: Dictionary<Integer, Integer> = {2: 3, 4: 4, 6: 5}
+
+func worth_of(chosen: Integer): Integer? {
+    return _worths[chosen]
+}
+```
+
+Nothing is hashed. The function asks:
+
+- for up to 8 keys, each key in turn;
+- for more numbers or enum values, whether the key is below the middle one, again and again, and then each of the 4 or fewer left;
+- for more texts, first the length, and then each text of that length.
+
+When no other read of the dictionary is left, the dictionary isn't made at all. A read such as `keys()`, `values()` or `count` keeps it, with
+its order.
+
+**When it does not apply:** where the attribute is no such table, a key that may be `null`, and a read inside a function the
+table was handed to.
+
+**What a moron can observe:** only the time and the size of the executable.
+
+**Where:** `high_optimization_passes/constant_tables/known_lookups.spite`, before the reads by a constant key are folded.
+
 ## A read through a constant list of objects is its constant
 
 mortaro/spite#764. A list written out of objects that are made with constants holds the same values always, when nothing writes what is read:
