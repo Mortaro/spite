@@ -1,0 +1,39 @@
+uses console = Console()
+uses program = Program()
+
+var _many = 100000
+var _most_moves = 40
+
+# ../../../../compiler/documentation/optimizations.md#a-buffer-grows-where-its-count-does
+func ABufferAndAListMoveOnlyAsTheyDouble() {
+    var bytes = Buffer()
+    var room = bytes.reserved_bytes
+    var moves = 0
+    var index = 0
+    var seven: Byte = 7
+    while index < _many {
+        bytes.append(seven)
+        if bytes.reserved_bytes != room {
+            room = bytes.reserved_bytes
+            moves = moves + 1
+        }
+        index = index + 1
+    }
+    console.print("bytes held:", bytes.filled_bytes)
+    console.print("a buffer's room moved only as it doubled:", moves <= _most_moves)
+    var numbers = List<Integer>()
+    var held = program.live_bytes()
+    var grown = 0
+    index = 0
+    while index < _many {
+        numbers.append(index)
+        var now = program.live_bytes()
+        if now != held {
+            held = now
+            grown = grown + 1
+        }
+        index = index + 1
+    }
+    console.print("numbers held:", numbers.count)
+    console.print("a list's room moved only as it doubled:", grown <= _most_moves)
+}

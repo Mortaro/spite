@@ -1,0 +1,124 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var numbers = List<Integer>()
+
+# ../../../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-answers
+func AFunctionKeepsAnAnswerForEachInput() {
+    load "../../../.shared/written_code"
+    var index = 0
+    while index < 1000 {
+        numbers.append(index % 10)
+        index = index + 1
+    }
+    var kept = 0
+    var counted = 0
+    var round = 0
+    while round < 300 {
+        kept = kept + above(round % 3) * 1000 + beyond(round % 6)
+        counted = counted + counted_above(numbers, round % 3) * 1000 + counted_above(numbers, round % 6)
+        if round % 50 == 49 {
+            numbers.append(round % 10)
+        }
+        round = round + 1
+    }
+    console.print("three inputs and six:", kept, kept == counted)
+    var first = twice(4) + twice(7)
+    var second = both_again()
+    console.print("two constants twice:", first, second)
+    var short = 0
+    var long = 0
+    round = 0
+    while round < 100 {
+        short = short + summed_to(round % 2)
+        long = long + chosen(round % 2 == 0)
+        round = round + 1
+    }
+    console.print("cheap ones:", short, long)
+    show("above")
+    show("beyond")
+    show("twice")
+    show("summed_to")
+    show("chosen")
+}
+
+func above(lowest: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < numbers.count {
+        if numbers[index] > lowest {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func beyond(lowest: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < numbers.count {
+        if numbers[index] > lowest {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func counted_above(from: List<Integer>, lowest: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < from.count {
+        if from[index] > lowest {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func both_again(): Integer {
+    return twice(4) + twice(7)
+}
+
+func twice(lowest: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < numbers.count {
+        if numbers[index] > lowest {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func summed_to(start: Integer): Integer {
+    var total = 0
+    var step = 0
+    while step < 8 {
+        total = total + numbers[step] + start
+        step = step + 1
+    }
+    return total
+}
+
+func chosen(even: Boolean): Integer {
+    var total = 0
+    var step = 0
+    while step < 1000 {
+        if even {
+            total = total + step
+        }
+        step = step + 1
+    }
+    return total
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-answers
+func show(name: String) {
+    var lines = code.high("AFunctionKeepsAnAnswerForEachInput.{name}")
+    var places = code.how_many(lines, "$filled greater ")
+    console.print("{name}:", places, "places")
+}

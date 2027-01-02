@@ -337,15 +337,16 @@ was called:
 token.spite:3: fixed: 'get_name' only handed on 'owner.name'; removed it and wrote 'owner.name' where it was called
 ```
 
-Where a caller can't be rewritten, for example because a `type` asks for the function, it is an error that shows what to write.
+Where a caller can't be rewritten, for example because a `type`'s member is what calls it, it is an error that shows what to write.
 
 These are fine:
 
+- A `type` that the class is given to declares the function, or the attribute that a getter or setter answers: without it the class no longer fits.
 - The attribute is private, so there is no other way to reach it.
 - The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
 - The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.
 - The call passes on something else than it got: `rack.scale(size, 2)`.
-- The language knows the function by its name: `drop`, `copy`, `deep_copy`, `get_is_empty` and the operators, such as `equals`, `less_than` and `sum`.
+- The language knows the function by its name: `dispose_foreign_resources`, `copy`, `deep_copy`, `get_is_empty` and the operators, such as `equals`, `less_than` and `sum`.
 
 ## A function body holds no empty lines
 
@@ -515,7 +516,6 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 | a switch whose cases are all the same but one | an `if` and `else` | [control_flow.md](control_flow.md#switch-over-a-union) |
 | three `if`s that compare one enum value | a `switch` | [control_flow.md](control_flow.md#switch-over-values) |
 | `if a { if b { ... } }` | `if a and b { ... }` | [control_flow.md](control_flow.md#if) |
-| a `while` that adds up `prices[index]` | `var total: Integer = prices.sum()` | [`List`](../standard_library/documentation/list.md#add-up-and-sort) |
 | a `while` that can only run once | an `if` | [control_flow.md](control_flow.md#while-is-the-only-loop) |
 | a `while` that adds up `items[index].price` | `items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |

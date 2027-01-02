@@ -17,7 +17,8 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | What the program does | Technique | Measured |
 |---|---|---|
 | a list is filled with new objects and read back | [A list's objects sit inside its storage](optimizations.md#a-lists-objects-sit-inside-its-storage) | 64 ms to 39 ms |
-| objects of whole numbers in a list, each walk reads one or two of their attributes | [A list's objects sit in one array per attribute](optimizations.md#a-lists-objects-sit-in-one-array-per-attribute) | 6.6 ms to 4.4 ms |
+| a list of lists of objects or of lists, each row made, filled and appended | [A list held only by another list lies in its slot](optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot) | allocations for 1,000 rows of two objects: 4,000 to 2,000; of one list of numbers: 4,000 to 3,000 |
+| objects of numbers in a list, each walk reads one or two of their attributes | [A list's objects sit in one array per attribute](optimizations.md#a-lists-objects-sit-in-one-array-per-attribute) | 6.6 ms to 4.4 ms |
 | a list whose length is known, used in one function | [A local list of known size lives in the frame](optimizations.md#a-local-list-of-known-size-lives-in-the-frame) | 695 ms to 98 ms |
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
 | many objects let go in any order, then a loop makes many new ones that are linked to each other | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
@@ -50,6 +51,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 |---|---|---|
 | a pure function called in a loop with a few different whole numbers, `Boolean`s or enum values | [A pure function of few inputs becomes a table of its answers](optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers) | 175 ms to 1 ms |
 | a loop that asks the same yes or no question for each item | [A question the loop cannot change is asked before it](optimizations.md#a-question-the-loop-cannot-change-is-asked-before-it) | 2 jumps for each item to 1 |
+| a loop that asks the same function with the same whole numbers, and writes what it reads now and then | [A function asked often keeps its answers](optimizations.md#a-function-asked-often-keeps-its-answers) | 1,000 asks over 20,000 items, a write every 100: 260.9 to 3.8 million instructions; the same loop that hands the list over as an argument is left alone, the same bytes |
 | a loop of a few rounds around another one, which asks for the round | [A loop around another loop](optimizations.md#a-loop-around-another-loop) | no question for each item, in three loops |
 | a function that looks up a fixed place of a table | [A constant table is read while compiling](optimizations.md#a-constant-table-is-read-while-compiling) | 4 loads and 1 test to a number |
 | a table filled once with values known while compiling | [What a function knows is followed through all its paths](optimizations.md#what-a-function-knows-is-followed-through-all-its-paths) | 90 ms to 27 ms |
@@ -90,6 +92,7 @@ case first.
 |---|---|---|
 | whole objects stored in the list instead of beside it | a list read many times: 64 ms to 39 ms | a list of large items, filled once and read once: 3.2 ms to 4.4 ms, because growing it moves more. So [only small items lie whole](optimizations.md#an-item-with-a-part-lies-whole-only-while-it-is-small) |
 | freed memory sorted at every free, so that new objects lie together | a million objects made from scattered free memory, then walked: up to 35 times as long without it | the compiler itself: 8 % slower, because every object that is freed paid for the sorting |
+| a kept last answer | a function asked again with the same input | two heavy calls in a row with different constants: keeping would write the entry object and stop [the calls from running at once](optimizations.md#independent-calls-in-a-row-run-at-once), so a function asked only with constants that all differ keeps nothing |
 
 The second one was built for every program first, and taken out again. What it taught:
 

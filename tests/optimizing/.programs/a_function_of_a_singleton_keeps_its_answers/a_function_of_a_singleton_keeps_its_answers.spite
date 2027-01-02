@@ -1,0 +1,36 @@
+uses console = Console()
+uses code = WrittenCode()
+uses store = Store()
+
+# ../../../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-answers
+func AFunctionOfASingletonKeepsItsAnswers() {
+    load "../../../.shared/written_code"
+    store.fill(1000)
+    var total = 0
+    var round = 0
+    while round < 200 {
+        total = total + store.above(round % 3)
+        round = round + 1
+    }
+    console.print("asked in a loop:", total)
+    store.items.append(9)
+    var after_an_append = store.above(2)
+    store.add(9)
+    var after_its_own_write = store.above(2)
+    var helper = Helper()
+    helper.change()
+    var after_a_helper = store.above(2)
+    store.items[0] = 9
+    var after_an_item = store.above(0)
+    console.print(after_an_append, after_its_own_write, after_a_helper, after_an_item)
+    var tally = Tally()
+    tally.count_in_a_loop()
+    var lines = code.high("AFunctionOfASingletonKeepsItsAnswers.Store.above")
+    code.tell("places of Store.above", lines, "$filled greater ")
+    var entry = code.high("AFunctionOfASingletonKeepsItsAnswers.AFunctionOfASingletonKeepsItsAnswers")
+    code.tell("marks in the entry", entry, "store._kept")
+    var adding = code.high("AFunctionOfASingletonKeepsItsAnswers.Store.add")
+    code.tell("marks in Store.add", adding, "$filled = 0")
+    var unbound = code.high("AFunctionOfASingletonKeepsItsAnswers.Tally.Counter.upper")
+    code.tell("places of Counter.upper", unbound, "$filled greater ")
+}
